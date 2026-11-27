@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "rag-ui",
+      "runtimeExecutable": "D:\\Document\\llm-observability\\.venv\\Scripts\\python.exe",
+      "runtimeArgs": ["-m", "app.ui.gradio_app"],
+      "port": 7860
+    }
+  ]
+}

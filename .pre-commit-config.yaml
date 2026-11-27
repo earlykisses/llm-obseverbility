@@ -1,0 +1,30 @@
+# Install once:  .\.venv\Scripts\pre-commit.exe install
+# Run on all files:  .\.venv\Scripts\pre-commit.exe run --all-files
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: check-yaml
+      - id: check-json
+      - id: check-toml
+      - id: end-of-file-fixer
+      - id: trailing-whitespace
+      - id: check-added-large-files
+        args: ["--maxkb=1024"]
+      - id: detect-private-key
+      - id: check-merge-conflict
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.17.6
+    hooks:
+      - id: ruff-check
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: local
+    hooks:
+      - id: check-secrets
+        name: block API keys / private keys
+        entry: python scripts/check_secrets.py
+        language: python
+        types: [text]

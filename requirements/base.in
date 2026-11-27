@@ -1,0 +1,10 @@
+# Runtime deps shared by the app, evals and scripts. Lock with:
+#   python -m uv pip compile requirements/base.in --universal --python-version 3.11 -o requirements/base.txt
+langfuse>=5.2,<6
+openai>=3.0          # HTTP client for Groq/Gemini OpenAI-compatible endpoints (no OpenAI key)
+gradio>=6.0,<7
+qdrant-client>=1.20
+fastembed>=0.9       # replaced by sentence-transformers on CUDA in Phase 2
+pypdf>=7.0
+pydantic-settings>=2.10
+python-dotenv>=1.0

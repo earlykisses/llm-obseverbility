@@ -1,0 +1,9 @@
+apiVersion: 1
+providers:
+  - name: llm-observability
+    folder: LLM Observability
+    type: file
+    disableDeletion: true
+    allowUiUpdates: false # dashboards are code: edit the JSON in docker/grafana/dashboards
+    options:
+      path: /var/lib/grafana/dashboards

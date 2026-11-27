@@ -1,0 +1,22 @@
+# secrets
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+
+# data & models (large / regenerable; tracked via data/manifest.json in Phase 2)
+data/qdrant/
+data/raw/
+data/processed/
+*.snapshot
+models/
+
+# tools
+.gradio/

@@ -1,0 +1,77 @@
+# Grafana-managed alert rules (no Alertmanager / contact point yet: view them under Alerting > Alert rules).
+# Note: Grafana expands $VARS in provisioning files, so alert templates use $$labels for a literal $labels.
+apiVersion: 1
+groups:
+  - orgId: 1
+    name: infrastructure
+    folder: LLM Observability
+    interval: 1m
+    rules:
+      - uid: infra-target-down
+        title: Scrape target down
+        condition: C
+        for: 2m
+        noDataState: Alerting
+        execErrState: Error
+        labels: { severity: critical }
+        annotations:
+          summary: "Prometheus cannot scrape {{ $$labels.job }} ({{ $$labels.instance }})"
+          runbook: "docker compose ps; docker compose logs {{ $$labels.job }}"
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 300, to: 0 }
+            model: { refId: A, expr: "up", instant: true }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions: [{ evaluator: { type: lt, params: [1] } }]
+
+      - uid: infra-redis-down
+        title: Redis down
+        condition: C
+        for: 1m
+        noDataState: Alerting
+        execErrState: Error
+        labels: { severity: critical }
+        annotations:
+          summary: "Redis is unreachable from redis-exporter: cache, rate limits and chat history are degraded"
+          runbook: "docker compose logs redis; check REDIS_PASSWORD matches between .env and the containers"
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 300, to: 0 }
+            model: { refId: A, expr: "redis_up", instant: true }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions: [{ evaluator: { type: lt, params: [1] } }]
+
+      - uid: infra-redis-memory-high
+        title: Redis memory above 90% of maxmemory
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: warning }
+        annotations:
+          summary: "Redis at {{ humanizePercentage $$values.A.Value }} of maxmemory: LRU evictions will drop cache entries"
+          runbook: "Raise --maxmemory in compose.yaml or shorten cache TTLs"
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 300, to: 0 }
+            model: { refId: A, expr: "redis_memory_used_bytes / redis_memory_max_bytes", instant: true }
+          - refId: C
+            datasourceUid: __expr__
+            model:
+              refId: C
+              type: threshold
+              expression: A
+              conditions: [{ evaluator: { type: gt, params: [0.9] } }]

@@ -1,0 +1,5 @@
+# Store text files with LF in the repo so Docker/Linux CI see the same bytes as Windows checkouts.
+* text=auto eol=lf
+*.ps1 text eol=crlf
+*.pdf binary
+*.png binary

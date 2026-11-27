@@ -1,0 +1,21 @@
+[project]
+name = "llm-observability"
+version = "0.1.0"
+description = "Production-style RAG service (FastAPI, Qdrant, Redis, Groq) with Langfuse tracing, Prometheus/Grafana monitoring and CI eval gates"
+requires-python = ">=3.11"
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+extend-exclude = ["data"]
+
+[tool.ruff.lint]
+# pycodestyle, pyflakes, isort, bugbear, pyupgrade, simplify
+select = ["E", "F", "I", "B", "UP", "SIM"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["app", "evals", "scripts"]
