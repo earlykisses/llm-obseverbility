@@ -63,7 +63,7 @@ def make_task(split: str, label: str):
         result = answer(question, user_id="eval-bot", tags=["eval", split, label])
         latency = time.perf_counter() - t0
         with lock:
-            if result.status == "llm_error":
+            if result.status in ("llm_error", "retrieval_error"):
                 state["consecutive_errors"] += 1
                 if state["consecutive_errors"] >= MAX_CONSECUTIVE_LLM_ERRORS and not state["tripped"]:
                     state["tripped"] = True

@@ -21,15 +21,25 @@ audioop-lts==0.2.2 ; python_full_version >= '3.13'
     # via gradio
 backoff==2.2.1
     # via langfuse
+bidict==0.24.1
+    # via python-socketio
+blinker==1.9.0
+    # via flask
 brotli==1.2.1
-    # via gradio
+    # via
+    #   geventhttpclient
+    #   gradio
 certifi==2026.11.20
     # via
+    #   geventhttpclient
     #   httpcore
     #   httpx
     #   requests
-cffi==2.1.1 ; platform_python_implementation != 'PyPy'
-    # via cryptography
+cffi==2.1.1 ; implementation_name == 'pypy' or platform_python_implementation != 'PyPy'
+    # via
+    #   cryptography
+    #   gevent
+    #   pyzmq
 cfgv==3.5.0
     # via pre-commit
 charset-normalizer==3.5.3
@@ -38,6 +48,7 @@ charset-normalizer==3.5.3
     #   requests
 click==8.5.1
     # via
+    #   flask
     #   huggingface-hub
     #   uvicorn
 cloudpickle==3.1.3
@@ -48,6 +59,8 @@ colorama==0.4.6 ; sys_platform == 'win32'
     #   pytest
     #   tqdm
     #   typer
+configargparse==1.10.2
+    # via locust
 cryptography==50.0.2
     # via pdfminer-six
 cuda-bindings==13.5.0 ; python_full_version < '3.15' and sys_platform == 'linux'
@@ -79,6 +92,15 @@ filelock==4.3.1
     #   python-discovery
     #   torch
     #   virtualenv
+flask==3.1.3
+    # via
+    #   flask-cors
+    #   flask-login
+    #   locust
+flask-cors==6.0.5
+    # via locust
+flask-login==0.6.3
+    # via locust
 flatbuffers==25.12.19
     # via onnxruntime
 fsspec==2026.9.0
@@ -87,6 +109,12 @@ fsspec==2026.9.0
     #   gradio-client
     #   huggingface-hub
     #   torch
+gevent==26.9.0
+    # via
+    #   geventhttpclient
+    #   locust
+geventhttpclient==2.6.2
+    # via locust
 googleapis-common-protos==1.76.0
     # via opentelemetry-exporter-otlp-proto-http
 gradio==6.32.0
@@ -95,6 +123,8 @@ gradio-client==2.7.2
     # via
     #   gradio
     #   hf-gradio
+greenlet==3.5.6 ; platform_python_implementation == 'CPython'
+    # via gevent
 groovy==0.1.2
     # via gradio
 grpcio==1.85.4
@@ -104,6 +134,7 @@ h11==0.16.0
     #   httpcore
     #   httpcore2
     #   uvicorn
+    #   wsproto
 h2==4.4.1
     # via httpx
 hf-gradio==0.4.1
@@ -152,8 +183,11 @@ idna==3.20
     #   requests
 iniconfig==2.3.1
     # via pytest
+itsdangerous==2.2.0
+    # via flask
 jinja2==3.1.6
     # via
+    #   flask
     #   gradio
     #   torch
 jiter==0.19.0
@@ -162,6 +196,8 @@ joblib==1.6.0
     # via scikit-learn
 langfuse==5.2.0
     # via -r requirements/base.in
+locust==2.47.0
+    # via -r requirements/dev.in
 loguru==0.7.3
     # via fastembed
 lupa==2.8
@@ -170,14 +206,18 @@ markdown-it-py==4.3.0
     # via rich
 markupsafe==3.0.4
     # via
+    #   flask
     #   gradio
     #   jinja2
+    #   werkzeug
 mdurl==0.1.2
     # via markdown-it-py
 mmh3==5.3.1
     # via fastembed
 mpmath==1.3.0
     # via sympy
+msgpack==1.2.4
+    # via locust
 multiprocess==0.70.19
     # via datasets
 narwhals==2.29.0
@@ -326,11 +366,13 @@ protobuf==7.36.2
     #   onnxruntime
     #   opentelemetry-proto
     #   qdrant-client
+psutil==7.2.2
+    # via locust
 py-rust-stemmers==0.1.8
     # via fastembed
 pyarrow==26.0.1
     # via datasets
-pycparser==3.12 ; implementation_name != 'PyPy' and platform_python_implementation != 'PyPy'
+pycparser==3.12 ; implementation_name == 'pypy' or (implementation_name != 'PyPy' and implementation_name != 'pypy' and platform_python_implementation != 'PyPy')
     # via cffi
 pydantic==2.14.4
     # via
@@ -356,7 +398,9 @@ pypdf==7.2.0
 pypdfium2==5.15.2
     # via pdfplumber
 pytest==9.2.0
-    # via -r requirements/dev.in
+    # via
+    #   -r requirements/dev.in
+    #   locust
 python-dateutil==4.0.0
     # via pandas
 python-discovery==1.9.7
@@ -366,10 +410,18 @@ python-dotenv==1.2.4
     #   -r requirements/base.in
     #   pydantic-settings
     #   uvicorn
+python-engineio==4.15.1
+    # via
+    #   locust
+    #   python-socketio
 python-multipart==0.0.34
     # via gradio
+python-socketio==5.18.1
+    # via locust
 pytz==2026.6
     # via gradio
+pywin32==312 ; sys_platform == 'win32'
+    # via locust
 pyyaml==6.0.4
     # via
     #   datasets
@@ -378,6 +430,8 @@ pyyaml==6.0.4
     #   pre-commit
     #   transformers
     #   uvicorn
+pyzmq==27.3.0
+    # via locust
 qdrant-client==1.20.0
     # via -r requirements/base.in
 redis==8.2.0
@@ -389,8 +443,10 @@ regex==2026.11.25
 requests==2.34.2
     # via
     #   fastembed
+    #   locust
     #   opentelemetry-exporter-http-transport
     #   opentelemetry-exporter-otlp-proto-http
+    #   python-socketio
 rich==15.0.0
     # via typer
 ruff==0.17.6
@@ -417,6 +473,8 @@ setuptools==84.2.1
     # via torch
 shellingham==1.5.4
     # via typer
+simple-websocket==1.1.0
+    # via python-engineio
 sniffio==1.3.1
     # via openai
 sortedcontainers==2.4.0
@@ -463,6 +521,7 @@ typer==0.29.3
 typing-extensions==4.16.0
     # via
     #   anyio
+    #   bidict
     #   fastapi
     #   gradio
     #   gradio-client
@@ -470,6 +529,7 @@ typing-extensions==4.16.0
     #   httpx2
     #   huggingface-hub
     #   langfuse
+    #   locust
     #   openai
     #   opentelemetry-api
     #   opentelemetry-exporter-otlp-proto-http
@@ -507,11 +567,25 @@ virtualenv==21.15.13
     # via pre-commit
 watchfiles==1.3.0
     # via uvicorn
+websocket-client==1.9.2
+    # via python-socketio
 websockets==17.4
     # via uvicorn
+werkzeug==3.1.9
+    # via
+    #   flask
+    #   flask-cors
+    #   flask-login
+    #   locust
 win32-setctime==1.2.1 ; sys_platform == 'win32'
     # via loguru
 wrapt==2.5.2
     # via langfuse
+wsproto==1.3.2
+    # via simple-websocket
 xxhash==4.1.0
     # via datasets
+zope-event==6.2
+    # via gevent
+zope-interface==8.7
+    # via gevent

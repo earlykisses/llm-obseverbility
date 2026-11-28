@@ -153,6 +153,68 @@ Follow-ups noticed here:
 - **Image size.** It is mostly PyTorch's bundled CUDA libraries; slimming it (fewer CUDA components, a smaller
   base) is a later optimization.
 
+## Load and failure tests (Phase 10, `loadtest/`, `evals/results/2026-11-28_loadtest.json`)
+
+Setup: the API container runs with `compose.loadtest.yaml`:
+- Rate limits raised (still executed).
+- 1% Langfuse trace sampling.
+- gpt-oss-20b as generator.
+
+`python -m loadtest.prewarm` caches 8 popular questions. Locust then runs headless on the same laptop, so it shares
+the CPU with the API, with 0.1–0.5 s think time. The traffic mix:
+- 70% popular questions, which must be cache HITs.
+- 20% unique off-topic questions: embed plus relevance gate, no LLM.
+- 10% injection attempts, which must be blocked.
+
+None of it reaches the LLM. That is on purpose: the Groq free tier allows ~4 uncached answers/min (measured at
+2–3 s each, see the Phase 9 table).
+
+| Users | Requests (60 s) | Failures | req/s | p50 | p95 | p99 | cache HIT p95 | off-topic p95 |
+|---|---|---|---|---|---|---|---|---|
+| 5 | 881 | 0 | 15.1 | 13 ms | 67 ms | 95 ms | 23 ms | 95 ms |
+| 20 | 3,445 | 0 | 58.9 | 18 ms | 120 ms | 220 ms | 36 ms | 220 ms |
+| 50 | 5,530 | 0 | 93.2 | 120 ms | 770 ms | 1.0 s | 200 ms | 1.0 s |
+
+**0 failures in 9,856 requests.** Throughput tops out at ~93 req/s. Past 20 users the queueing is in the query
+embedding: Prometheus showed `embed` stage p95 at 0.94 s at 50 users, versus 29 ms idle. One uvicorn worker holds
+one model copy on the 6 GB GPU, so concurrent embeddings wait for it. The next steps would be batching queries per
+GPU call, or a second GPU worker.
+
+### Failure drills (live, `python -m loadtest.probe` per drill)
+
+| Drill | Before fixes | After fixes |
+|---|---|---|
+| Redis stopped, fail-open | `/ready` 4,029 ms on every call. Each 5 s "known down" window expiry cost a real request ~4 s more | First detection 4.0 s once, then `/ready` **24 ms**; chat keeps answering without cache/history |
+| Redis stopped, fail-closed | not run | `/ready` 503; every `/v1` call **503 + `Retry-After: 5` in 4–5 ms** |
+| Redis back | | breaker closed, `/ready` 200 **0.6 s** after `docker compose start redis`; cache survived (RDB) |
+| Invalid `GROQ_API_KEY` | (worked as designed) | cached / off-topic / blocked still 200; uncached **503 + `Retry-After: 30`** in 1.4 s after both models were tried; `rag_answers_total{status="llm_error"}` feeds the "every LLM unavailable" alert |
+| Qdrant stopped | cached answer **500 after 8.1 s**; the unhandled error closed the keep-alive connection, so the client's next request failed with no response | cached answers **200 in 11–19 ms**; uncached **503 + `Retry-After: 10` in 8–15 ms**; `/ready` 503 in 34 ms after detection |
+| Qdrant stopped, 20 users × 60 s | | 3,332 requests: cached + blocked (80%) **0 failures, p95 34 ms** (same as healthy); uncached all fast 503s (p50 16 ms; one 4.1 s detection) |
+| Qdrant back | | `/ready` 200 **0.6 s** after `docker compose start qdrant` |
+| New alert "API is skipping a dependency it saw fail" | | **fired 125 s** into a Qdrant outage (1 min evaluation + `for: 1m`); resolved 60 s after Qdrant was back |
+
+Root causes and fixes:
+- **Docker DNS, not timeouts.** A stopped compose service drops out of Docker's DNS, so resolving `redis` or `qdrant`
+  takes **4.0 s** to fail. Socket timeouts don't cover name resolution, so the 250 ms Redis timeout never applied.
+- **redis-py 8 retries 10 times by default:** a cold ping to the stopped Redis took **47.6 s**. The client now
+  retries 0 times; callers have their own degraded paths.
+- **Circuit breaker with a background probe** (`app/core/breaker.py`, used for Redis and Qdrant):
+  - After the first failure, requests skip the dependency with no network I/O.
+  - One thread pings it every second and closes the breaker when it answers.
+  - It replaces the "skip for 5 s, then try a real request" window.
+  - Metrics: `rag_dependency_breaker_open{dependency}` and `rag_qdrant_errors_total`, plus a new Grafana alert
+    (13 rules).
+- **Cached answers no longer need Qdrant:** the corpus version in the cache key is resolved at warm-up and its last
+  known value is kept while Qdrant is unreachable.
+- **Qdrant outage = 503, not 500:** new pipeline status `retrieval_error`, `Retry-After: 10`. Evals count it as an
+  error, so a run during an outage is marked invalid. The API container's Qdrant timeout is now 5 s instead of the
+  60 s ingest timeout.
+
+Found, not fixed: **the cache carries real load.** In a 30 s run with Redis down, the "popular" questions all went
+to Groq: p50 14 s, and the GPU paths slowed with them. Production would need a concurrency limit on LLM calls
+(shed load with 503 instead of queueing). It is noted for later and not built, because tuning it would burn
+free-tier quota.
+
 ## RAG quality
 
 | Version | Split | answer acc. | numeric acc. | faithfulness | hallucination | false refusal | page R@5 | doc R@5 | p50 / p95 latency |

@@ -99,6 +99,7 @@ class Settings(BaseSettings):
     # Use 127.0.0.1, not "localhost": on Windows localhost tries IPv6 first and each call waited ~2 s.
     qdrant_url: str = ""
     qdrant_api_key: str = ""
+    qdrant_timeout_s: int = 60  # ingestion upserts big batches; the API container sets 5 (a hung Qdrant holds threads)
     collection: str = "docs"  # an ALIAS; ingestion builds versioned collections and switches it atomically
     collection_version: str = "v1"
 

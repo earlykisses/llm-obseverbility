@@ -22,6 +22,8 @@ AUTH_ERRORS = {
     429: {"model": ErrorResponse},
     503: {"model": ErrorResponse},
 }
+# Pipeline outcomes that are outages: 503 + Retry-After. Groq quota windows are long; a Qdrant restart is quick.
+OUTAGE_RETRY_AFTER_S = {"llm_error": 30, "retrieval_error": 10}
 
 
 @router.post(
@@ -62,9 +64,9 @@ def chat(body: ChatRequest, request: Request, response: Response, key_id: str = 
         RAG_ROUTES.labels(result.route, result.model or "none").inc()
     if result.trace_id:
         response.headers["X-Trace-Id"] = result.trace_id
-    if result.status == "llm_error":  # an outage, not an answer: let clients/load balancers see it
+    if retry_after := OUTAGE_RETRY_AFTER_S.get(result.status):  # an outage, not an answer: clients/LBs must see it
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
-        response.headers["Retry-After"] = "30"
+        response.headers["Retry-After"] = str(retry_after)
     log.info("chat", extra={"rag_status": result.status, "key_id": key_id, "trace_id": result.trace_id})
     return ChatResponse(
         answer=result.answer,

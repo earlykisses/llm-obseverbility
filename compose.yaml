@@ -114,6 +114,7 @@ services:
     environment:
       API_HOST: 0.0.0.0
       QDRANT_URL: http://qdrant:6333
+      QDRANT_TIMEOUT_S: "5" # serving path: a hung Qdrant must not hold request threads for the 60 s ingest timeout
       REDIS_URL: redis://redis:6379/0
       API_BASE_URL: http://127.0.0.1:8000 # the mounted Gradio UI calls the API inside the same container
       RAG_DATA_DIR: /app/data

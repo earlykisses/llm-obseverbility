@@ -11,9 +11,13 @@ from dataclasses import dataclass, field
 from functools import lru_cache
 from urllib.parse import urlparse
 
+import httpx
 from qdrant_client import QdrantClient, models
+from qdrant_client.http.exceptions import ResponseHandlingException
 
+from app.core.breaker import Breaker, DependencyUnavailable
 from app.core.config import get_settings
+from app.core.metrics import QDRANT_ERRORS
 from app.rag.embeddings import embed_query
 
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "qdrant"}  # laptop + compose network: plain HTTP is acceptable
@@ -56,9 +60,26 @@ def qdrant() -> QdrantClient:
         host = urlparse(s.qdrant_url).hostname
         if host in LOCAL_HOSTS:
             warnings.filterwarnings("ignore", message="Api key is used with an insecure connection")
-        return QdrantClient(url=s.qdrant_url, api_key=s.qdrant_api_key or None, https=False, timeout=60)
+        return QdrantClient(url=s.qdrant_url, api_key=s.qdrant_api_key or None, https=False, timeout=s.qdrant_timeout_s)
     s.qdrant_path.mkdir(parents=True, exist_ok=True)
     return QdrantClient(path=str(s.qdrant_path))
+
+
+# Serving path only (retrieval, readiness, cache versioning): a stopped Qdrant fails fast instead of every request
+# waiting out DNS + timeouts. Ingestion and evals call qdrant() directly and see the real errors.
+TRANSPORT_ERRORS = (ResponseHandlingException, httpx.TransportError, ConnectionError, TimeoutError)
+breaker = Breaker("qdrant", probe=lambda: qdrant().get_collections())
+
+
+def guarded(op: str, fn):
+    """Run a Qdrant call behind the breaker: DependencyUnavailable instantly while Qdrant is known to be down."""
+    breaker.check()
+    try:
+        return fn()
+    except TRANSPORT_ERRORS as exc:
+        QDRANT_ERRORS.labels(op).inc()
+        breaker.trip(op, exc)
+        raise DependencyUnavailable(f"qdrant unavailable: {type(exc).__name__}") from exc
 
 
 def ensure_collection(name: str, dim: int) -> None:

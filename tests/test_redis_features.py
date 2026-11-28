@@ -113,7 +113,29 @@ def test_outage_is_detected_once_then_skipped(redis_down, monkeypatch):
     monkeypatch.setattr(redis_client, "_client", lambda: Counting())
     for _ in range(5):
         assert ratelimit.check("key", "x", limit=5) is None
-    assert len(calls) == 1  # after the first failure Redis is skipped for a few seconds
+    assert len(calls) == 1  # after the first failure requests skip Redis entirely
+
+
+def test_probe_closes_the_breaker_when_redis_is_back(redis_down, monkeypatch, fake_redis):
+    import time
+
+    monkeypatch.setattr(redis_client.breaker, "every_s", 0.01)
+    assert ratelimit.check("key", "x", limit=5) is None  # fails, opens the breaker, starts the probe
+    assert redis_client.status()["down"] and "connection refused" in redis_client.status()["error"]
+    monkeypatch.setattr(redis_client, "_client", lambda: fake_redis)  # Redis comes back
+    deadline = time.monotonic() + 2
+    while redis_client.status()["down"] and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert not redis_client.status()["down"]
+    assert ratelimit.check("key", "x", limit=5).allowed  # served by Redis again, no request paid for the probe
+
+
+def test_ready_reports_redis_down_without_network_calls(api, redis_down, monkeypatch):
+    monkeypatch.setattr(get_settings(), "rate_limit_fail_mode", "closed")
+    api.post("/v1/chat", headers=KEY, json={"question": "q"})  # opens the breaker
+    monkeypatch.setattr(redis_client, "_client", lambda: pytest.fail("readiness touched Redis while it was down"))
+    r = api.get("/ready")
+    assert r.status_code == 503 and r.json()["checks"]["redis"]["ok"] is False  # fail-closed: redis is critical
 
 
 # --------------------------------------------------------------------------- response cache

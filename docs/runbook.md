@@ -19,7 +19,8 @@ traces by `level = ERROR/WARNING`, or by the `request_id` from the API's JSON lo
 ## Scrape target down
 **Meaning:** Prometheus can't scrape a target for 2 minutes. `job="api"` = the API is down (or, until Phase 9, the API
 runs on the laptop and Docker Desktop's host forwarding to `host.docker.internal` is broken).
-**Users see:** for `api`, nothing works. For `qdrant`, `/ready` is 503 and chat fails. For `redis`, see below.
+**Users see:** for `api`, nothing works. For `qdrant`, `/ready` is 503, cached answers and guardrail refusals keep
+working, and every uncached question gets 503 + `Retry-After: 10` (next-but-one section). For `redis`, see below.
 **Check:** `docker compose ps`; `docker compose logs <service>`; for the API, its console or log.
 **Fix:** restart the service. If `docker` commands hang, restart Docker Desktop.
 
@@ -37,7 +38,8 @@ history and rate-limit windows too.
 ## API 5xx error rate above 5%
 **Meaning:** more than 5% of `/v1` requests fail with a 5xx for 5 minutes.
 **Check:** "Requests/s by route and status" shows which status. **503** with `rag_answers_total{status="llm_error"}`
-means an LLM outage (next section). **503** "rate limiter unavailable" means Redis is down with fail mode `closed`.
+means an LLM outage (next section); with `status="retrieval_error"`, Qdrant is down (see "API is skipping a
+dependency"). **503** "rate limiter unavailable" means Redis is down with fail mode `closed`.
 **500** means an unhandled error: search the API's JSON logs for `"level": "ERROR"` and the `request_id`, then open
 the Langfuse trace.
 
@@ -84,6 +86,19 @@ setting change. All of these change the cache key on purpose, and the ratio reco
 **Meaning:** the API itself hits Redis errors, or lets requests through without rate limits (fail-open), for 2 minutes.
 **Users see:** no cache, no chat history. Rate limits are open or 503 depending on the mode.
 **Check:** `/ready` → `redis`; `REDIS_URL` (use `127.0.0.1`, not `localhost`, on Windows) and `REDIS_PASSWORD`.
+
+## API is skipping a dependency it saw fail
+**Meaning:** a circuit breaker (`app/core/breaker.py`) has been open for 1 minute. After the first failed call to
+Qdrant or Redis, the API stops calling it and a background probe retries every second. Requests fail fast instead
+of each one waiting out DNS and timeouts. A stopped compose service costs ~4 s of DNS per call.
+**Users see:**
+- `dependency="qdrant"`: cached answers and refusals still work; uncached questions get 503 + `Retry-After: 10`
+  in ~10 ms; `/ready` is 503, so a load balancer drains the instance.
+- `dependency="redis"`: as in "Redis down".
+
+**Check:** `/ready` shows `down for N s` and the last probe error; `docker compose ps`.
+**Fix:** start the dependency. The breaker closes on the first successful probe, within about 1 s (measured
+0.6 s for both). No API restart is needed.
 
 ## Questions drifting away from the corpus
 **Meaning:** for an hour, the median relevance score of incoming questions is below 0.60 (answerable questions

@@ -8,9 +8,9 @@ import logging
 import time
 
 from app.core.config import get_settings
-from app.rag import embeddings
+from app.rag import cache, embeddings
 from app.rag.prompts import get_rag_prompt
-from app.rag.vectorstore import qdrant
+from app.rag.vectorstore import guarded, qdrant
 
 log = logging.getLogger(__name__)
 
@@ -27,6 +27,7 @@ def warmup() -> dict:
         timings["reranker_s"] = round(time.perf_counter() - t, 2)
     t = time.perf_counter()
     qdrant().collection_exists(get_settings().collection)
+    cache.corpus_version()  # known before Qdrant can fail: cached answers then survive a Qdrant outage
     timings["qdrant_s"] = round(time.perf_counter() - t, 2)
     t = time.perf_counter()
     get_rag_prompt()  # primes the Langfuse prompt cache
@@ -50,10 +51,12 @@ def _check(fn) -> dict:
 def _qdrant() -> dict:
     s = get_settings()
     client = qdrant()
-    if not client.collection_exists(s.collection):
+    # Behind the breaker: while Qdrant is known down this answers instantly, the background probe sees recovery.
+    if not guarded("ready", lambda: client.collection_exists(s.collection)):
         raise RuntimeError(f"collection/alias {s.collection!r} not found")
-    target = {a.alias_name: a.collection_name for a in client.get_aliases().aliases}.get(s.collection, s.collection)
-    points = client.count(s.collection, exact=False).count
+    aliases = guarded("ready", client.get_aliases).aliases
+    target = {a.alias_name: a.collection_name for a in aliases}.get(s.collection, s.collection)
+    points = guarded("ready", lambda: client.count(s.collection, exact=False)).count
     if not points:
         raise RuntimeError("collection is empty")
     return {"collection": target, "points": points}
@@ -78,10 +81,18 @@ def _llm() -> dict:
 
 
 def _redis() -> dict:
-    from app.core.redis_client import _client
+    from app.core import redis_client
 
+    if (state := redis_client.status())["down"]:  # the background probe owns recovery; no 4 s DNS stall here
+        raise RuntimeError(f"down for {state['down_for_s']} s: {state['error']}")
     t = time.perf_counter()
-    _client().ping()  # bypasses the "known down" shortcut on purpose: readiness should see recovery
+    try:
+        redis_client.get_redis().ping()
+    except redis_client.RedisUnavailable:
+        raise
+    except Exception as exc:
+        redis_client.mark_down("ready", exc)
+        raise
     return {"ping_ms": round((time.perf_counter() - t) * 1000, 1)}
 
 

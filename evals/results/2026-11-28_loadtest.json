@@ -1,0 +1,54 @@
+{
+  "phase": 10,
+  "date": "2026-11-28",
+  "hardware": "laptop, RTX 4050 Laptop 6 GB, 16 GB RAM; Locust on the same machine as the API container",
+  "api_config": "compose.yaml + compose.loadtest.yaml (rate limits 100000/min, LANGFUSE_SAMPLE_RATE 0.01, GENERATOR_MODEL gpt-oss-20b), 1 uvicorn worker",
+  "mix": {"cached_question": 0.7, "off_topic_gate": 0.2, "injection_guard": 0.1, "think_time_s": [0.1, 0.5], "llm_calls_during_run": 0},
+  "steps": [
+    {"users": 5, "duration_s": 60, "requests": 881, "failures": 0, "rps": 15.1,
+     "ms": {"p50": 13, "p95": 67, "p99": 95, "max": 136},
+     "by_path_ms": {"cached": {"p50": 12, "p95": 23, "p99": 36}, "guard": {"p50": 11, "p95": 19, "p99": 24}, "off_topic": {"p50": 62, "p95": 95, "p99": 130}}},
+    {"users": 20, "duration_s": 60, "requests": 3445, "failures": 0, "rps": 58.9,
+     "ms": {"p50": 18, "p95": 120, "p99": 220, "max": 461},
+     "by_path_ms": {"cached": {"p50": 16, "p95": 36, "p99": 53}, "guard": {"p50": 14, "p95": 34, "p99": 56}, "off_topic": {"p50": 73, "p95": 220, "p99": 430}}},
+    {"users": 50, "duration_s": 60, "requests": 5530, "failures": 0, "rps": 93.2,
+     "ms": {"p50": 120, "p95": 770, "p99": 1000, "max": 1240},
+     "by_path_ms": {"cached": {"p50": 100, "p95": 200, "p99": 560}, "guard": {"p50": 99, "p95": 220, "p99": 570}, "off_topic": {"p50": 680, "p95": 1000, "p99": 1100}}}
+  ],
+  "bottleneck": {"metric": "rag_retrieval_stage_seconds{stage=embed} p95 over the run", "value_s": 0.938, "idle_s": 0.029,
+                 "reason": "one model copy on the GPU (single worker); concurrent query embeddings queue"},
+  "drills": {
+    "root_causes": {
+      "docker_dns_failure_ms": 4010,
+      "redis_py8_default_retries": 10,
+      "cold_ping_to_stopped_redis_default_retry_ms": 47604,
+      "cold_ping_no_retry_ms": 4002
+    },
+    "redis_stopped_fail_open": {
+      "before": {"ready_ms_every_call": 4029, "chat_extra_ms_per_window_expiry": 3000},
+      "after": {"first_detection_ready_ms": 4035, "ready_ms": 24, "chat": "200, uncached, no history"}
+    },
+    "redis_stopped_fail_closed": {"ready": 503, "ready_ms": 27, "v1_status": 503, "retry_after_s": 5, "v1_ms": [4, 5]},
+    "redis_recovery_s": 0.6,
+    "redis_down_under_load": {"users": 20, "duration_s": 30, "note": "popular questions fell through to Groq: p50 14 s; cache is load-bearing; LLM concurrency limit not built"},
+    "invalid_groq_key": {"ready": 200, "cached": 200, "off_topic": 200, "blocked": 200, "uncached": 503, "retry_after_s": 30, "uncached_ms": 1430, "models_tried": 2},
+    "qdrant_stopped": {
+      "before": {"ready_ms": 4028, "cached_question": "500 after 8121 ms", "next_request_on_same_connection": "server disconnected without a response"},
+      "after": {"first_detection_ready_ms": 4031, "ready": 503, "ready_ms": 34, "cached_ms": [11, 19], "uncached": 503, "retry_after_s": 10, "uncached_ms": [8, 15]}
+    },
+    "qdrant_down_under_load": {"users": 20, "duration_s": 60, "requests": 3332, "rps": 57.1,
+      "cached": {"requests": 2327, "failures": 0, "p50_ms": 16, "p95_ms": 34, "p99_ms": 51},
+      "guard": {"requests": 354, "failures": 0, "p50_ms": 14, "p95_ms": 30, "p99_ms": 36},
+      "off_topic": {"requests": 651, "status_503": 651, "p50_ms": 16, "p95_ms": 37, "p99_ms": 4100}},
+    "qdrant_recovery_s": 0.6,
+    "breaker_alert": {"uid": "rag-dependency-breaker-open", "for": "1m", "pending_at_s": 100, "fired_at_s": 125, "resolved_after_start_s": 60}
+  },
+  "fixes": [
+    "app/core/breaker.py: circuit breaker with background health probe (Redis, Qdrant)",
+    "redis client: retries 0 (redis-py 8 default is 10)",
+    "cache corpus_version resolved at warm-up, last known value kept while Qdrant is down",
+    "pipeline status retrieval_error -> 503 + Retry-After 10 (was an unhandled 500)",
+    "QDRANT_TIMEOUT_S 5 in the API container (60 s ingest default)",
+    "metrics rag_dependency_breaker_open, rag_qdrant_errors_total; Grafana alert rag-dependency-breaker-open"
+  ]
+}

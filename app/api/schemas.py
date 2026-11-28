@@ -53,7 +53,7 @@ class Source(BaseModel):
 
 class ChatResponse(BaseModel):
     answer: str
-    status: Literal["ok", "no_context", "blocked", "llm_error"]
+    status: Literal["ok", "no_context", "blocked", "llm_error", "retrieval_error"]
     sources: list[Source]
     model: str | None = None
     cached: bool = False

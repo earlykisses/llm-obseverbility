@@ -19,10 +19,13 @@ def fake_redis(monkeypatch):
     import fakeredis
 
     from app.core import redis_client
+    from app.rag import vectorstore
 
     server = fakeredis.FakeServer()
     client = fakeredis.FakeRedis(server=server, decode_responses=True)
     redis_client.reset()
+    vectorstore.breaker.reset()  # a Qdrant-down test must not leave the breaker open for the next one
     monkeypatch.setattr(redis_client, "_client", lambda: client)
     yield client
     redis_client.reset()
+    vectorstore.breaker.reset()

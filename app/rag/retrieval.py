@@ -12,7 +12,7 @@ from qdrant_client import models
 from app.core.config import get_settings
 from app.rag import embeddings
 from app.rag.query_understanding import QueryInfo, contextualize
-from app.rag.vectorstore import Hit, qdrant
+from app.rag.vectorstore import Hit, breaker, guarded, qdrant
 
 
 @dataclass(frozen=True)
@@ -103,6 +103,7 @@ def _search(question, dense, cfg: RetrievalConfig, flt, limit: int) -> list[Hit]
 def retrieve(question: str, cfg: RetrievalConfig | None = None, history: list[dict] | None = None) -> RetrievalResult:
     """history: earlier turns of the conversation; follow-ups inherit the company/years and topic from them."""
     cfg = cfg or RetrievalConfig.from_settings()
+    breaker.check()  # Qdrant known down: fail now (DependencyUnavailable), before spending GPU time on the query
     timings = {}
     t = time.perf_counter()
     query, info = contextualize(question, history)
@@ -111,7 +112,9 @@ def retrieve(question: str, cfg: RetrievalConfig | None = None, history: list[di
 
     t = time.perf_counter()
     collection = cfg.collection or get_settings().collection
-    top = qdrant().query_points(collection, query=dense, using="dense", limit=1, with_payload=False).points
+    top = guarded(
+        "search", lambda: qdrant().query_points(collection, query=dense, using="dense", limit=1, with_payload=False)
+    ).points
     gate_score = float(top[0].score) if top else 0.0
     if cfg.skip_below_gate is not None and gate_score < cfg.skip_below_gate:
         timings["search"] = (time.perf_counter() - t) * 1000
@@ -125,11 +128,11 @@ def retrieve(question: str, cfg: RetrievalConfig | None = None, history: list[di
 
     fetch = max(cfg.candidates, cfg.top_k) if cfg.reranker else cfg.top_k
     flt = _filter(info, cfg, with_year=True)
-    hits = _search(query, dense, cfg, flt, fetch)
+    hits = guarded("search", lambda: _search(query, dense, cfg, flt, fetch))
     used = "none" if flt is None else ("company+year" if len(flt.must) == 2 else "company")
     if not hits and flt is not None and len(flt.must) == 2:  # no filing for that year: keep the company filter only
         flt = _filter(info, cfg, with_year=False)
-        hits = _search(query, dense, cfg, flt, fetch)
+        hits = guarded("search", lambda: _search(query, dense, cfg, flt, fetch))
         used = "company (year fallback)"
     timings["search"] = (time.perf_counter() - t) * 1000
 

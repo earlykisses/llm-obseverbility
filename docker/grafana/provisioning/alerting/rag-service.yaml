@@ -71,6 +71,25 @@ groups:
             datasourceUid: __expr__
             model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [0] } }] }
 
+      - uid: rag-dependency-breaker-open
+        title: API is skipping a dependency it saw fail
+        condition: C
+        for: 1m
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: critical, team: rag }
+        annotations:
+          summary: "circuit breaker open for {{ $$labels.dependency }}: qdrant = uncached questions get 503, redis = no cache/history (and 503s if fail-closed)"
+          runbook: "docs/runbook.md#api-is-skipping-a-dependency-it-saw-fail"
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 300, to: 0 }
+            model: { refId: A, instant: true, expr: 'max by (dependency) (rag_dependency_breaker_open{job="api"})' }
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [0] } }] }
+
       - uid: rag-llm-fallback-rate
         title: More than 20% of answers come from the fallback model
         condition: C

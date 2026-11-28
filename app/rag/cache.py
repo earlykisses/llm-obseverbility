@@ -28,10 +28,18 @@ def corpus_version() -> str:
     """Physical collection behind the serving alias (changes when the corpus is re-indexed)."""
     now = time.monotonic()
     if _corpus["value"] is None or now - _corpus["at"] > CORPUS_TTL_S:
-        from app.rag.vectorstore import qdrant
+        from app.core.breaker import DependencyUnavailable
+        from app.rag.vectorstore import guarded, qdrant
 
         s = get_settings()
-        aliases = {a.alias_name: a.collection_name for a in qdrant().get_aliases().aliases}
+        try:
+            aliases = {a.alias_name: a.collection_name for a in guarded("corpus_version", qdrant().get_aliases).aliases}
+        except DependencyUnavailable:
+            if _corpus["value"] is None:
+                raise
+            # Qdrant down: keep serving cached answers under the last known version (the alias can't have moved
+            # while nobody can reach Qdrant to move it).
+            return _corpus["value"]
         _corpus["value"], _corpus["at"] = aliases.get(s.collection, s.collection), now
     return _corpus["value"]
 

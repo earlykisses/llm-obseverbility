@@ -1,28 +1,21 @@
-"""Shared Redis client with fast failure.
+"""Shared Redis client with fast failure (circuit breaker + background health probe, app/core/breaker.py).
 
 Every caller treats Redis as optional-but-useful: the cache and chat history degrade to "no cache / no history",
-the rate limiter follows RATE_LIMIT_FAIL_MODE. Short socket timeouts plus a 5 s "known down" window mean an
-outage costs one ~250 ms timeout, not 250 ms on every request.
+the rate limiter follows RATE_LIMIT_FAIL_MODE. The first failed call opens the breaker; from then on requests skip
+Redis entirely and a background thread pings it every second until it answers again.
 """
 
-import logging
-import threading
-import time
 from functools import lru_cache
 
 import redis
+from redis.backoff import NoBackoff
+from redis.retry import Retry
 
+from app.core.breaker import Breaker, DependencyUnavailable
 from app.core.config import get_settings
 from app.core.metrics import REDIS_ERRORS
 
-log = logging.getLogger(__name__)
-DOWN_FOR_S = 5.0
-_state = {"down_until": 0.0}
-_lock = threading.Lock()
-
-
-class RedisUnavailable(RuntimeError):
-    pass
+RedisUnavailable = DependencyUnavailable  # callers catch this to take their degraded path
 
 
 @lru_cache
@@ -33,28 +26,33 @@ def _client() -> redis.Redis:
         password=s.redis_password or None,
         socket_timeout=s.redis_timeout_s,
         socket_connect_timeout=s.redis_timeout_s,
+        retry=Retry(NoBackoff(), 0),  # redis-py 8 retries 10x by default: a cold ping to a dead host took 47 s
         decode_responses=True,
         health_check_interval=30,
     )
 
 
+breaker = Breaker("redis", probe=lambda: _client().ping())  # lambda: tests swap _client
+
+
 def get_redis() -> redis.Redis:
-    """The client, or RedisUnavailable while Redis is known to be down."""
-    if time.monotonic() < _state["down_until"]:
-        raise RedisUnavailable("redis marked down")
+    """The client, or RedisUnavailable (instantly) while the breaker is open."""
+    breaker.check()
     return _client()
 
 
 def mark_down(op: str, exc: Exception) -> None:
+    """A Redis call failed: count it and open the breaker."""
     REDIS_ERRORS.labels(op).inc()
-    with _lock:
-        if time.monotonic() >= _state["down_until"]:
-            log.warning("redis unavailable during %s: %s (skipping it for %.0f s)", op, exc, DOWN_FOR_S)
-        _state["down_until"] = time.monotonic() + DOWN_FOR_S
+    breaker.trip(op, exc)
+
+
+def status() -> dict:
+    return breaker.status()
 
 
 def reset() -> None:
-    """For tests: forget a previous outage."""
-    _state["down_until"] = 0.0
+    """For tests: forget a previous outage and stop its probe."""
+    breaker.reset()
     if clear := getattr(_client, "cache_clear", None):  # may be monkeypatched in tests
         clear()

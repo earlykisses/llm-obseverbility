@@ -1,10 +1,10 @@
-"""Prometheus metrics recorded outside the HTTP layer (LLM, retrieval, cache, rate limits, Redis).
+"""Prometheus metrics recorded outside the HTTP layer (LLM, retrieval, cache, rate limits, Redis, Qdrant).
 
 Same default registry as app/api/metrics.py, so /metrics exposes everything. Labels stay low-cardinality:
 model ids, stages and outcomes only. Never ids, keys, user names or question text (that detail lives in Langfuse).
 """
 
-from prometheus_client import Counter, Histogram
+from prometheus_client import Counter, Gauge, Histogram
 
 # --- LLM calls (app/rag/llm.py) ----------------------------------------------------------------
 LLM_REQUESTS = Counter("llm_requests_total", "LLM calls", ["role", "model", "outcome"])  # outcome: ok|error
@@ -37,6 +37,8 @@ RATE_LIMITED = Counter("rate_limited_total", "Requests rejected by the rate limi
 RATE_LIMIT_BYPASSED = Counter("rate_limit_bypassed_total", "Requests let through because Redis was down")
 # Not "redis_errors_total": redis_exporter already publishes that name (Redis server error stats).
 REDIS_ERRORS = Counter("rag_redis_errors_total", "Failed Redis operations in the API", ["op"])
+QDRANT_ERRORS = Counter("rag_qdrant_errors_total", "Failed Qdrant calls in the API", ["op"])
+BREAKER_OPEN = Gauge("rag_dependency_breaker_open", "1 while the API skips a dependency it saw fail", ["dependency"])
 
 
 def init_series(models: list[str], judge_model: str) -> None:
@@ -49,8 +51,10 @@ def init_series(models: list[str], judge_model: str) -> None:
         CACHE_REQUESTS.labels(result)
     for scope in ("key", "ip"):
         RATE_LIMITED.labels(scope)
-    for op in ("ratelimit", "cache_get", "cache_set", "history_load", "history_append"):
+    for op in ("ratelimit", "cache_get", "cache_set", "history_load", "history_append", "ready"):
         REDIS_ERRORS.labels(op)
+    for op in ("search", "ready", "corpus_version"):
+        QDRANT_ERRORS.labels(op)
     for stage in ("embed", "search", "rerank"):
         RETRIEVAL_STAGE.labels(stage)
     for model in models:

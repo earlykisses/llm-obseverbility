@@ -19,6 +19,7 @@ from dataclasses import asdict, dataclass, field
 
 from langfuse import observe, propagate_attributes
 
+from app.core.breaker import DependencyUnavailable
 from app.core.config import get_settings
 from app.core.metrics import CACHE_REQUESTS, GATE_SCORE, RETRIEVAL_STAGE
 from app.core.observability import init_langfuse
@@ -37,6 +38,7 @@ langfuse = init_langfuse()
 NO_ANSWER = "I don't know based on the provided documents."
 REFUSAL = "I can't help with that request. Please ask a question about the documents."
 UNAVAILABLE = "The language model is temporarily unavailable. Please try again in a moment."
+RETRIEVAL_UNAVAILABLE = "Document search is temporarily unavailable. Please try again in a moment."
 _CITE_RE = re.compile(r"【\s*(\d+)[^】]*】")  # gpt-oss cites as 【1】 or 【1†L1-L3】 -> [1]
 
 
@@ -51,7 +53,7 @@ class RagResult:
     answer: str
     sources: list[Hit] = field(default_factory=list)
     trace_id: str | None = None
-    status: str = "ok"  # ok | no_context | blocked | llm_error
+    status: str = "ok"  # ok | no_context | blocked | llm_error | retrieval_error
     model: str = ""
     used_fallback: bool = False
     route: str = ""  # simple | complex when the router is on
@@ -211,7 +213,12 @@ def answer(
         elif use_cache:
             CACHE_REQUESTS.labels("bypass").inc()  # follow-up turn or cache disabled
 
-        res = _retrieve(question, history)
+        try:
+            res = _retrieve(question, history)
+        except DependencyUnavailable as exc:  # Qdrant down: an outage, answered as 503 by the API (not a 500)
+            log.error("Retrieval unavailable: %s", exc)
+            _mark("ERROR", str(exc))
+            return RagResult(RETRIEVAL_UNAVAILABLE, trace_id=trace_id, status="retrieval_error")
         hits = res.hits
         top = res.gate_score  # unfiltered dense cosine: comparable across retrieval configs
         _score("retrieval_top_score", round(top, 4))

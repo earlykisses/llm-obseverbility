@@ -3,6 +3,7 @@
 -r ingest.in
 pytest>=9.0
 fakeredis[lua]>=2.26  # in-memory Redis (incl. Lua scripts) for unit tests
+locust>=2.32          # load tests (loadtest/locustfile.py)
 ruff>=0.17
 pre-commit>=4.0
 uv>=0.13

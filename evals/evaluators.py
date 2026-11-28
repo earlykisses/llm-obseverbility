@@ -31,7 +31,7 @@ ABSTAIN_RE = re.compile(
 )
 CITATION_RE = re.compile(r"\[\d+\]")
 # Infrastructure failures, not model behaviour: never scored as an answer or a refusal.
-ERROR_STATUSES = frozenset({"llm_error", "skipped_quota"})
+ERROR_STATUSES = frozenset({"llm_error", "retrieval_error", "skipped_quota"})
 NUMBER_RE = re.compile(
     r"(?P<neg>-|\()?(?P<cur>\$)?\s?(?P<num>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*"
     r"(?P<unit>%|percent|billion|bn|million|mn|thousand)?",

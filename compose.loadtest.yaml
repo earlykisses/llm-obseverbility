@@ -1,0 +1,11 @@
+# Load-test overrides for the api service (Phase 10). Use together with compose.yaml:
+#   docker compose -f compose.yaml -f compose.loadtest.yaml up -d api
+# and switch back afterwards with:  docker compose up -d api
+services:
+  api:
+    environment:
+      APP_ENV: loadtest # separate Langfuse environment + nothing mixed into development data
+      LANGFUSE_SAMPLE_RATE: "0.01" # trace 1% of requests: thousands of requests would burn the Langfuse quota
+      RATE_LIMIT_KEY_PER_MIN: "100000" # the limiter still runs (its Redis cost is measured) but never blocks
+      RATE_LIMIT_IP_PER_MIN: "100000"
+      GENERATOR_MODEL: openai/gpt-oss-20b # separate Groq daily pool; gpt-oss-120b's is used up by evals

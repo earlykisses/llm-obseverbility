@@ -6,7 +6,7 @@ Target corpus: FinanceBench (84 SEC filings, 150 human-labeled questions). Embed
 
 > Status: Phases 0–4 done (foundations, infrastructure, GPU ingestion, evals, FastAPI service). Phase 5 in progress:
 > retrieval improved from 29.4% to 56.9% gold-page-in-context on dev. Redis arrives in Phase 7, the API container in
-> Phase 9. See "Roadmap".
+> Phase 10. See "Roadmap".
 
 ## Architecture
 
@@ -193,7 +193,10 @@ it worse, so they are off. The reranker costs ~580 ms and ~1.1 GB VRAM; set `RER
 | Response cache | First turns only. Key = hash of (normalized question, collection behind the `docs` alias, Langfuse prompt version, model/retrieval fingerprint), so re-indexing, a prompt promotion or a config change can never serve a stale answer. Stores the question hash only, never the text. Fallback answers and blocked questions are not cached; evals never use the cache. `X-Cache: HIT/MISS/BYPASS`; a `cache-lookup` step and `cache_hit` score in the trace. | miss: answered normally |
 | Chat history | Per (API-key fingerprint, session_id), last `2 x HISTORY_TURNS` messages, 24 h TTL. Clients send only `session_id`; the API is stateless. Follow-ups that name no company inherit the previous turn's company and years for retrieval ("And how did that compare to FY2018?"). | answered without history |
 
-A Redis outage costs one ~250 ms timeout; then Redis is skipped for 5 s (`rag_redis_errors_total`, `/ready` → `redis`).
+Redis and Qdrant sit behind a circuit breaker (`app/core/breaker.py`). After the first failed call, requests skip the
+dependency instantly, and a background probe closes the breaker within about 1 s of recovery. This matters because
+a stopped compose service makes every DNS lookup take ~4 s to fail (`rag_dependency_breaker_open`, `/ready`).
+With Qdrant down, cached answers still work and uncached questions get 503 + `Retry-After: 10`.
 
 ### Model router (`ROUTER_ENABLED`, off by default)
 
@@ -232,8 +235,8 @@ Behaviour worth knowing:
   is in the JSON logs and in the Langfuse trace metadata; `/v1/chat` also returns `X-Trace-Id`.
 - **Errors:** they share one shape: `{"error": {"code", "message", "request_id", "details"}}`. Validation errors never
   echo submitted values, and 500s never leak internals.
-- **Outages:** when every LLM provider fails, `/v1/chat` returns **503** with `Retry-After`, not a 200. "I don't know"
-  and blocked injections are normal 200s.
+- **Outages:** when every LLM provider fails (`llm_error`, `Retry-After: 30`) or Qdrant is down (`retrieval_error`,
+  `Retry-After: 10`), `/v1/chat` returns **503**, not a 200. "I don't know" and blocked injections are normal 200s.
 - **Auth:** it fails closed. With no `API_KEYS` configured, `/v1/*` answers 503. Keys are compared in constant time,
   and logs show only an 8-character fingerprint.
 - **Warm-up:** the embedding model is loaded onto the GPU at startup (~23 s), not on the first request.
@@ -287,6 +290,21 @@ Safeguards (all in `evals/run_experiment.py`):
 - **Invalid runs are marked:** a run with errors or mixed models is saved as `*_INVALID.json` (exit 2).
 - **Per-item scores** are stored in every results file, so shards merge exactly.
 
+## Load and failure tests
+
+```powershell
+docker compose -f compose.yaml -f compose.loadtest.yaml up -d api   # high rate limits, 1% tracing, gpt-oss-20b
+python -m loadtest.prewarm                                          # cache the popular questions (8 LLM calls)
+locust -f loadtest/locustfile.py --headless -u 20 -r 20 -t 60s --host http://127.0.0.1:8000
+python -m loadtest.probe                                            # one request per path: use during a drill
+docker compose up -d api                                            # back to the normal config
+```
+
+The Locust mix is cached questions, off-topic questions and injection attempts. None of them call the LLM, so
+the numbers measure this service, not Groq's free tier. On the laptop: **0 failures in 9,856 requests, ~93 req/s
+at 50 users, p95 36 ms for cache hits at 20 users.** The drills (Redis, Qdrant, invalid Groq key) and what they
+fixed are in [docs/results.md](docs/results.md#load-and-failure-tests-phase-10-loadtest-evalsresults2026-11-28_loadtestjson).
+
 ## Quality checks
 
 ```powershell
@@ -319,4 +337,5 @@ Updating dependencies: edit `requirements/*.in` (`base` → `ingest` → `dev`),
 | 7 | Redis: sliding-window rate limits (fail open/closed), versioned response cache, server-side history | done |
 | 8 | app metrics (LLM tokens/cost/fallbacks, retrieval, cache, limits), RAG service dashboard, 9 app alert rules, runbook; alerts drilled live | done |
 | 9 | API container: CUDA PyTorch, baked models, offline Hub, non-root, GPU 0 in compose, in-network scraping | done |
-| 10–12 | load/failure tests, GitHub Actions, results write-up | |
+| 10 | Locust load test (0 failures, ~93 req/s), Redis/Qdrant/LLM-key failure drills, circuit breakers, Qdrant outage = 503 | done |
+| 11–12 | GitHub Actions, results write-up | |
