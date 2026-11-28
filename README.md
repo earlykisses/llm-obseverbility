@@ -14,6 +14,7 @@ Embeddings and reranking run on a laptop GPU (RTX 4050, 6 GB).
 > [docs/results.md](docs/results.md) fill in as each one runs. See "Roadmap".
 
 **Documentation:**
+- [Navigator](NAVIGATOR.md): which file to open for any task.
 - [Project report, SDD and SSD](docs/report/PROJECT_REPORT.md), also as
   [Word](docs/report/LLM_Observability_Project_Report.docx) and
   [PDF](docs/report/LLM_Observability_Project_Report.pdf).
