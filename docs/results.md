@@ -88,6 +88,19 @@ with 20b. The metric `rag_route_total{tier="complex", model="…gpt-oss-20b"}` m
 Status: **off by default** (`ROUTER_ENABLED=false`). It is switched on only if the dev A/B (router on vs off, same
 retrieval and prompt) keeps answer accuracy within ~2 points. The A/B is pending Groq quota.
 
+## Redis: cache, rate limits, history (Phase 7, live against the compose Redis)
+
+| Check | Result |
+|---|---|
+| Same first-turn question, 1st time | `X-Cache: MISS`, 2,335 ms (retrieval + LLM) |
+| Same question again | `X-Cache: HIT`, **20 ms** (~117x faster), 0 LLM tokens |
+| Follow-up in the same session | `X-Cache: BYPASS`; history loaded from Redis (4 messages, 24 h TTL) |
+| Per-key rate limit headers | remaining 19 → 18 (20/min per key, 60/min per IP) |
+
+Known limitation: retrieval only sees the current question. "And how did that compare to FY2018?" names no
+company, so the company filter can't apply and the answer was "I don't know" even though the history reached the
+LLM. Fix: history-aware query understanding (carry over the company and year from the previous turn).
+
 ## RAG quality
 
 | Version | Split | answer acc. | numeric acc. | faithfulness | hallucination | false refusal | page R@5 | doc R@5 | p50 / p95 latency |

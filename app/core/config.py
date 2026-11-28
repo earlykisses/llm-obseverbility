@@ -58,6 +58,18 @@ class Settings(BaseSettings):
     max_question_chars: int = 2000
     log_json: bool = True
 
+    # --- Redis: rate limits, response cache, chat history -------------------
+    redis_url: str = "redis://127.0.0.1:6379/0"  # compose network: redis://redis:6379/0
+    redis_password: str = ""
+    redis_timeout_s: float = 0.25  # a slow/dead Redis must not slow down every request
+    rate_limit_enabled: bool = True
+    rate_limit_key_per_min: int = 20  # /v1/chat per API key (Groq free tier: 30 requests/min per model)
+    rate_limit_ip_per_min: int = 60  # /v1/* per client IP, also counts failed auth (slows key guessing)
+    rate_limit_fail_mode: str = ""  # open | closed; "" = closed in production, open elsewhere
+    cache_enabled: bool = True
+    cache_ttl_s: int = 24 * 3600
+    history_ttl_s: int = 24 * 3600
+
     # --- Data ---------------------------------------------------------------
     # Read from RAG_DATA_DIR, not DATA_DIR: a machine-wide DATA_DIR (set by another app) silently
     # redirected all downloads/caches into that app's folder.
@@ -109,6 +121,12 @@ class Settings(BaseSettings):
     history_turns: int = 4
     prompt_name: str = "rag-answer"
     prompt_label: str = "production"
+
+    @property
+    def rate_limit_fails_open(self) -> bool:
+        """Redis down: open = serve without limits (availability), closed = 503 (protects the LLM quota)."""
+        mode = self.rate_limit_fail_mode or ("closed" if self.app_env == "production" else "open")
+        return mode == "open"
 
     @property
     def api_key_list(self) -> list[str]:

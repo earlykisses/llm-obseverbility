@@ -11,5 +11,6 @@ fastapi>=0.120              # the API (Gradio is mounted inside it at /ui)
 uvicorn[standard]>=0.38
 prometheus-client>=0.23      # /metrics for Prometheus
 httpx>=0.28                  # UI -> API client
+redis>=5.2                   # rate limits, response cache, chat history
 pydantic-settings>=2.10
 python-dotenv>=1.0

@@ -1,24 +1,29 @@
 """The RAG pipeline. One call to `answer()` = one Langfuse trace:
 
 rag-chat (chain)
-├── guardrail        prompt-injection check
-├── retrieve         vector search, top score recorded
+├── guardrail        prompt-injection check (blocked questions are never cached)
+├── cache-lookup     first turns only, versioned key; a hit returns here
+├── retrieve         company/year filter -> dense search -> reranker
+├── route            only when ROUTER_ENABLED
 └── generate-answer  LLM generation (auto-traced: model, tokens, cost, latency, prompt version)
 
-Trace-level scores written here: retrieval_top_score, prompt_injection.
+Trace-level scores written here: prompt_injection, cache_hit, retrieval_top_score, routed_small.
 User feedback (from the UI) and LLM-judge scores attach to the same trace later.
 """
 
 import logging
 import re
+import time
 import unicodedata
-from dataclasses import dataclass, field
+from dataclasses import asdict, dataclass, field
 
 from langfuse import observe, propagate_attributes
 
 from app.core.config import get_settings
+from app.core.metrics import CACHE_REQUESTS
 from app.core.observability import init_langfuse
 from app.core.safety import detect_injection
+from app.rag import cache
 from app.rag.llm import LLMUnavailableError, complete
 from app.rag.prompts import get_rag_prompt
 from app.rag.query_understanding import QueryInfo
@@ -50,6 +55,7 @@ class RagResult:
     model: str = ""
     used_fallback: bool = False
     route: str = ""  # simple | complex when the router is on
+    cache_hit: bool = False
 
 
 def format_context(hits: list[Hit]) -> str:
@@ -118,6 +124,39 @@ def _route(question: str, info: QueryInfo) -> Route:
     return chosen
 
 
+def _cache_key(question: str, prompt) -> str | None:
+    try:
+        version = "fallback" if getattr(prompt, "is_fallback", False) else str(getattr(prompt, "version", "?"))
+        return cache.cache_key(question, version)
+    except Exception as exc:  # e.g. Qdrant alias lookup failed: just don't cache this request
+        log.warning("cache key unavailable: %s", exc)
+        return None
+
+
+@observe(name="cache-lookup")
+def _cache_lookup(key: str) -> dict | None:
+    hit = cache.get(key)
+    if get_settings().tracing_enabled:
+        langfuse.update_current_span(output={"hit": bool(hit)}, metadata={"key": key[-12:]})
+    return hit
+
+
+def _cache_store(key: str | None, result: RagResult) -> None:
+    if key:
+        cache.put(
+            key,
+            {
+                "answer": result.answer,
+                "status": result.status,
+                "sources": [asdict(h) for h in result.sources],
+                "model": result.model,
+                "route": result.route,
+                "source_trace_id": result.trace_id,  # the trace that actually generated this answer
+                "cached_at": int(time.time()),
+            },
+        )
+
+
 @observe(name="rag-chat", as_type="chain")
 def answer(
     question: str,
@@ -127,7 +166,9 @@ def answer(
     session_id: str | None = None,
     tags: list[str] | None = None,
     request_id: str | None = None,
+    use_cache: bool = False,
 ) -> RagResult:
+    """use_cache: the API turns it on for first turns; evals leave it off so every item is really answered."""
     s = get_settings()
     metadata = {"generator_model": s.generator_model, "embedding_model": s.embedding_model}
     if request_id:  # correlates API logs (request_id) with this trace
@@ -147,6 +188,25 @@ def answer(
             _mark("WARNING", guard["reason"])
             return RagResult(REFUSAL, trace_id=trace_id, status="blocked")
 
+        prompt = get_rag_prompt()  # before the cache: its version is part of the cache key
+        key = None
+        if use_cache and s.cache_enabled and not history:
+            key = _cache_key(question, prompt)
+            if key and (hit := _cache_lookup(key)):
+                _score("cache_hit", 1.0, data_type="BOOLEAN")
+                return RagResult(
+                    answer=hit["answer"],
+                    sources=[Hit(**h) for h in hit["sources"]],
+                    trace_id=trace_id,
+                    status=hit["status"],
+                    model=hit.get("model", ""),
+                    route=hit.get("route", ""),
+                    cache_hit=True,
+                )
+            _score("cache_hit", 0.0, data_type="BOOLEAN")
+        elif use_cache:
+            CACHE_REQUESTS.labels("bypass").inc()  # follow-up turn or cache disabled
+
         res = _retrieve(question)
         hits = res.hits
         top = res.gate_score  # unfiltered dense cosine: comparable across retrieval configs
@@ -154,9 +214,10 @@ def answer(
         if top < s.min_relevance:
             # Don't pay for an LLM call that can only hallucinate.
             _mark("WARNING", f"low relevance {top:.3f}")
-            return RagResult(NO_ANSWER, sources=hits, trace_id=trace_id, status="no_context")
+            result = RagResult(NO_ANSWER, sources=hits, trace_id=trace_id, status="no_context")
+            _cache_store(key, result)
+            return result
 
-        prompt = get_rag_prompt()
         messages = build_messages(prompt, question, hits, history)
         chosen = _route(question, res.query) if s.router_enabled else None
         try:
@@ -173,7 +234,7 @@ def answer(
 
         if resp.used_fallback:
             _mark("WARNING", f"fallback to {resp.provider}/{resp.model}")
-        return RagResult(
+        result = RagResult(
             answer=clean_answer(resp.text),
             sources=hits,
             trace_id=trace_id,
@@ -181,3 +242,6 @@ def answer(
             used_fallback=resp.used_fallback,
             route=chosen.tier if chosen else "",
         )
+        if not resp.used_fallback:  # a degraded (fallback) answer is served, but not frozen into the cache
+            _cache_store(key, result)
+        return result

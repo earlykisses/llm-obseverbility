@@ -1,5 +1,7 @@
 import os
 
+import pytest
+
 # Unit tests must never send traces or call real LLMs: blank the keys before `app` is imported.
 for key in ("LANGFUSE_PUBLIC_KEY", "LANGFUSE_SECRET_KEY", "GROQ_API_KEY", "GEMINI_API_KEY"):
     os.environ[key] = ""
@@ -9,3 +11,18 @@ os.environ["API_KEYS"] = "test-key,second-key"
 os.environ["API_WARMUP"] = "false"
 os.environ["LOG_JSON"] = "false"
 os.environ["APP_ENV"] = "test"
+
+
+@pytest.fixture(autouse=True)
+def fake_redis(monkeypatch):
+    """Every test gets its own empty in-memory Redis (with Lua): never the real one, no state between tests."""
+    import fakeredis
+
+    from app.core import redis_client
+
+    server = fakeredis.FakeServer()
+    client = fakeredis.FakeRedis(server=server, decode_responses=True)
+    redis_client.reset()
+    monkeypatch.setattr(redis_client, "_client", lambda: client)
+    yield client
+    redis_client.reset()

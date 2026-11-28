@@ -2,6 +2,7 @@
 #   python -m uv pip compile requirements/dev.in --universal --python-version 3.11 --torch-backend cu132 -o requirements/dev.txt
 -r ingest.in
 pytest>=9.0
+fakeredis[lua]>=2.26  # in-memory Redis (incl. Lua scripts) for unit tests
 ruff>=0.17
 pre-commit>=4.0
 uv>=0.13

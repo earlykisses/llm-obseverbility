@@ -15,6 +15,8 @@ anyio==4.16.0
     #   openai
     #   starlette
     #   watchfiles
+async-timeout==5.0.1 ; python_full_version < '3.11.3'
+    # via redis
 audioop-lts==0.2.2 ; python_full_version >= '3.13'
     # via gradio
 backoff==2.2.1
@@ -309,6 +311,8 @@ pyyaml==6.0.4
     #   transformers
     #   uvicorn
 qdrant-client==1.20.0
+    # via -r requirements/base.in
+redis==8.2.0
     # via -r requirements/base.in
 regex==2026.11.25
     # via transformers

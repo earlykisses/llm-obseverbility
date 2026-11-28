@@ -130,6 +130,16 @@ On dev, the gold page reaches the LLM's context for **56.9%** of questions, up f
 (table and reasoning in [docs/results.md](docs/results.md)). Hybrid BM25 and bge-reranker-base were tested and made
 it worse, so they are off. The reranker costs ~580 ms and ~1.1 GB VRAM; set `RERANKER_MODEL=` to turn it off.
 
+### Redis: rate limits, response cache, chat history
+
+| Feature | Behaviour | Redis down |
+|---|---|---|
+| Rate limits | Sliding window via a Lua script (atomic). Per API key on `/v1/chat` (`RATE_LIMIT_KEY_PER_MIN`, 20), per IP on `/v1/*` *before* auth (`RATE_LIMIT_IP_PER_MIN`, 60), so key guessing is throttled. 429 + `Retry-After`; `X-RateLimit-*` headers. | `RATE_LIMIT_FAIL_MODE`: `open` (default outside production) serves and counts `rate_limit_bypassed_total`; `closed` (production default) returns 503 and makes Redis a `/ready` dependency. |
+| Response cache | First turns only. Key = hash of (normalized question, collection behind the `docs` alias, Langfuse prompt version, model/retrieval fingerprint), so re-indexing, a prompt promotion or a config change can never serve a stale answer. Stores the question hash only, never the text. Fallback answers and blocked questions are not cached; evals never use the cache. `X-Cache: HIT/MISS/BYPASS`; a `cache-lookup` step and `cache_hit` score in the trace. | miss: answered normally |
+| Chat history | Per (API-key fingerprint, session_id), last `2 x HISTORY_TURNS` messages, 24 h TTL. Clients send only `session_id`; the API is stateless. | answered without history |
+
+A Redis outage costs one ~250 ms timeout; then Redis is skipped for 5 s (`redis_errors_total`, `/ready` → `redis`).
+
 ### Model router (`ROUTER_ENABLED`, off by default)
 
 Plain lookups go to `ROUTER_SIMPLE_MODEL` (gpt-oss-20b, half the price per token and a separate daily quota pool).
@@ -251,5 +261,6 @@ Updating dependencies: edit `requirements/*.in` (`base` → `ingest` → `dev`),
 | 4 | FastAPI service (`/v1/chat`, `/v1/feedback`, `/health`, `/ready`, `/metrics`) | done |
 | 5 | company/year filters + m3 reranker shipped (hybrid, base reranker measured and rejected), prompt v2 staged | in progress |
 | 6 | rule-based model router + per-route metrics and eval support; off until the accuracy A/B | done (A/B pending quota) |
-| 7–8 | Redis (rate limit, cache, history), app metrics + Grafana dashboards/alerts | |
+| 7 | Redis: sliding-window rate limits (fail open/closed), versioned response cache, server-side history | done |
+| 8 | app metrics in Prometheus + Grafana dashboards/alerts for API, LLM, cache, rate limits | next |
 | 9–12 | API container (GPU), load/failure tests, GitHub Actions, results write-up | |

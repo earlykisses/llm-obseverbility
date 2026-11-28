@@ -36,7 +36,11 @@ def _text(content) -> str:
 
 
 def _sources_md(data: dict) -> str:
-    lines = [f"**Status:** `{data['status']}`" + (f" · model `{data['model']}`" if data.get("model") else "")]
+    lines = [
+        f"**Status:** `{data['status']}`"
+        + (f" · model `{data['model']}`" if data.get("model") else "")
+        + (" · ⚡ from cache" if data.get("cached") else "")
+    ]
     lines.append(f"request `{data['request_id']}` · {data['latency_ms']} ms")
     if data.get("trace_url"):
         lines.append(f"[Open trace in Langfuse]({data['trace_url']})")
@@ -59,13 +63,8 @@ def respond(message: str, chat: list, session_id: str, user_id: str, trace_map: 
     message = (message or "").strip()
     if not message:
         return "", chat, session_id, trace_map, gr.update()
-    history = [{"role": m["role"], "content": _text(m["content"])} for m in chat][-20:]
-    payload = {
-        "question": message,
-        "session_id": session_id,
-        "user_id": (user_id or "").strip() or None,
-        "history": history,
-    }
+    # No history in the payload: the API keeps it server-side per session (stateless API, any replica can answer).
+    payload = {"question": message, "session_id": session_id, "user_id": (user_id or "").strip() or None}
     try:
         with _client() as client:
             resp = client.post("/v1/chat", json=payload)

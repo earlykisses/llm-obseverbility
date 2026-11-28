@@ -77,6 +77,14 @@ def _llm() -> dict:
     return {"generator": s.generator_model, "fallback": s.fallback_model if s.fallback_provider else None}
 
 
+def _redis() -> dict:
+    from app.core.redis_client import _client
+
+    t = time.perf_counter()
+    _client().ping()  # bypasses the "known down" shortcut on purpose: readiness should see recovery
+    return {"ping_ms": round((time.perf_counter() - t) * 1000, 1)}
+
+
 def _langfuse() -> dict:
     if not get_settings().tracing_enabled:
         raise RuntimeError("Langfuse keys not set: tracing disabled")
@@ -84,9 +92,13 @@ def _langfuse() -> dict:
 
 
 CRITICAL = {"qdrant": _qdrant, "embeddings": _embeddings, "llm": _llm}
-OPTIONAL = {"langfuse": _langfuse}  # the API still answers without tracing
+OPTIONAL = {"langfuse": _langfuse, "redis": _redis}  # the API still answers without tracing / cache / history
 
 
 def readiness() -> dict:
     checks = {name: _check(fn) for name, fn in {**CRITICAL, **OPTIONAL}.items()}
-    return {"ready": all(checks[n]["ok"] for n in CRITICAL), "checks": checks}
+    critical = set(CRITICAL)
+    s = get_settings()
+    if s.rate_limit_enabled and not s.rate_limit_fails_open:
+        critical.add("redis")  # fail-closed rate limiting: no Redis -> every /v1 call would be 503 anyway
+    return {"ready": all(checks[n]["ok"] for n in critical), "checks": checks}

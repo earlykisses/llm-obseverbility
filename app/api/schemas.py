@@ -25,7 +25,11 @@ class ChatRequest(BaseModel):
     question: str = Field(min_length=1, description="The user's question")
     session_id: str | None = Field(None, pattern=ID_PATTERN, description="Groups turns of one conversation")
     user_id: str | None = Field(None, pattern=ID_PATTERN, description="End user, for per-user analytics")
-    history: list[Message] = Field(default_factory=list, max_length=20, description="Previous turns, oldest first")
+    history: list[Message] = Field(
+        default_factory=list,
+        max_length=20,
+        description="Previous turns, oldest first. Optional: with a session_id the server keeps the history itself.",
+    )
 
     @field_validator("question")
     @classmethod
@@ -52,6 +56,7 @@ class ChatResponse(BaseModel):
     status: Literal["ok", "no_context", "blocked", "llm_error"]
     sources: list[Source]
     model: str | None = None
+    cached: bool = False
     trace_id: str | None = None
     trace_url: str | None = None
     request_id: str

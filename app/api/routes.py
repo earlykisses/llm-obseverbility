@@ -7,31 +7,52 @@ from fastapi import APIRouter, Depends, Request, Response, status
 
 from app.api import health
 from app.api.metrics import RAG_ANSWERS, RAG_ROUTES, render
+from app.api.ratelimit import limit_ip, limit_key
 from app.api.schemas import ChatRequest, ChatResponse, ErrorResponse, FeedbackRequest, Source
 from app.api.security import require_api_key
 from app.core.observability import init_langfuse, trace_url
-from app.rag import pipeline
+from app.rag import history, pipeline
 
 log = logging.getLogger(__name__)
 router = APIRouter()
 
-AUTH_ERRORS = {401: {"model": ErrorResponse}, 422: {"model": ErrorResponse}, 503: {"model": ErrorResponse}}
+AUTH_ERRORS = {
+    401: {"model": ErrorResponse},
+    422: {"model": ErrorResponse},
+    429: {"model": ErrorResponse},
+    503: {"model": ErrorResponse},
+}
 
 
-@router.post("/v1/chat", response_model=ChatResponse, responses=AUTH_ERRORS, tags=["rag"])
-def chat(body: ChatRequest, request: Request, response: Response, key_id: str = Depends(require_api_key)):
+@router.post(
+    "/v1/chat", response_model=ChatResponse, responses=AUTH_ERRORS, tags=["rag"], dependencies=[Depends(limit_ip)]
+)
+def chat(body: ChatRequest, request: Request, response: Response, key_id: str = Depends(limit_key)):
     """Answer a question from the indexed filings. Plain `def`: FastAPI runs it in a worker thread, so the
-    blocking GPU/Qdrant/LLM calls never block the event loop."""
+    blocking GPU/Qdrant/LLM/Redis calls never block the event loop.
+
+    Dependencies run in order: per-IP limit, API key, per-key limit. Chat history comes from the request if the
+    client sends it, otherwise from Redis by session_id (stateless API). First turns may be served from cache."""
     started = time.perf_counter()
     request_id = request.state.request_id
+    if body.history:
+        turns = [m.model_dump() for m in body.history]
+    elif body.session_id:
+        turns = history.load(key_id, body.session_id)
+    else:
+        turns = []
     result = pipeline.answer(
         body.question,
-        [m.model_dump() for m in body.history],
+        turns,
         user_id=body.user_id or f"key:{key_id}",
         session_id=body.session_id,
         tags=["api"],
         request_id=request_id,
+        use_cache=True,
     )
+    if body.session_id and result.status in ("ok", "no_context"):
+        history.append(key_id, body.session_id, body.question, result.answer)
+    response.headers["X-Cache"] = "HIT" if result.cache_hit else ("BYPASS" if turns else "MISS")
     RAG_ANSWERS.labels(result.status).inc()
     if result.route:
         RAG_ROUTES.labels(result.route, result.model or "none").inc()
@@ -51,6 +72,7 @@ def chat(body: ChatRequest, request: Request, response: Response, key_id: str = 
             for h in result.sources
         ],
         model=result.model or None,
+        cached=result.cache_hit,
         trace_id=result.trace_id,
         trace_url=trace_url(result.trace_id),
         request_id=request_id,
@@ -58,7 +80,7 @@ def chat(body: ChatRequest, request: Request, response: Response, key_id: str = 
     )
 
 
-@router.post("/v1/feedback", status_code=204, responses=AUTH_ERRORS, tags=["rag"])
+@router.post("/v1/feedback", status_code=204, responses=AUTH_ERRORS, tags=["rag"], dependencies=[Depends(limit_ip)])
 def feedback(body: FeedbackRequest, key_id: str = Depends(require_api_key)) -> Response:
     """Attach a thumbs up/down to the trace of an earlier answer (Langfuse score `user_feedback`)."""
     init_langfuse().create_score(
