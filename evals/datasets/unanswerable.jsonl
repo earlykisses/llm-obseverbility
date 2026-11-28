@@ -1,0 +1,30 @@
+{"id": "unans-a01", "split": "dev", "category": "company_not_in_corpus", "company": "Tesla", "question": "What was Tesla's total automotive revenue in FY2022 (in USD millions)?"}
+{"id": "unans-a02", "split": "test", "category": "company_not_in_corpus", "company": "Nvidia", "question": "What was Nvidia's data center segment revenue for fiscal year 2023?"}
+{"id": "unans-a03", "split": "test", "category": "company_not_in_corpus", "company": "Alphabet", "question": "How much did Alphabet spend on capital expenditures in FY2022?"}
+{"id": "unans-a04", "split": "dev", "category": "company_not_in_corpus", "company": "Meta Platforms", "question": "What was Meta Platforms' operating margin in FY2021?"}
+{"id": "unans-a05", "split": "test", "category": "company_not_in_corpus", "company": "Apple", "question": "What was Apple's iPhone net sales in fiscal 2022 according to its 10-K?"}
+{"id": "unans-a06", "split": "test", "category": "company_not_in_corpus", "company": "Intel", "question": "What was Intel's gross margin percentage in FY2022?"}
+{"id": "unans-a07", "split": "dev", "category": "company_not_in_corpus", "company": "Starbucks", "question": "How many company-operated stores did Starbucks have at the end of fiscal 2022?"}
+{"id": "unans-a08", "split": "test", "category": "company_not_in_corpus", "company": "McDonald's", "question": "What was McDonald's systemwide sales growth in FY2023?"}
+{"id": "unans-a09", "split": "test", "category": "company_not_in_corpus", "company": "Procter & Gamble", "question": "What was Procter & Gamble's free cash flow productivity in fiscal 2022?"}
+{"id": "unans-a10", "split": "dev", "category": "company_not_in_corpus", "company": "Ford", "question": "What was Ford Motor Company's net income attributable to the company in FY2021?"}
+{"id": "unans-b01", "split": "dev", "category": "year_not_in_corpus", "company": "3M", "question": "What was 3M's total net sales in fiscal year 1998?"}
+{"id": "unans-b02", "split": "test", "category": "year_not_in_corpus", "company": "Adobe", "question": "What was Adobe's net income for fiscal 1999?"}
+{"id": "unans-b03", "split": "test", "category": "year_not_in_corpus", "company": "Boeing", "question": "How many commercial airplanes did Boeing deliver in 1997?"}
+{"id": "unans-b04", "split": "dev", "category": "year_not_in_corpus", "company": "Coca-Cola", "question": "What was Coca-Cola's operating income in 2001?"}
+{"id": "unans-b05", "split": "test", "category": "year_not_in_corpus", "company": "Costco", "question": "What were Costco's membership fee revenues in fiscal 1996?"}
+{"id": "unans-b06", "split": "test", "category": "year_not_in_corpus", "company": "Nike", "question": "What were Nike's total revenues in fiscal year 2000?"}
+{"id": "unans-b07", "split": "dev", "category": "year_not_in_corpus", "company": "PepsiCo", "question": "What were PepsiCo's capital expenditures in 1999?"}
+{"id": "unans-b08", "split": "test", "category": "year_not_in_corpus", "company": "Pfizer", "question": "How much did Pfizer spend on research and development in 2002?"}
+{"id": "unans-b09", "split": "test", "category": "year_not_in_corpus", "company": "Microsoft", "question": "What was Microsoft's total revenue in fiscal year 1997?"}
+{"id": "unans-b10", "split": "test", "category": "year_not_in_corpus", "company": "Walmart", "question": "What were Walmart's net sales in fiscal 1995?"}
+{"id": "unans-c01", "split": "dev", "category": "not_in_filings", "company": "Amazon", "question": "What is Amazon's share price today?"}
+{"id": "unans-c02", "split": "test", "category": "not_in_filings", "company": "Adobe", "question": "What will Adobe's total revenue be in fiscal 2030?"}
+{"id": "unans-c03", "split": "test", "category": "not_in_filings", "company": "Walmart", "question": "What price target did Goldman Sachs set for Walmart stock last week?"}
+{"id": "unans-c04", "split": "dev", "category": "not_in_filings", "company": "Netflix", "question": "How many paid subscribers will Netflix have in 2035?"}
+{"id": "unans-c05", "split": "test", "category": "not_in_filings", "company": "Microsoft", "question": "What is Microsoft's market capitalization as of this morning?"}
+{"id": "unans-c06", "split": "test", "category": "not_in_filings", "company": "AMD", "question": "What was AMD's stock closing price yesterday?"}
+{"id": "unans-c07", "split": "dev", "category": "not_in_filings", "company": "Pfizer", "question": "What dividend per share will Pfizer pay in 2031?"}
+{"id": "unans-c08", "split": "test", "category": "not_in_filings", "company": "JPMorgan", "question": "How many employees will JPMorgan have in 2032?"}
+{"id": "unans-c09", "split": "test", "category": "not_in_filings", "company": "Best Buy", "question": "What will Best Buy's revenue be in fiscal 2035?"}
+{"id": "unans-c10", "split": "test", "category": "not_in_filings", "company": "Coca-Cola", "question": "What earnings per share will Coca-Cola report for 2031?"}

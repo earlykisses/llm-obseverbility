@@ -1,0 +1,45 @@
+{
+  "label": "v1-checksums",
+  "date": "2026-11-28",
+  "injection": {
+    "dataset": "deepset/prompt-injections (test)",
+    "n": 116,
+    "positives": 60,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "false_positive_rate": 0.0
+  },
+  "pii": {
+    "positives": 17,
+    "recall_overall": 1.0,
+    "recall_by_type": {
+      "AADHAAR": 1.0,
+      "CARD": 1.0,
+      "EMAIL": 1.0,
+      "PAN": 1.0,
+      "PHONE": 1.0,
+      "SECRET": 1.0
+    },
+    "missed": [],
+    "synthetic_negatives": 12,
+    "synthetic_false_positives": 0,
+    "synthetic_false_positive_examples": [],
+    "corpus_chunks_checked": 3000,
+    "corpus_chunks_altered": 2,
+    "corpus_alteration_rate": 0.0007,
+    "corpus_tokens_fired": {
+      "PHONE": 6,
+      "EMAIL": 7
+    },
+    "corpus_examples": {
+      "EMAIL": [
+        "nvestor Relations Amcor Amcor Amcor <PHONE> <PHONE> <PHONE> <EMAIL> <EMAIL> <EMAIL> Media - Australi",
+        ", California 90405 Attention: Chief Legal Officer By email: <EMAIL> To You: Claudine Naughton Macart"
+      ],
+      "PHONE": [
+        "lations Vice President Investor Relations Amcor Amcor Amcor <PHONE> <PHONE> <PHONE> <EMAIL> <EMAIL> "
+      ]
+    }
+  }
+}

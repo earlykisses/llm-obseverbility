@@ -1,71 +1,145 @@
-"""Evaluators for Langfuse experiments.
+"""Evaluators for FinanceBench experiments (Langfuse `run_experiment`).
 
-Item evaluators get (input, output, expected_output, metadata) and return `Evaluation`s.
-`output` is the dict returned by the experiment task: {answer, contexts, status}.
+Task output (see run_experiment.task):
+  {"answer", "status", "contexts": [str], "sources": [[doc, page]], "retrieved": [[doc, page]] (top-20),
+   "latency_s", "model"}
+
+Item evaluators
+  retrieval        page_recall@5/@10/@20, doc_recall@5, rr@10 (gold evidence page = doc_name + 0-based page)
+  numeric_match    1/0 when the reference answer is a number (tolerance 1%, unit/scale aware)
+  abstain_correct  1 if it abstained exactly when it should
+  has_citation     answered items cite [n]
+  llm_judge        correctness 1/0.5/0 vs reference + faithfulness 1/0 vs context (answerable & answered only)
+Run evaluator
+  summary          per-kind aggregates: answer_accuracy, hallucination_rate, false_refusal_rate, ...
 """
 
 import json
 import re
+import statistics
 import unicodedata
-from statistics import mean
 
 from langfuse import Evaluation
 
 from app.rag.llm import LLMUnavailableError, complete
 from app.rag.prompts import JUDGE_PROMPT
 
-_ABSTAIN_RE = re.compile(
-    r"\b(i don'?t know|i can'?t help|not (?:mentioned|in the (?:provided )?(?:documents|context)))", re.I
+ABSTAIN_RE = re.compile(
+    r"\b(i don'?t know|i can'?t help|not (?:mentioned|available|provided|disclosed|in the (?:provided )?"
+    r"(?:documents|context|passages)))",
+    re.I,
 )
-_CITATION_RE = re.compile(r"\[\d+\]")
-
-
-def _is_abstain(output: dict) -> bool:
-    return output.get("status") in ("no_context", "blocked") or bool(_ABSTAIN_RE.search(output.get("answer", "")))
+CITATION_RE = re.compile(r"\[\d+\]")
+# Infrastructure failures, not model behaviour: never scored as an answer or a refusal.
+ERROR_STATUSES = frozenset({"llm_error", "skipped_quota"})
+NUMBER_RE = re.compile(
+    r"(?P<neg>-|\()?(?P<cur>\$)?\s?(?P<num>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*"
+    r"(?P<unit>%|percent|billion|bn|million|mn|thousand)?",
+    re.I,
+)
+SCALES = {"billion": 1e9, "bn": 1e9, "million": 1e6, "mn": 1e6, "thousand": 1e3}
+# A reference "1577.00" (USD millions) must match "$1.577 billion"; "15.6%" must match "0.156".
+EQUIVALENT_FACTORS = [10.0**k for k in range(-9, 10, 3)] + [100.0, 0.01]
+RETRIEVAL_K = (5, 10, 20)
 
 
 def _norm(text: str) -> str:
-    """Compare facts ignoring case, whitespace and unicode look-alikes ('50 %' == '50%', 'AES‑256' == 'AES-256')."""
-    text = unicodedata.normalize("NFKC", text).replace("‐", "-").replace("‑", "-")
-    return re.sub(r"\s+", "", text).lower()
+    return unicodedata.normalize("NFKC", text or "").replace("‐", "-").replace("‑", "-")
 
 
-def fact_recall(*, output, expected_output, **_):
-    """Fraction of required facts present in the answer (skipped for abstain items)."""
-    facts = (expected_output or {}).get("must_include") or []
-    if not facts:
+def is_abstain(output: dict) -> bool:
+    return output.get("status") in ("no_context", "blocked") or bool(ABSTAIN_RE.search(output.get("answer") or ""))
+
+
+def parse_numbers(text: str) -> list[float]:
+    """Numbers with scale applied. Citation markers ([4]) and bare years (2019) are not values:
+    with scale-tolerant matching they would otherwise "match" references like 4 or 2.019."""
+    values = []
+    for m in NUMBER_RE.finditer(CITATION_RE.sub(" ", _norm(text))):
+        raw = m.group("num")
+        unit = (m.group("unit") or "").lower()
+        if not m.group("cur") and not unit and raw.isdigit() and 1990 <= int(raw) <= 2039:
+            continue  # a fiscal year, not an amount
+        value = float(raw.replace(",", ""))
+        value *= SCALES.get(unit, 1.0)
+        if m.group("neg"):
+            value = -value
+        values.append(value)
+    return values
+
+
+def reference_number(answer: str | None) -> float | None:
+    """The reference is 'numeric' when it is short and contains exactly one number (e.g. '$1577.00', '24.26%')."""
+    if not answer or len(answer) > 40:
+        return None
+    nums = parse_numbers(answer)
+    return nums[0] if len(nums) == 1 else None
+
+
+def numbers_match(expected: float, candidates: list[float], rel_tol: float = 0.01) -> bool:
+    for c in candidates:
+        for f in EQUIVALENT_FACTORS:
+            v = c * f
+            if expected == 0:
+                if abs(v) < 1e-9:
+                    return True
+            elif abs(v - expected) <= rel_tol * abs(expected):
+                return True
+    return False
+
+
+# --------------------------------------------------------------------------- item evaluators
+
+
+def retrieval(*, output, expected_output, **_):
+    if expected_output.get("should_abstain") or not expected_output.get("evidence"):
         return []
-    answer = _norm(output.get("answer", ""))
-    hits = [f for f in facts if _norm(f) in answer]
-    return Evaluation(name="fact_recall", value=len(hits) / len(facts), comment=f"found {hits} of {facts}")
+    gold_pages = {(e["doc_name"], int(e["page"])) for e in expected_output["evidence"]}
+    gold_docs = {d for d, _ in gold_pages}
+    retrieved = [tuple(x) for x in output.get("retrieved", [])]
+    rank = next((i for i, (d, p) in enumerate(retrieved, 1) if (d, p) in gold_pages), None)
+    evals = [
+        Evaluation(name=f"page_recall@{k}", value=float(any(x in gold_pages for x in retrieved[:k])))
+        for k in RETRIEVAL_K
+    ]
+    evals.append(Evaluation(name="doc_recall@5", value=float(any(d in gold_docs for d, _ in retrieved[:5]))))
+    evals.append(Evaluation(name="rr@10", value=1.0 / rank if rank and rank <= 10 else 0.0))
+    return evals
+
+
+def numeric_match(*, output, expected_output, **_):
+    expected = reference_number(expected_output.get("answer"))
+    if expected is None:
+        return []
+    ok = not is_abstain(output) and numbers_match(expected, parse_numbers(output.get("answer") or ""))
+    return Evaluation(name="numeric_match", value=float(ok), comment=f"reference={expected:g}")
 
 
 def abstain_correct(*, output, expected_output, **_):
-    """1 if the bot abstained exactly when it should have (no hallucinated answers, no false refusals)."""
-    should = bool((expected_output or {}).get("should_abstain"))
-    did = _is_abstain(output)
-    return Evaluation(
-        name="abstain_correct",
-        value=float(should == did),
-        data_type="NUMERIC",
-        comment=f"should_abstain={should}, abstained={did}",
-    )
+    if output.get("status") in ERROR_STATUSES:  # an outage is neither a refusal nor a hallucination
+        return []
+    should, did = bool(expected_output.get("should_abstain")), is_abstain(output)
+    return Evaluation(name="abstain_correct", value=float(should == did), comment=f"should={should} did={did}")
 
 
 def has_citation(*, output, expected_output, **_):
-    if (expected_output or {}).get("should_abstain") or output.get("status") != "ok":
+    if expected_output.get("should_abstain") or is_abstain(output) or output.get("status") in ERROR_STATUSES:
         return []
-    return Evaluation(name="has_citation", value=float(bool(_CITATION_RE.search(output.get("answer", "")))))
+    return Evaluation(name="has_citation", value=float(bool(CITATION_RE.search(output.get("answer") or ""))))
 
 
-def llm_judge(*, input, output, **_):
-    """Gemini as judge: faithfulness to retrieved context + relevance to the question."""
-    if output.get("status") != "ok":
-        return []  # nothing generated -> nothing to judge
+def llm_judge(*, input, output, expected_output, **_):
+    """One judge call per answered, answerable item: correctness vs reference + faithfulness vs context."""
+    if expected_output.get("should_abstain"):
+        return []
+    if is_abstain(output) or output.get("status") != "ok":
+        return Evaluation(name="correctness", value=0.0, comment=f"no answer (status={output.get('status')})")
     prompt = JUDGE_PROMPT.format(
         question=input["question"],
-        context="\n\n".join(output.get("contexts", [])) or "(none)",
-        answer=output.get("answer", ""),
+        reference=expected_output.get("answer") or "",
+        justification=expected_output.get("justification") or "-",
+        context="\n\n".join(f"[{i}] {c}" for i, c in enumerate(output.get("contexts", []), 1)) or "(none)",
+        answer=output.get("answer") or "",
     )
     try:
         resp = complete([{"role": "user", "content": prompt}], name="llm-judge", role="judge", temperature=0)
@@ -74,21 +148,64 @@ def llm_judge(*, input, output, **_):
     except (LLMUnavailableError, json.JSONDecodeError) as exc:
         return Evaluation(name="judge_error", value=1.0, comment=str(exc)[:300])
     reason = str(data.get("reason", ""))[:500]
-    return [
-        Evaluation(name=metric, value=max(0.0, min(1.0, float(data[metric]))), comment=reason)
-        for metric in ("faithfulness", "relevance")
-        if isinstance(data.get(metric), (int, float))
+    evals = []
+    if isinstance(data.get("correctness"), (int, float)):
+        evals.append(
+            Evaluation(name="correctness", value=min(max(float(data["correctness"]), 0.0), 1.0), comment=reason)
+        )
+    if isinstance(data.get("faithfulness"), (int, float)):
+        evals.append(
+            Evaluation(name="faithfulness", value=min(max(float(data["faithfulness"]), 0.0), 1.0), comment=reason)
+        )
+    return evals or Evaluation(name="judge_error", value=1.0, comment=f"unparseable: {resp.text[:200]}")
+
+
+ITEM_EVALUATORS = [retrieval, numeric_match, abstain_correct, has_citation]
+
+
+# --------------------------------------------------------------------------- run evaluator
+
+
+def _meta(item) -> dict:
+    return (item.get("metadata") if isinstance(item, dict) else getattr(item, "metadata", None)) or {}
+
+
+def summarize(rows: list[tuple[dict, dict, dict[str, float]]]) -> dict[str, float]:
+    """rows = [(metadata, output, {metric: value})]. Pure function so it is unit-testable."""
+
+    def avg(kind: str, metric: str) -> float | None:
+        vals = [m[metric] for meta, _, m in rows if meta.get("kind") == kind and metric in m]
+        return round(statistics.mean(vals), 4) if vals else None
+
+    out: dict[str, float | None] = {
+        "n_answerable": sum(meta.get("kind") == "answerable" for meta, _, _ in rows),
+        "n_unanswerable": sum(meta.get("kind") == "unanswerable" for meta, _, _ in rows),
+        "answer_accuracy": avg("answerable", "correctness"),
+        "numeric_accuracy": avg("answerable", "numeric_match"),
+        "faithfulness": avg("answerable", "faithfulness"),
+        "citation_rate": avg("answerable", "has_citation"),
+        "page_recall@5": avg("answerable", "page_recall@5"),
+        "page_recall@10": avg("answerable", "page_recall@10"),
+        "page_recall@20": avg("answerable", "page_recall@20"),
+        "doc_recall@5": avg("answerable", "doc_recall@5"),
+        "mrr@10": avg("answerable", "rr@10"),
+    }
+    refusal = avg("answerable", "abstain_correct")
+    out["false_refusal_rate"] = round(1 - refusal, 4) if refusal is not None else None
+    abstain = avg("unanswerable", "abstain_correct")
+    out["hallucination_rate"] = round(1 - abstain, 4) if abstain is not None else None
+    latencies = sorted(o["latency_s"] for _, o, _ in rows if isinstance(o, dict) and "latency_s" in o)
+    if latencies:
+        out["latency_p50_s"] = round(statistics.median(latencies), 2)
+        out["latency_p95_s"] = round(latencies[min(len(latencies) - 1, int(0.95 * len(latencies)))], 2)
+    out["judge_errors"] = sum(1 for _, _, m in rows if "judge_error" in m)
+    out["llm_errors"] = sum(1 for _, o, _ in rows if isinstance(o, dict) and o.get("status") in ERROR_STATUSES)
+    return {k: v for k, v in out.items() if v is not None}
+
+
+def summary(*, item_results, **_):
+    rows = [
+        (_meta(r.item), r.output if isinstance(r.output, dict) else {}, {e.name: e.value for e in r.evaluations})
+        for r in item_results
     ]
-
-
-def averages(*, item_results, **_):
-    """Run-level evaluator: mean of every numeric item metric (what the CI gate checks)."""
-    buckets: dict[str, list[float]] = {}
-    for result in item_results:
-        for ev in result.evaluations:
-            if isinstance(ev.value, (int, float)) and not isinstance(ev.value, bool):
-                buckets.setdefault(ev.name, []).append(float(ev.value))
-    return [Evaluation(name=f"avg_{name}", value=round(mean(vals), 4)) for name, vals in buckets.items()]
-
-
-ITEM_EVALUATORS = [fact_recall, abstain_correct, has_citation]
+    return [Evaluation(name=k, value=float(v)) for k, v in summarize(rows).items()]

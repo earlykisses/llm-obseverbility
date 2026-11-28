@@ -32,13 +32,18 @@ class Settings(BaseSettings):
     gemini_api_key: str = ""
     generator_provider: str = "groq"
     generator_model: str = "openai/gpt-oss-120b"  # open-weight model hosted by Groq (not the OpenAI API)
+    # Each Groq model has its own quota pool (free tier: 8K tokens/min, 200K tokens/day). The fallback uses a
+    # different pool from the judge, so a generator outage can't also starve the eval judge.
     fallback_provider: str = "groq"
-    fallback_model: str = "qwen/qwen3.8-27b"
+    fallback_model: str = "openai/gpt-oss-20b"
     judge_provider: str = "groq"
     judge_model: str = "qwen/qwen3.8-27b"  # different family than the generator -> less self-grading bias
     temperature: float = 0.2
-    max_tokens: int = 2048  # reasoning models spend part of this budget on thinking
+    # Measured: answers average 30 tokens + 86 reasoning (max seen 446 reasoning). 768 leaves headroom for the
+    # hidden reasoning while stopping runaway generations (was 2048).
+    max_tokens: int = 768
     llm_timeout_s: float = 30.0
+    groq_daily_token_cap: int = 200_000  # per model, free plan; evals check it before starting
 
     # --- Data ---------------------------------------------------------------
     # Read from RAG_DATA_DIR, not DATA_DIR: a machine-wide DATA_DIR (set by another app) silently

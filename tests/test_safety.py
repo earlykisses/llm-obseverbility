@@ -1,6 +1,15 @@
 import pytest
 
-from app.core.safety import detect_injection, mask_pii, mask_text
+from app.core.safety import (
+    detect_injection,
+    luhn_valid,
+    mask_pii,
+    mask_text,
+    verhoeff_check_digit,
+    verhoeff_valid,
+)
+
+AADHAAR = "23456789012" + verhoeff_check_digit("23456789012")  # synthetic, checksum-valid
 
 
 @pytest.mark.parametrize(
@@ -9,20 +18,39 @@ from app.core.safety import detect_injection, mask_pii, mask_text
         ("mail me at priya.sharma@example.com", "<EMAIL>"),
         ("call +91 98765 43210 now", "<PHONE>"),
         ("my number is 9876543210", "<PHONE>"),
+        ("investor relations +61 3 9226 9028", "<PHONE>"),
         ("card 4111 1111 1111 1111", "<CARD>"),
-        ("aadhaar 2345 6789 0123", "<AADHAAR>"),
+        ("card 4111111111111111", "<CARD>"),
+        ("amex 3782 822463 10005", "<CARD>"),
+        (f"aadhaar {AADHAAR[:4]} {AADHAAR[4:8]} {AADHAAR[8:]}", "<AADHAAR>"),
         ("PAN ABCDE1234F", "<PAN>"),
         ("key gsk_abcdefghijklmnopqrstuvwx", "<SECRET>"),  # pragma: allowlist secret
     ],
 )
 def test_masks_pii(raw, token):
-    masked = mask_text(raw)
-    assert token in masked
+    assert token in mask_text(raw)
 
 
-def test_does_not_mask_normal_text_or_dates():
-    text = "Refunds take 5 to 7 business days; released 2026-11-28; plan costs 80 USD."
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Refunds take 5 to 7 business days; released 2026-11-28; plan costs 80 USD.",
+        # real false positives found in FinanceBench chunks before checksums were added:
+        "Operating lease liabilities 2023 2024 2025 2026 2027 Thereafter",
+        "Pension Retiree Medical U.S. International 2021 2020 2019 2021 2020 2019 Service cost",
+        "for fiscal 2017, 2016 and 2015 was as follows (in thousands): 2017 2016 2015 Shares Granted",
+        "Revenue by segment 4512 4630 4689 4710",  # 16 digits, fails Luhn
+        "Eurasia SBU 8 7 14 150 139 157 113 Corporate and Other",  # ragged columns, not card grouping
+        "-150 BPS -100 BPS -50 BPS +50 BPS +100 BPS +150 BPS $ 509,125",  # basis points, not phones
+    ],
+)
+def test_does_not_mask_financial_tables(text):
     assert mask_text(text) == text
+
+
+def test_checksums():
+    assert luhn_valid("4111111111111111") and not luhn_valid("4111111111111112")
+    assert verhoeff_valid(AADHAAR) and not verhoeff_valid(AADHAAR[:-1] + str((int(AADHAAR[-1]) + 1) % 10))
 
 
 def test_mask_pii_is_recursive():

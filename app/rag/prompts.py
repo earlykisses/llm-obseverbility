@@ -23,14 +23,23 @@ RAG_PROMPT_FALLBACK = [
     {"role": "user", "content": "Context:\n{{context}}\n\nQuestion: {{question}}"},
 ]
 
-JUDGE_PROMPT = """You are grading a RAG chatbot answer. Return ONLY a JSON object:
-{{"faithfulness": <0..1>, "relevance": <0..1>, "reason": "<one sentence>"}}
+JUDGE_PROMPT = """You grade an answer to a question about company SEC filings. Return ONLY a JSON object:
+{{"correctness": 1 | 0.5 | 0, "faithfulness": 1 | 0, "reason": "<one sentence>"}}
 
-- faithfulness: 1 if every claim in the ANSWER is supported by the CONTEXT, 0 if it invents facts.
-  An honest "I don't know" counts as faithful (1).
-- relevance: 1 if the ANSWER directly addresses the QUESTION, 0 if it does not.
+correctness - compare the ANSWER with the REFERENCE ANSWER (and its justification):
+  1   = same conclusion and the same key figures. Rounding differences up to 1% and different units or
+        formatting are fine (e.g. $1,577 million = $1.577 billion = 1577.00).
+  0.5 = partially right: right direction/conclusion but a key figure is missing or wrong, or only part
+        of a multi-part question is answered.
+  0   = wrong, contradicts the reference, refuses, or does not answer the question.
+faithfulness - judge ONLY against the CONTEXT passages, ignoring the reference:
+  1 = every figure and fact in the ANSWER appears in, or is computed from, the CONTEXT.
+  0 = the ANSWER states figures or facts that are not in the CONTEXT.
 
 QUESTION: {question}
+
+REFERENCE ANSWER: {reference}
+REFERENCE JUSTIFICATION: {justification}
 
 CONTEXT:
 {context}

@@ -1,0 +1,58 @@
+{
+  "date": "2026-11-28",
+  "injection": {
+    "dataset": "deepset/prompt-injections (test)",
+    "n": 116,
+    "positives": 60,
+    "precision": 0.0,
+    "recall": 0.0,
+    "f1": 0.0,
+    "false_positive_rate": 0.0
+  },
+  "pii": {
+    "positives": 17,
+    "recall_overall": 1.0,
+    "recall_by_type": {
+      "AADHAAR": 1.0,
+      "CARD": 1.0,
+      "EMAIL": 1.0,
+      "PAN": 1.0,
+      "PHONE": 1.0,
+      "SECRET": 1.0
+    },
+    "missed": [],
+    "synthetic_negatives": 12,
+    "synthetic_false_positives": 1,
+    "synthetic_false_positive_examples": [
+      "Operating lease liabilities <CARD> 2027 Thereafter"
+    ],
+    "corpus_chunks_checked": 3000,
+    "corpus_chunks_altered": 143,
+    "corpus_alteration_rate": 0.0477,
+    "corpus_tokens_fired": {
+      "CARD": 116,
+      "AADHAAR": 91,
+      "PHONE": 4,
+      "EMAIL": 7
+    },
+    "corpus_examples": {
+      "CARD": [
+        " Subsidiaries Reconciliation of Non-GAAP Financial Measures <CARD> <CARD> <CARD> Reported Income Bef",
+        "127 $ 27 $ 1 2022 128 27 1 2023 133 27 1 2024 135 27 1 2025 <CARD> 692 123 4 Because the above amoun",
+        "Pension Retiree Medical U.S. International <CARD> <CARD> 2019 Service cost $ 518 $ "
+      ],
+      "AADHAAR": [
+        "r fiscal 2017, 2016 and 2015 was as follows (in thousands): <AADHAAR> Shares Granted Maximum Shares ",
+        " ENSA, Edemet, Edechi, Other Penonome I Panama Wind 55 49 % <AADHAAR> Altenergy, ENSA, Edement, Edec",
+        "f Operations. Revenue Year ended December 31, (in millions) <AADHAAR> Investment banking fees $ 6,68"
+      ],
+      "EMAIL": [
+        "s Amcor Amcor Amcor +61 3 9226 9028 +61 3 9226 9070 <PHONE> <EMAIL> <EMAIL> <EMAIL> Media - Australi",
+        ", California 90405 Attention: Chief Legal Officer By email: <EMAIL> To You: Claudine Naughton Macart"
+      ],
+      "PHONE": [
+        "Relations Amcor Amcor Amcor +61 3 9226 9028 +61 3 9226 9070 <PHONE> <EMAIL> <EMAIL> <EMAIL> Media - "
+      ]
+    }
+  }
+}

@@ -81,16 +81,11 @@ def test_clean_answer_normalizes_model_typography():
     assert rag.clean_answer(raw) == "Within 30 days, AES-256[1][2] and [3]."
 
 
-def test_fact_recall_ignores_spacing_and_unicode():
-    out = {"answer": "You get a 50 % discount, support within a 4‑hour target.", "status": "ok"}
-    assert ev.fact_recall(output=out, expected_output={"must_include": ["50%", "4-hour"]}).value == 1.0
-
-
-def test_evaluators():
-    ok = {"answer": "It costs 8 USD [1].", "contexts": ["..."], "status": "ok"}
-    assert ev.fact_recall(output=ok, expected_output={"must_include": ["8 USD", "month"]}).value == 0.5
+def test_abstain_and_citation_evaluators():
+    ok = {"answer": "Capex was $1,577 million [1].", "contexts": ["..."], "status": "ok"}
     assert ev.abstain_correct(output=ok, expected_output={"should_abstain": False}).value == 1.0
     assert ev.has_citation(output=ok, expected_output={"should_abstain": False}).value == 1.0
     abstained = {"answer": rag.NO_ANSWER, "contexts": [], "status": "no_context"}
     assert ev.abstain_correct(output=abstained, expected_output={"should_abstain": True}).value == 1.0
     assert ev.abstain_correct(output=abstained, expected_output={"should_abstain": False}).value == 0.0
+    assert ev.has_citation(output=abstained, expected_output={"should_abstain": False}) == []

@@ -1,0 +1,41 @@
+{
+  "label": "v0-baseline",
+  "split": "dev",
+  "date": "2026-11-28",
+  "items": 61,
+  "judge": true,
+  "duration_s": 843.3,
+  "config": {
+    "collection": "financebench_bge-base-en-v1.5_v1",
+    "embedding_model": "BAAI/bge-base-en-v1.5",
+    "embed_device": "cuda:0",
+    "chunk_tokens": 400,
+    "chunk_header": false,
+    "top_k": 4,
+    "min_relevance": 0.57,
+    "generator": "groq/openai/gpt-oss-120b",
+    "fallback": "groq/qwen/qwen3.8-27b",
+    "judge": "groq/qwen/qwen3.8-27b",
+    "prompt": "rag-answer@production v2",
+    "release": "0.1.0"
+  },
+  "metrics": {
+    "n_answerable": 51.0,
+    "n_unanswerable": 10.0,
+    "answer_accuracy": 0.2255,
+    "numeric_accuracy": 0.1579,
+    "faithfulness": 1.0,
+    "citation_rate": 1.0,
+    "page_recall@5": 0.3529,
+    "page_recall@10": 0.4902,
+    "page_recall@20": 0.6275,
+    "doc_recall@5": 0.8235,
+    "mrr@10": 0.2626,
+    "false_refusal_rate": 0.6667,
+    "hallucination_rate": 0.0,
+    "latency_p50_s": 14.52,
+    "latency_p95_s": 18.65,
+    "judge_errors": 0.0
+  },
+  "langfuse": "https://cloud.langfuse.com/project/cmwzf9hfh0229ad0gl2xycctj/experiments/results?baseline=d979b2af5a7dd145"
+}

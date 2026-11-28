@@ -18,7 +18,7 @@ ingestion CLI ── vectors ─────────►    qdrant :6333 (API
 app ── traces, scores, cost ──► Langfuse Cloud ◄── eval experiments (CI quality gate)
 ```
 
-Per question, one Langfuse trace: `guardrail → retrieve → generate-answer` (gpt-oss-120b on Groq, qwen3 fallback),
+Per question, one Langfuse trace: `guardrail → retrieve → generate-answer` (gpt-oss-120b on Groq, gpt-oss-20b fallback),
 with PII masked before export and scores for injection, retrieval relevance and user feedback.
 
 ## Layout
@@ -121,17 +121,49 @@ python -m app.ui.gradio_app               # http://127.0.0.1:7860
 
 ## Evaluate
 
-The NimbusNotes sample golden set below predates FinanceBench and no longer matches the indexed corpus.
-Phase 3 replaces it with FinanceBench evals.
-
 ```powershell
-python -m evals.run_experiment --local    # golden.jsonl from disk
-python -m evals.upload_dataset            # push golden set to a Langfuse Dataset, then:
-python -m evals.run_experiment            # run against it (compare runs in Langfuse)
+python -m evals.eval_data --upload                                    # sync financebench-dev / -test to Langfuse
+python -m evals.run_experiment --split dev  --label <version>         # tune on dev
+python -m evals.run_experiment --split test --label <version>         # report on test (held out)
+python -m evals.run_experiment --split dev --limit 5 --no-judge       # quick smoke run
+python -m evals.run_safety --label <version>                          # injection + PII masking, no LLM calls
 ```
 
-Exits with code 1 if a metric average falls below `THRESHOLDS` in `evals/run_experiment.py`. Keep `--concurrency`
-low on free tiers, or use `--no-judge`.
+| Dataset | dev | test |
+|---|---|---|
+| FinanceBench (answerable, gold page + reference answer) | 51 | 99 |
+| Unanswerable (`evals/datasets/unanswerable.jsonl`): company not in corpus, year before any filing, info no filing has | 10 | 20 |
+
+| Metric | Meaning |
+|---|---|
+| `answer_accuracy` | LLM judge vs reference answer: 1 / 0.5 / 0, abstentions count as 0 |
+| `numeric_accuracy` | reference is a number: answer contains it within 1% (unit/scale aware, ignores years and `[n]`) |
+| `faithfulness` | LLM judge: every figure in the answer is in the retrieved context |
+| `hallucination_rate` | unanswerable questions that got an answer instead of "I don't know" |
+| `false_refusal_rate` | answerable questions the bot refused |
+| `page_recall@k`, `doc_recall@5`, `mrr@10` | gold evidence page / document in the top-k retrieved chunks |
+| `latency_p50_s`, `latency_p95_s` | end-to-end answer time |
+
+Each run is a Langfuse experiment (compare versions side by side) and a JSON file in `evals/results/` with the
+config snapshot. `--fail-under metric=value` / `--fail-over metric=value` turn it into a CI gate (Phase 11).
+The judge is `qwen/qwen3.8-27b`, a different model family from the generator, to avoid self-grading.
+Results so far: [docs/results.md](docs/results.md).
+
+**Groq free tier: 200K tokens/day per model.** A full test run (~208K generator tokens) does not fit in one day,
+so run it in shards and merge:
+
+```powershell
+python -m evals.run_experiment --split test --label v0-baseline --shard 1/2   # day 1 (~105K tokens)
+python -m evals.run_experiment --split test --label v0-baseline --shard 2/2   # next quota window
+python -m evals.merge_results (Get-ChildItem evals\results\*_test_v0-baseline_shard*of2.json)
+```
+
+Safeguards (all in `evals/run_experiment.py`):
+- **Pre-flight budget check:** a run that would exceed the daily token budget refuses to start (exit 3).
+- **No fallback during evals:** a quota error fails loudly instead of letting another model answer.
+- **Circuit breaker:** after 3 consecutive LLM failures the remaining items are skipped.
+- **Invalid runs are marked:** a run with errors or mixed models is saved as `*_INVALID.json` (exit 2).
+- **Per-item scores** are stored in every results file, so shards merge exactly.
 
 ## Quality checks
 
