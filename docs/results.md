@@ -3,6 +3,18 @@
 Every number here comes from a saved run: `evals/results/*.json` (config snapshot + metrics) and, for
 experiments, a Langfuse experiment link inside that file. Tune on **dev**, report on **test**.
 
+## Summary
+
+| Question | Answer | Section |
+|---|---|---|
+| Where does accuracy get lost? | Retrieval. v0 never hallucinated (0%, faithfulness 100%) but refused 2 of 3 answerable questions, because the gold page reached the LLM only 29–35% of the time | RAG quality |
+| What fixed retrieval? | Company + fiscal-year filters (+19.6 pts), then the bge-reranker-v2-m3 cross-encoder: 29.4% → **56.9%** gold page in context. Hybrid BM25 and a smaller reranker were measured and rejected | Retrieval experiments |
+| Does it hold up under load? | 0 failures in 9,856 requests, ~93 req/s at 50 users; the GPU query embedding is the bottleneck past 20 users | Load and failure tests |
+| What happens when a dependency dies? | Circuit breakers: Qdrant down → cached answers keep serving, the rest get fast 503s; Redis down → no cache/history, or 503s if fail-closed; recovery 0.6 s | Failure drills |
+| Will someone notice? | 13 alert rules (Grafana), each drilled live, each with a runbook entry | Monitoring |
+| Does CI test the real system? | Yes: same pins (CPU torch), the same index (Qdrant snapshot, sha256-checked), the same retrieval config; CPU eval = GPU eval question for question | CI |
+| What is still open? | Answer quality after the retrieval fix, router A/B, prompt v2, held-out test split (Groq quota); the injection guard (0% recall); an LLM concurrency limit | RAG quality, Safety, Load |
+
 ## Ingestion (Phase 2, 2026-11-28, RTX 4050 Laptop 6 GB)
 
 | | |
@@ -215,10 +227,14 @@ to Groq: p50 14 s, and the GPU paths slowed with them. Production would need a c
 (shed load with 503 instead of queueing). It is noted for later and not built, because tuning it would burn
 free-tier quota.
 
-## CI rehearsal (Phase 11, Linux `python:3.11-slim` container, CPU torch, local)
+## CI (Phase 11)
 
-The workflows have not run on GitHub yet: no repository is connected. Each job's steps were replayed in a clean
-Linux container against a throwaway Qdrant `v1.20.2`. actionlint (with shellcheck) passes on all three workflows.
+**On GitHub:** the first push to `main` ran `ci.yml` (run 46168902088). All 3 jobs passed in ~1 min wall-clock:
+unit tests on CPU 33 s, compose + Prometheus config 13 s, lint/format/secret scan 23 s. `eval.yml` needs the
+snapshot Release first (below).
+
+**Local rehearsal** (Linux `python:3.11-slim` container, CPU torch): each job's steps were replayed in a clean
+container against a throwaway Qdrant `v1.20.2`. actionlint (with shellcheck) passes on all three workflows.
 
 | Step | Result |
 |---|---|

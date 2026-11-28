@@ -1,41 +1,71 @@
 # LLM Observability: Production-style RAG Service
 
-A RAG service on **free** model APIs (Groq; **no OpenAI key**), instrumented end to end:
-**Langfuse Cloud** for LLM quality (traces, cost, prompts, evals) and **Prometheus + Grafana** for system health.
-Target corpus: FinanceBench (84 SEC filings, 150 human-labeled questions). Embeddings run locally on the GPU.
+A question-answering service over 84 SEC filings (FinanceBench). It runs on **free** model APIs: Groq, with
+**no OpenAI key**. The system is built and measured like a production service:
+- **Langfuse Cloud** for LLM quality: traces, cost, prompt versions, eval experiments.
+- **Prometheus + Grafana** for system health: dashboards and alert rules as code.
+- **Redis** for rate limits, a response cache and chat history.
+- **GitHub Actions** for CI, including a retrieval quality gate.
 
-> Status: Phases 0–4 done (foundations, infrastructure, GPU ingestion, evals, FastAPI service). Phase 5 in progress:
-> retrieval improved from 29.4% to 56.9% gold-page-in-context on dev. Redis arrives in Phase 7, the API container in
-> Phase 11. See "Roadmap".
+Embeddings and reranking run on a laptop GPU (RTX 4050, 6 GB).
+
+> Status: all 12 phases built. Still pending: four answer-quality eval runs that need Groq free-tier quota
+> (200K tokens/day per model): dev v1, the router A/B, prompt v2, and the held-out test split. Their rows in
+> [docs/results.md](docs/results.md) fill in as each one runs. See "Roadmap".
+
+## Results at a glance
+
+Every number comes from a saved run. Details, configs and the bugs each test found are in
+[docs/results.md](docs/results.md).
+
+| Area | Result |
+|---|---|
+| Retrieval (dev, 51 questions) | gold evidence page reaches the LLM's context **29.4% → 56.9%** (company/fiscal-year filters + bge-reranker-v2-m3); top-10 49.0% → 70.6%; MRR 0.263 → 0.425 |
+| Grounding (v0 baseline) | 0% hallucination on unanswerable questions, 100% faithfulness; retrieval measured as the bottleneck |
+| Load (Locust, laptop) | **0 failures in 9,856 requests**, ~93 req/s at 50 users; cache-hit p95 36 ms at 20 users |
+| Cache | repeat question 2,335 ms → **20 ms** (~117x), 0 LLM tokens |
+| Off-topic questions | skip search and rerank below the relevance gate: p50 630 → **88 ms** |
+| Failure drills | Qdrant down: was a 500 after 8.1 s; now cached answers keep serving (11–19 ms) and the rest get 503 + `Retry-After` in ~10 ms; recovery **0.6 s** |
+| PII masking | real filing chunks wrongly altered **4.8% → 0.07%** (Luhn/Verhoeff checksums), 100% recall on the synthetic PII set |
+| Monitoring | 13 alert rules + runbook; every alert drilled live and fired after its `for:` window |
+| GPU | embedding 211 vs 4.9 chunks/s on CPU (**43x**); CPU and GPU retrieval give identical eval results, so CI runs on CPU |
+| Router (offline) | 23.5% of dev questions routable to the small model → −11.8% generator cost (off until the accuracy A/B) |
+| CI | lint + secret scan + 154 tests on every push; retrieval gate from a Qdrant snapshot (no LLM calls) |
 
 ## Architecture
 
 ```
-LAPTOP (RTX 4050)                      DOCKER COMPOSE (all ports bound to 127.0.0.1)
-ingestion CLI ── vectors ─────────►    qdrant :6333 (API key)      ◄── retrieve ──┐
-                                       redis  :6379 (password)     ◄── Phase 7     │
-                                       prometheus :9090 ── scrapes qdrant, redis   │  (+ api in Phase 9)
-                                       grafana :3000   ── dashboards + alerts      │
-FastAPI :8000 (laptop for now) ── /v1/chat, /v1/feedback, /health, /ready, /metrics ┘   Gradio UI at /ui = API client
-   └── traces, scores, cost ──► Langfuse Cloud ◄── eval experiments (CI quality gate)
+                         DOCKER COMPOSE (all ports bound to 127.0.0.1)
+client / Gradio UI ──► api :8000 (FastAPI, GPU 0) ── /v1/chat /v1/feedback /health /ready /metrics
+                         │  guardrail → cache? → embed (bge-base) → Qdrant search → rerank (bge-m3) → gate → LLM
+                         ├──► qdrant :6333   28,560 chunks behind the `docs` alias  (circuit breaker)
+                         ├──► redis  :6379   rate limits · response cache · chat history  (circuit breaker)
+                         ├──► Groq           gpt-oss-120b → fallback gpt-oss-20b   (judge: qwen3.8-27b)
+                         └──► Langfuse Cloud traces · scores · cost · prompt versions · eval experiments
+                       prometheus :9090 ── scrapes api, qdrant, redis-exporter ──► grafana :3000 (dashboards, 13 alerts)
+LAPTOP: ingestion CLI (PDF → chunks → GPU embeddings → new collection version → alias switch)
+GITHUB ACTIONS: lint/tests/config · retrieval gate on a Qdrant snapshot · manual LLM eval with token budget
 ```
 
-Per question, one Langfuse trace: `guardrail → retrieve → generate-answer` (gpt-oss-120b on Groq, gpt-oss-20b fallback),
-with PII masked before export and scores for injection, retrieval relevance and user feedback.
+Per question, one Langfuse trace: `guardrail → cache-lookup → retrieve → route → generate-answer`. PII is masked
+before export. Each trace carries scores for injection, cache hit, retrieval relevance and user feedback.
 
 ## Layout
 
 | Path | What |
 |---|---|
-| `app/api/` | FastAPI service: routes, schemas, API-key auth, error format, request-context middleware, metrics, readiness |
-| `app/core/` | settings (`.env`), JSON logging, Langfuse client + PII masking, guardrails |
-| `app/rag/` | pipeline, LLM clients + fallback, prompts, embeddings (cuda:0), Qdrant |
-| `app/ingest/` | FinanceBench download, page-aware PDF parsing, token chunking, ingestion CLI |
+| `app/api/` | FastAPI service: routes, schemas, API-key auth, rate limits, error format, middleware, metrics, readiness |
+| `app/core/` | settings (`.env`), JSON logging, Langfuse + PII masking, guardrails, Redis client, circuit breaker, metrics |
+| `app/rag/` | pipeline, query understanding, retrieval + reranker, router, cache, history, LLM clients + fallback, prompts |
+| `app/ingest/` | FinanceBench download, page-aware PDF parsing, token chunking, versioned ingestion CLI |
 | `app/ui/` | Gradio chat UI (calls the API over HTTP) with 👍/👎 feedback |
-| `evals/` | eval datasets, evaluators, experiment runner + budget/shard guards, safety eval |
-| `scripts/` | seed prompts, register model prices, secret scanner |
-| `compose.yaml`, `docker/` | infrastructure, Prometheus config, Grafana provisioning (datasource, dashboards, alerts) |
-| `requirements/` | `*.in` = direct deps, `*.txt` = cross-platform lock files (uv) |
+| `evals/` | eval datasets, evaluators, experiment runner (budget/shard/circuit-breaker guards), retrieval/router/safety evals, results |
+| `loadtest/` | Locust load test, cache pre-warm, failure-drill probe |
+| `scripts/` | prompts, model prices, Qdrant snapshot/restore, CI lock, secret scanner, benchmarks |
+| `compose.yaml`, `docker/` | services, API image, Prometheus config, Grafana provisioning (datasource, dashboards, alerts) |
+| `.github/` | CI, retrieval-eval and LLM-eval workflows + shared setup/restore actions |
+| `docs/` | `results.md` (every measured result), `runbook.md` (one section per alert) |
+| `requirements/` | `*.in` = direct deps; `dev.txt` = cross-platform lock (CUDA torch), `ci.txt` = same pins for Linux CPU |
 
 ## Setup (Windows / PowerShell)
 
@@ -362,5 +392,5 @@ compose and in the workflows agree.
 | 8 | app metrics (LLM tokens/cost/fallbacks, retrieval, cache, limits), RAG service dashboard, 9 app alert rules, runbook; alerts drilled live | done |
 | 9 | API container: CUDA PyTorch, baked models, offline Hub, non-root, GPU 0 in compose, in-network scraping | done |
 | 10 | Locust load test (0 failures, ~93 req/s), Redis/Qdrant/LLM-key failure drills, circuit breakers, Qdrant outage = 503 | done |
-| 11 | GitHub Actions: lint/tests/config on every PR, retrieval gate from a Qdrant snapshot (no LLM), manual LLM eval with budget pre-flight | done (snapshot Release not published yet) |
-| 12 | results write-up | |
+| 11 | GitHub Actions: lint/tests/config on every push and PR, retrieval gate from a Qdrant snapshot (no LLM), manual LLM eval with budget pre-flight | done (retrieval gate needs the snapshot Release) |
+| 12 | results write-up: results at a glance, architecture, docs/results.md summary | done (eval rows fill in as quota allows) |
