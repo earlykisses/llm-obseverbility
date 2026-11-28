@@ -4,8 +4,9 @@ A RAG service on **free** model APIs (Groq; **no OpenAI key**), instrumented end
 **Langfuse Cloud** for LLM quality (traces, cost, prompts, evals) and **Prometheus + Grafana** for system health.
 Target corpus: FinanceBench (84 SEC filings, 150 human-labeled questions). Embeddings run locally on the GPU.
 
-> Status: Phases 0–4 done (foundations, infrastructure, GPU ingestion, evals, FastAPI service). Next: Phase 5,
-> retrieval improvements. Redis features arrive in Phase 7, the API container in Phase 9. See "Roadmap".
+> Status: Phases 0–4 done (foundations, infrastructure, GPU ingestion, evals, FastAPI service). Phase 5 in progress:
+> retrieval improved from 29.4% to 56.9% gold-page-in-context on dev. Redis arrives in Phase 7, the API container in
+> Phase 9. See "Roadmap".
 
 ## Architecture
 
@@ -112,6 +113,22 @@ The retrieval numbers above are the baseline that Phase 5 (company/year filters,
 
 `DATA_DIR` is deliberately **not** read: another app on this machine sets it globally. Use `RAG_DATA_DIR` to move the
 data folder.
+
+## Retrieval
+
+`question → company + fiscal-year detection → dense search (bge-base, cuda:0) filtered to that company's filing for
+that year (falls back to company-only) → top 30 → bge-reranker-v2-m3 cross-encoder (cuda:0, fp16) → top 4 to the LLM`
+
+Every switch lives in `.env` / `app/core/config.py` (`RETRIEVAL_COMPANY_FILTER`, `RETRIEVAL_YEAR_FILTER`,
+`RETRIEVAL_HYBRID`, `RERANKER_MODEL`, `RETRIEVAL_CANDIDATES`, `TOP_K`), and each was chosen by measurement:
+
+```powershell
+python -m evals.run_retrieval --split dev     # retrieval-only experiments: no LLM calls, no Groq tokens
+```
+
+On dev, the gold page reaches the LLM's context for **56.9%** of questions, up from 29.4% with plain dense search
+(table and reasoning in [docs/results.md](docs/results.md)). Hybrid BM25 and bge-reranker-base were tested and made
+it worse, so they are off. The reranker costs ~580 ms and ~1.1 GB VRAM; set `RERANKER_MODEL=` to turn it off.
 
 ## Run
 
@@ -223,6 +240,7 @@ Updating dependencies: edit `requirements/*.in` (`base` → `ingest` → `dev`),
 | 2 | FinanceBench download (HF `datasets` + GitHub PDFs), page-aware parsing, GPU embeddings | done |
 | 3 | unanswerable set, retrieval + numeric evaluators, safety eval, v0 baseline (test split: 2 shards pending) | done |
 | 4 | FastAPI service (`/v1/chat`, `/v1/feedback`, `/health`, `/ready`, `/metrics`) | done |
-| 5–6 | hybrid search, reranker, company/year filters, model router | next |
+| 5 | company/year filters + m3 reranker shipped (hybrid, base reranker measured and rejected), prompt v2 staged | in progress |
+| 6 | model router | |
 | 7–8 | Redis (rate limit, cache, history), app metrics + Grafana dashboards/alerts | |
 | 9–12 | API container (GPU), load/failure tests, GitHub Actions, results write-up | |

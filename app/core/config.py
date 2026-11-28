@@ -1,21 +1,18 @@
-"""Central settings, loaded from environment variables and `.env`."""
+"""Central settings, loaded from environment variables and `.env`.
 
-import os
+Process-wide environment defaults (cache locations, Hugging Face download mode) live in app/_env.py,
+which app/__init__.py runs before anything else.
+"""
+
 from functools import lru_cache
 from pathlib import Path
 
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
-ROOT = Path(__file__).resolve().parents[2]  # repo root (app/core/config.py -> ../../)
-CACHE_DIR = ROOT / ".cache"
+from app._env import CACHE_DIR  # noqa: F401  (re-exported: used by embeddings for the fastembed cache)
 
-# Keep model/dataset caches on the project drive (the system drive is nearly full).
-# Must run before transformers/datasets/fastembed are imported; real environment variables win.
-os.environ.setdefault("HF_HOME", str(CACHE_DIR / "huggingface"))
-os.environ.setdefault("FASTEMBED_CACHE_PATH", str(CACHE_DIR / "fastembed"))
-os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")  # Windows without Developer Mode: copies instead
-os.environ.setdefault("GRADIO_ANALYTICS_ENABLED", "False")  # no usage telemetry from the UI
+ROOT = Path(__file__).resolve().parents[2]  # repo root (app/core/config.py -> ../../)
 
 
 class Settings(BaseSettings):
@@ -87,6 +84,16 @@ class Settings(BaseSettings):
     qdrant_api_key: str = ""
     collection: str = "docs"  # an ALIAS; ingestion builds versioned collections and switches it atomically
     collection_version: str = "v1"
+
+    # --- Retrieval (switches measured by evals/run_retrieval.py on the dev split) ---------
+    # Gold page among the 4 chunks the LLM sees (dev, 51 q): dense 29.4% -> +company+year filter 49.0%
+    # -> +bge-reranker-v2-m3 56.9% (retrieval p50 60 ms -> 638 ms). Hybrid BM25 and bge-reranker-base
+    # lowered it, so they stay off. Full table: docs/results.md.
+    retrieval_hybrid: bool = False
+    retrieval_company_filter: bool = True
+    retrieval_year_filter: bool = True
+    reranker_model: str = "BAAI/bge-reranker-v2-m3"  # "" = off (saves ~1.1 GB VRAM, ~2 GB RAM, ~580 ms)
+    retrieval_candidates: int = 30
 
     # --- RAG ----------------------------------------------------------------
     top_k: int = 4

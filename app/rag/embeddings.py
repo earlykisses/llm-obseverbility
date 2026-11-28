@@ -81,3 +81,26 @@ def sparse_model():
 
 def embed_sparse(texts: list[str]) -> list[tuple[list[int], list[float]]]:
     return [(e.indices.tolist(), e.values.tolist()) for e in sparse_model().embed(texts, batch_size=256)]
+
+
+def embed_sparse_query(text: str) -> tuple[list[int], list[float]]:
+    e = next(iter(sparse_model().query_embed(text)))
+    return e.indices.tolist(), e.values.tolist()
+
+
+@lru_cache
+def reranker(model_name: str):
+    """Cross-encoder on the same device as the embeddings (fp16 on CUDA)."""
+    import torch
+    from sentence_transformers import CrossEncoder
+
+    dev = device()
+    kwargs = {"torch_dtype": torch.float16} if dev.startswith("cuda") else {}
+    return CrossEncoder(model_name, device=dev, max_length=512, model_kwargs=kwargs)
+
+
+def rerank_scores(model_name: str, question: str, passages: list[str]) -> list[float]:
+    if not passages:
+        return []
+    scores = reranker(model_name).predict([(question, p) for p in passages], batch_size=32, show_progress_bar=False)
+    return [float(s) for s in scores]

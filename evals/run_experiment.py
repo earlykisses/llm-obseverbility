@@ -30,7 +30,8 @@ from app.core.observability import init_langfuse
 from app.rag.embeddings import embed_query
 from app.rag.pipeline import answer
 from app.rag.prompts import get_rag_prompt
-from app.rag.vectorstore import qdrant, search
+from app.rag.retrieval import RetrievalConfig, retrieve
+from app.rag.vectorstore import qdrant
 from evals import budget
 from evals.eval_data import dataset_name, load_items
 from evals.evaluators import ERROR_STATUSES, ITEM_EVALUATORS, llm_judge, summary
@@ -68,7 +69,9 @@ def make_task(split: str, label: str):
                     print(f"circuit breaker: {MAX_CONSECUTIVE_LLM_ERRORS} LLM failures in a row, skipping the rest")
             elif result.status == "ok":
                 state["consecutive_errors"] = 0
-        retrieved = [[h.doc_name, h.page] for h in search(question, k=RETRIEVE_K)]  # for recall@k beyond top_k
+        # recall@k beyond top_k, with the SAME retrieval config the answer used (filters, reranker, ...)
+        wide = retrieve(question, RetrievalConfig.from_settings().with_top_k(RETRIEVE_K))
+        retrieved = [[h.doc_name, h.page] for h in wide.hits]
         return {
             "answer": result.answer,
             "status": result.status,
@@ -93,6 +96,13 @@ def config_snapshot() -> dict:
         "chunk_header": s.chunk_header,
         "top_k": s.top_k,
         "min_relevance": s.min_relevance,
+        "retrieval": {
+            "hybrid": s.retrieval_hybrid,
+            "company_filter": s.retrieval_company_filter,
+            "year_filter": s.retrieval_year_filter,
+            "reranker": s.reranker_model or None,
+            "candidates": s.retrieval_candidates,
+        },
         "generator": f"{s.generator_provider}/{s.generator_model}",
         "fallback": f"{s.fallback_provider}/{s.fallback_model}" if s.fallback_provider else "disabled",
         "judge": f"{s.judge_provider}/{s.judge_model}",
@@ -217,6 +227,8 @@ def main() -> int:
         problems.append(f"only {len(result.item_results)}/{len(items)} items produced results")
 
     metrics = {e.name: e.value for e in result.run_evaluations}
+    if metrics.get("judge_errors"):  # accuracy would be averaged over fewer items: biased, not comparable
+        problems.append(f"judge errors: {int(metrics['judge_errors'])} (judge quota or parse failures)")
     record = {
         "label": args.label,
         "split": args.split,

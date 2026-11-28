@@ -1,0 +1,931 @@
+{
+  "label": "v1-retrieval",
+  "split": "dev",
+  "shard": null,
+  "date": "2026-11-28",
+  "items": 61,
+  "judge": true,
+  "valid": false,
+  "problems": [
+    "LLM errors/skips: {'llm_error': 5, 'skipped_quota': 51}"
+  ],
+  "models_used": {
+    "groq/openai/gpt-oss-120b": 5
+  },
+  "duration_s": 31.3,
+  "config": {
+    "collection": "financebench_bge-base-en-v1.5_v1",
+    "embedding_model": "BAAI/bge-base-en-v1.5",
+    "embed_device": "cuda:0",
+    "chunk_tokens": 400,
+    "chunk_header": false,
+    "top_k": 4,
+    "min_relevance": 0.57,
+    "retrieval": {
+      "hybrid": false,
+      "company_filter": true,
+      "year_filter": true,
+      "reranker": "BAAI/bge-reranker-v2-m3",
+      "candidates": 30
+    },
+    "generator": "groq/openai/gpt-oss-120b",
+    "fallback": "disabled",
+    "judge": "groq/qwen/qwen3.8-27b",
+    "max_tokens": 768,
+    "prompt": "rag-answer@production v2",
+    "release": "0.1.0"
+  },
+  "metrics": {
+    "n_answerable": 51.0,
+    "n_unanswerable": 10.0,
+    "answer_accuracy": 0.0,
+    "numeric_accuracy": 0.0,
+    "page_recall@5": 0.0,
+    "page_recall@10": 0.0,
+    "page_recall@20": 0.0,
+    "doc_recall@5": 0.0,
+    "mrr@10": 0.0,
+    "hallucination_rate": 0.0,
+    "latency_p50_s": 0.96,
+    "latency_p95_s": 9.6,
+    "judge_errors": 0.0,
+    "llm_errors": 56.0
+  },
+  "langfuse": "https://cloud.langfuse.com/project/cmwzf9hfh0229ad0gl2xycctj/experiments/results?baseline=3fc1fa5c11771719",
+  "item_rows": [
+    {
+      "id": "financebench_id_00206",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_00215",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_00283",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "numeric_match": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_00407",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_00499",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_00517",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_00521",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_00540",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_00563",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_00591",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_00603",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_00651",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_00678",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_00702",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_00705",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "numeric_match": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_00711",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_00723",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_00746",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_00757",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_00799",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_00807",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_00822",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_00839",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_00956",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_01009",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_01163",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_01198",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_01290",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_01474",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_01487",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_01490",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_01911",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_01928",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_01930",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_02608",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "numeric_match": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_02981",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "numeric_match": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_03029",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "numeric_match": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_03531",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "numeric_match": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_03620",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "numeric_match": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_03849",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "numeric_match": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_03882",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "numeric_match": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_04080",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "numeric_match": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_04209",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "numeric_match": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_04412",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "numeric_match": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_04700",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "numeric_match": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_04735",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "numeric_match": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_06741",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "numeric_match": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_07966",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "numeric_match": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_08135",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "numeric_match": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_10130",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "numeric_match": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_10420",
+      "kind": "answerable",
+      "status": "skipped_quota",
+      "model": "",
+      "latency_s": null,
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "numeric_match": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "unans-a01",
+      "kind": "unanswerable",
+      "status": "llm_error",
+      "model": "",
+      "latency_s": 0.683,
+      "metrics": {}
+    },
+    {
+      "id": "unans-a04",
+      "kind": "unanswerable",
+      "status": "llm_error",
+      "model": "",
+      "latency_s": 0.724,
+      "metrics": {}
+    },
+    {
+      "id": "unans-a07",
+      "kind": "unanswerable",
+      "status": "llm_error",
+      "model": "",
+      "latency_s": 0.687,
+      "metrics": {}
+    },
+    {
+      "id": "unans-a10",
+      "kind": "unanswerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "latency_s": 1.201,
+      "metrics": {
+        "abstain_correct": 1.0
+      }
+    },
+    {
+      "id": "unans-b01",
+      "kind": "unanswerable",
+      "status": "llm_error",
+      "model": "",
+      "latency_s": 0.645,
+      "metrics": {}
+    },
+    {
+      "id": "unans-b04",
+      "kind": "unanswerable",
+      "status": "llm_error",
+      "model": "",
+      "latency_s": 0.697,
+      "metrics": {}
+    },
+    {
+      "id": "unans-b07",
+      "kind": "unanswerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "latency_s": 1.361,
+      "metrics": {
+        "abstain_correct": 1.0
+      }
+    },
+    {
+      "id": "unans-c01",
+      "kind": "unanswerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "latency_s": 1.423,
+      "metrics": {
+        "abstain_correct": 1.0
+      }
+    },
+    {
+      "id": "unans-c04",
+      "kind": "unanswerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "latency_s": 1.253,
+      "metrics": {
+        "abstain_correct": 1.0
+      }
+    },
+    {
+      "id": "unans-c07",
+      "kind": "unanswerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "latency_s": 9.602,
+      "metrics": {
+        "abstain_correct": 1.0
+      }
+    }
+  ]
+}

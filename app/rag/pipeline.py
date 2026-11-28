@@ -21,7 +21,8 @@ from app.core.observability import init_langfuse
 from app.core.safety import detect_injection
 from app.rag.llm import LLMUnavailableError, complete
 from app.rag.prompts import get_rag_prompt
-from app.rag.vectorstore import Hit, search
+from app.rag.retrieval import RetrievalResult, retrieve
+from app.rag.vectorstore import Hit
 
 log = logging.getLogger(__name__)
 langfuse = init_langfuse()
@@ -85,11 +86,21 @@ def _guard(question: str) -> dict:
 
 
 @observe(name="retrieve", as_type="retriever")
-def _retrieve(question: str) -> list[Hit]:
-    hits = search(question)
+def _retrieve(question: str) -> RetrievalResult:
+    res = retrieve(question)
     if get_settings().tracing_enabled:
-        langfuse.update_current_span(metadata={"k": len(hits), "top_score": round(hits[0].score, 4) if hits else None})
-    return hits
+        langfuse.update_current_span(
+            output=[{"doc": h.doc_name, "page": h.page + 1, "score": round(h.score, 4)} for h in res.hits],
+            metadata={
+                "k": len(res.hits),
+                "gate_score": round(res.gate_score, 4),
+                "companies": res.query.companies,
+                "years": res.query.years,
+                "filter": res.filter_used,
+                "timings_ms": res.timings_ms,
+            },
+        )
+    return res
 
 
 @observe(name="rag-chat", as_type="chain")
@@ -121,8 +132,9 @@ def answer(
             _mark("WARNING", guard["reason"])
             return RagResult(REFUSAL, trace_id=trace_id, status="blocked")
 
-        hits = _retrieve(question)
-        top = hits[0].score if hits else 0.0
+        res = _retrieve(question)
+        hits = res.hits
+        top = res.gate_score  # unfiltered dense cosine: comparable across retrieval configs
         _score("retrieval_top_score", round(top, 4))
         if top < s.min_relevance:
             # Don't pay for an LLM call that can only hallucinate.

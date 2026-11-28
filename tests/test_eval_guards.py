@@ -1,5 +1,7 @@
 """Measurement hygiene: outages aren't scored as model behaviour, quota exhaustion stops spending, budget pre-flight."""
 
+from types import SimpleNamespace
+
 from app.rag.pipeline import RagResult
 from evals import budget, run_experiment
 from evals import evaluators as ev
@@ -23,7 +25,7 @@ def test_circuit_breaker_stops_spending_tokens(monkeypatch):
         return RagResult(answer="unavailable", status="llm_error")
 
     monkeypatch.setattr(run_experiment, "answer", failing_answer)
-    monkeypatch.setattr(run_experiment, "search", lambda q, k=None: [])
+    monkeypatch.setattr(run_experiment, "retrieve", lambda q, cfg=None: SimpleNamespace(hits=[]))
     task = run_experiment.make_task("dev", "test")
     outputs = [task(item={"input": {"question": f"q{i}"}}) for i in range(6)]
     assert len(calls) == run_experiment.MAX_CONSECUTIVE_LLM_ERRORS  # no LLM calls after the breaker trips
@@ -33,7 +35,7 @@ def test_circuit_breaker_stops_spending_tokens(monkeypatch):
 def test_circuit_breaker_resets_on_success(monkeypatch):
     statuses = iter(["llm_error", "llm_error", "ok", "llm_error", "llm_error", "ok"])
     monkeypatch.setattr(run_experiment, "answer", lambda q, **_: RagResult(answer="a", status=next(statuses)))
-    monkeypatch.setattr(run_experiment, "search", lambda q, k=None: [])
+    monkeypatch.setattr(run_experiment, "retrieve", lambda q, cfg=None: SimpleNamespace(hits=[]))
     task = run_experiment.make_task("dev", "test")
     outputs = [task(item={"input": {"question": "q"}}) for _ in range(6)]
     assert "skipped_quota" not in [o["status"] for o in outputs]

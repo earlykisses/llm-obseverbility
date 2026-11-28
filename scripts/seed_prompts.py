@@ -1,27 +1,44 @@
-"""Create the RAG prompt in Langfuse Prompt Management with the `production` label.
+"""Create a RAG prompt version in Langfuse Prompt Management under a label.
 
-  python -m scripts.seed_prompts
+  python -m scripts.seed_prompts                         # v1 -> label production (first setup)
+  python -m scripts.seed_prompts --prompt v2 --label staging
+  python -m scripts.seed_prompts --promote 3             # move the `production` label to Langfuse version 3
 
-Afterwards edit it in the Langfuse UI; the app picks up the new `production` version within 60 s.
+The app serves whatever version carries PROMPT_LABEL (default production) and picks up label moves within 60 s.
+Evaluate a candidate first:  PROMPT_LABEL=staging python -m evals.run_experiment --split dev --label v2-prompt
 """
+
+import argparse
 
 from app.core.config import get_settings
 from app.core.observability import init_langfuse
-from app.rag.prompts import RAG_PROMPT_FALLBACK
+from app.rag.prompts import PROMPT_VERSIONS
 
 
 def main() -> None:
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--prompt", choices=sorted(PROMPT_VERSIONS), default="v1")
+    ap.add_argument("--label", default=None, help="label for the new version (default: PROMPT_LABEL)")
+    ap.add_argument("--promote", type=int, help="move the production label to this existing Langfuse version")
+    args = ap.parse_args()
     s = get_settings()
     langfuse = init_langfuse()
+
+    if args.promote:
+        langfuse.update_prompt(name=s.prompt_name, version=args.promote, new_labels=["production"])
+        print(f"'{s.prompt_name}' version {args.promote} now has the production label.")
+        return
+
+    label = args.label or s.prompt_label
     prompt = langfuse.create_prompt(
         name=s.prompt_name,
-        prompt=RAG_PROMPT_FALLBACK,
+        prompt=PROMPT_VERSIONS[args.prompt],
         type="chat",
-        labels=[s.prompt_label],
-        config={"temperature": s.temperature},
-        commit_message="Initial RAG prompt from code",
+        labels=[label],
+        config={"temperature": s.temperature, "source": f"app/rag/prompts.py:{args.prompt}"},
+        commit_message=f"{args.prompt} from code",
     )
-    print(f"Created prompt '{s.prompt_name}' version {prompt.version} with label '{s.prompt_label}'.")
+    print(f"Created '{s.prompt_name}' version {prompt.version} ({args.prompt}) with label '{label}'.")
 
 
 if __name__ == "__main__":

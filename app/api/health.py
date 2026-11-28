@@ -21,6 +21,10 @@ def warmup() -> dict:
     t = time.perf_counter()
     embeddings.embed_query("warm-up")
     timings["embedding_model_s"] = round(time.perf_counter() - t, 2)
+    if model := get_settings().reranker_model:
+        t = time.perf_counter()
+        embeddings.rerank_scores(model, "warm-up", ["warm-up"])
+        timings["reranker_s"] = round(time.perf_counter() - t, 2)
     t = time.perf_counter()
     qdrant().collection_exists(get_settings().collection)
     timings["qdrant_s"] = round(time.perf_counter() - t, 2)
@@ -58,7 +62,12 @@ def _qdrant() -> dict:
 def _embeddings() -> dict:
     if embeddings.dense_model.cache_info().currsize == 0:
         raise RuntimeError("embedding model not loaded yet (warm-up pending)")
-    return {"model": get_settings().embedding_model, "device": embeddings.device()}
+    info = {"model": get_settings().embedding_model, "device": embeddings.device()}
+    if reranker := get_settings().reranker_model:
+        if embeddings.reranker.cache_info().currsize == 0:
+            raise RuntimeError(f"reranker {reranker} not loaded yet (warm-up pending)")
+        info["reranker"] = reranker
+    return info
 
 
 def _llm() -> dict:

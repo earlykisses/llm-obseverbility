@@ -30,6 +30,43 @@ Langfuse traces, corrupting the very data used for debugging.
 Open issue: the regex injection guard catches none of the dataset's attacks (varied phrasing, some German).
 Candidate replacement: a classifier such as Llama Prompt Guard 2 (served by Groq).
 
+## Retrieval experiments (Phase 5, dev split, 51 answerable questions, no LLM calls)
+
+`python -m evals.run_retrieval --split dev` → `evals/results/2026-11-28_dev_retrieval.json`.
+"In LLM context" = gold evidence page among the top-4 chunks sent to the model.
+
+| Config | Gold page #1 | **In LLM context (top 4)** | Top 10 | Right filing in top 4 | MRR@10 | Retrieval p50 |
+|---|---|---|---|---|---|---|
+| v0 dense (bge-base) | 19.6% | 29.4% | 49.0% | 80.4% | 0.263 | 70 ms |
+| + company filter | 19.6% | 33.3% | 52.9% | 84.3% | 0.279 | 62 ms |
+| + company + fiscal-year filter | 23.5% | 49.0% | 58.8% | 90.2% | 0.344 | 60 ms |
+| hybrid dense + BM25 (RRF) | 15.7% | 25.5% | 39.2% | 68.6% | 0.219 | 86 ms |
+| hybrid + filters | 21.6% | 37.2% | 54.9% | 90.2% | 0.305 | 67 ms |
+| filters + bge-reranker-base | 17.6% | 41.2% | 60.8% | 88.2% | 0.292 | 274 ms |
+| hybrid + filters + bge-reranker-base | 15.7% | 41.2% | 56.9% | 88.2% | 0.274 | 270 ms |
+| hybrid + filters + bge-reranker-v2-m3 | 31.4% | 54.9% | 68.6% | 90.2% | 0.431 | 642 ms |
+| **dense + filters + bge-reranker-v2-m3 (shipped)** | **29.4%** | **56.9%** | **70.6%** | 86.3% | **0.425** | 638 ms |
+
+Decisions:
+- **Company + fiscal-year filter:** the biggest single gain (+19.6 pts) at zero cost. Query understanding is
+  rule-based: companies from the manifest plus aliases, and years like "FY2018" and "FY22". On dev it finds the
+  right company in 49/51 questions with 0 wrong; the other 2 name no company. If no filing matches the year, it
+  falls back to the company filter alone (1/51).
+- **Hybrid BM25: not shipped.** Generic financial terms ("revenue", "total", "fiscal") appear on hundreds of pages
+  per filing, so BM25 dilutes the dense ranking.
+- **bge-reranker-base: not shipped.** It lowered the in-context rate, likely because it is weak on table-heavy
+  financial text.
+- **bge-reranker-v2-m3: shipped.** +7.9 pts over filters alone for ~580 ms more retrieval latency. Cost: ~1.1 GB VRAM
+  (fp16) and ~2 GB RAM. Dense vs hybrid with m3 differ by 1 question of 51, i.e. noise; dense is simpler.
+- **Chunk headers: not shipped.** Each chunk was re-embedded with a `company | doc type year | doc | page` prefix
+  into a separate collection (`financebench_bge-base-en-v1.5_v2`, alias untouched; 270 s on the GPU):
+  - filters only: in-context 49.0% → 43.1%
+  - filters + m3: 56.9% → 54.9%, top 10 70.6% → 64.7%, MRR 0.425 → 0.369
+  - the filters already pin company and year, so the header only adds redundant tokens to every chunk
+  - the v1 collection keeps serving
+- **The relevance gate (0.57) still only stops off-topic questions.** In-domain unanswerable questions score
+  0.61–0.71, so the prompt must make the model refuse them (measured by the hallucination rate).
+
 ## RAG quality
 
 | Version | Split | answer acc. | numeric acc. | faithfulness | hallucination | false refusal | page R@5 | doc R@5 | p50 / p95 latency |

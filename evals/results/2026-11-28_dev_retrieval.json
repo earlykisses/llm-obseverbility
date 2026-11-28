@@ -1,0 +1,423 @@
+{
+  "v0-dense": {
+    "config": {
+      "hybrid": false,
+      "company_filter": false,
+      "year_filter": false,
+      "reranker": "",
+      "candidates": 30,
+      "top_k": 4,
+      "collection": ""
+    },
+    "n_answerable": 51,
+    "ctx_recall@4": 0.2941,
+    "page_recall@1": 0.1961,
+    "page_recall@3": 0.2745,
+    "page_recall@10": 0.4902,
+    "doc_recall@4": 0.8039,
+    "mrr@10": 0.2626,
+    "latency_ms_p50": 70.0,
+    "latency_ms_p95": 119.2,
+    "filters_used": {
+      "none": 51
+    },
+    "gate_min_answerable": 0.6098,
+    "gate_unanswerable": [
+      0.611,
+      0.626,
+      0.636,
+      0.637,
+      0.637,
+      0.645,
+      0.658,
+      0.67,
+      0.703,
+      0.706
+    ]
+  },
+  "v1-dense+company": {
+    "config": {
+      "hybrid": false,
+      "company_filter": true,
+      "year_filter": false,
+      "reranker": "",
+      "candidates": 30,
+      "top_k": 4,
+      "collection": ""
+    },
+    "n_answerable": 51,
+    "ctx_recall@4": 0.3333,
+    "page_recall@1": 0.1961,
+    "page_recall@3": 0.2941,
+    "page_recall@10": 0.5294,
+    "doc_recall@4": 0.8431,
+    "mrr@10": 0.2785,
+    "latency_ms_p50": 62.5,
+    "latency_ms_p95": 98.0,
+    "filters_used": {
+      "company": 49,
+      "none": 2
+    },
+    "gate_min_answerable": 0.6098,
+    "gate_unanswerable": [
+      0.611,
+      0.626,
+      0.636,
+      0.637,
+      0.637,
+      0.645,
+      0.658,
+      0.67,
+      0.703,
+      0.706
+    ]
+  },
+  "v1-dense+company+year": {
+    "config": {
+      "hybrid": false,
+      "company_filter": true,
+      "year_filter": true,
+      "reranker": "",
+      "candidates": 30,
+      "top_k": 4,
+      "collection": ""
+    },
+    "n_answerable": 51,
+    "ctx_recall@4": 0.4902,
+    "page_recall@1": 0.2353,
+    "page_recall@3": 0.4706,
+    "page_recall@10": 0.5882,
+    "doc_recall@4": 0.902,
+    "mrr@10": 0.3437,
+    "latency_ms_p50": 60.5,
+    "latency_ms_p95": 80.6,
+    "filters_used": {
+      "company": 3,
+      "company+year": 45,
+      "company (year fallback)": 1,
+      "none": 2
+    },
+    "gate_min_answerable": 0.6098,
+    "gate_unanswerable": [
+      0.611,
+      0.626,
+      0.636,
+      0.637,
+      0.637,
+      0.645,
+      0.658,
+      0.67,
+      0.703,
+      0.706
+    ]
+  },
+  "v1-hybrid": {
+    "config": {
+      "hybrid": true,
+      "company_filter": false,
+      "year_filter": false,
+      "reranker": "",
+      "candidates": 30,
+      "top_k": 4,
+      "collection": ""
+    },
+    "n_answerable": 51,
+    "ctx_recall@4": 0.2549,
+    "page_recall@1": 0.1569,
+    "page_recall@3": 0.2549,
+    "page_recall@10": 0.3922,
+    "doc_recall@4": 0.6863,
+    "mrr@10": 0.2191,
+    "latency_ms_p50": 85.9,
+    "latency_ms_p95": 108.8,
+    "filters_used": {
+      "none": 51
+    },
+    "gate_min_answerable": 0.6098,
+    "gate_unanswerable": [
+      0.611,
+      0.626,
+      0.636,
+      0.637,
+      0.637,
+      0.645,
+      0.658,
+      0.67,
+      0.703,
+      0.706
+    ]
+  },
+  "v1-hybrid+company+year": {
+    "config": {
+      "hybrid": true,
+      "company_filter": true,
+      "year_filter": true,
+      "reranker": "",
+      "candidates": 30,
+      "top_k": 4,
+      "collection": ""
+    },
+    "n_answerable": 51,
+    "ctx_recall@4": 0.3725,
+    "page_recall@1": 0.2157,
+    "page_recall@3": 0.3529,
+    "page_recall@10": 0.549,
+    "doc_recall@4": 0.902,
+    "mrr@10": 0.3047,
+    "latency_ms_p50": 66.7,
+    "latency_ms_p95": 93.9,
+    "filters_used": {
+      "company": 3,
+      "company+year": 45,
+      "company (year fallback)": 1,
+      "none": 2
+    },
+    "gate_min_answerable": 0.6098,
+    "gate_unanswerable": [
+      0.611,
+      0.626,
+      0.636,
+      0.637,
+      0.637,
+      0.645,
+      0.658,
+      0.67,
+      0.703,
+      0.706
+    ]
+  },
+  "v2-dense+filters+rerank-base": {
+    "config": {
+      "hybrid": false,
+      "company_filter": true,
+      "year_filter": true,
+      "reranker": "BAAI/bge-reranker-base",
+      "candidates": 30,
+      "top_k": 4,
+      "collection": ""
+    },
+    "n_answerable": 51,
+    "ctx_recall@4": 0.4118,
+    "page_recall@1": 0.1765,
+    "page_recall@3": 0.3529,
+    "page_recall@10": 0.6078,
+    "doc_recall@4": 0.8824,
+    "mrr@10": 0.2925,
+    "latency_ms_p50": 274.0,
+    "latency_ms_p95": 304.9,
+    "filters_used": {
+      "company": 3,
+      "company+year": 45,
+      "company (year fallback)": 1,
+      "none": 2
+    },
+    "gate_min_answerable": 0.6098,
+    "gate_unanswerable": [
+      0.611,
+      0.626,
+      0.636,
+      0.637,
+      0.637,
+      0.645,
+      0.658,
+      0.67,
+      0.703,
+      0.706
+    ]
+  },
+  "v2-hybrid+filters+rerank-base": {
+    "config": {
+      "hybrid": true,
+      "company_filter": true,
+      "year_filter": true,
+      "reranker": "BAAI/bge-reranker-base",
+      "candidates": 30,
+      "top_k": 4,
+      "collection": ""
+    },
+    "n_answerable": 51,
+    "ctx_recall@4": 0.4118,
+    "page_recall@1": 0.1569,
+    "page_recall@3": 0.3725,
+    "page_recall@10": 0.5686,
+    "doc_recall@4": 0.8824,
+    "mrr@10": 0.2737,
+    "latency_ms_p50": 270.2,
+    "latency_ms_p95": 326.2,
+    "filters_used": {
+      "company": 3,
+      "company+year": 45,
+      "company (year fallback)": 1,
+      "none": 2
+    },
+    "gate_min_answerable": 0.6098,
+    "gate_unanswerable": [
+      0.611,
+      0.626,
+      0.636,
+      0.637,
+      0.637,
+      0.645,
+      0.658,
+      0.67,
+      0.703,
+      0.706
+    ]
+  },
+  "v2-hybrid+filters+rerank-m3": {
+    "config": {
+      "hybrid": true,
+      "company_filter": true,
+      "year_filter": true,
+      "reranker": "BAAI/bge-reranker-v2-m3",
+      "candidates": 30,
+      "top_k": 4,
+      "collection": ""
+    },
+    "n_answerable": 51,
+    "ctx_recall@4": 0.549,
+    "page_recall@1": 0.3137,
+    "page_recall@3": 0.4902,
+    "page_recall@10": 0.6863,
+    "doc_recall@4": 0.902,
+    "mrr@10": 0.4311,
+    "latency_ms_p50": 641.9,
+    "latency_ms_p95": 682.9,
+    "filters_used": {
+      "company": 3,
+      "company+year": 45,
+      "company (year fallback)": 1,
+      "none": 2
+    },
+    "gate_min_answerable": 0.6098,
+    "gate_unanswerable": [
+      0.611,
+      0.626,
+      0.636,
+      0.637,
+      0.637,
+      0.645,
+      0.658,
+      0.67,
+      0.703,
+      0.706
+    ]
+  },
+  "v2-dense+filters+rerank-m3": {
+    "config": {
+      "hybrid": false,
+      "company_filter": true,
+      "year_filter": true,
+      "reranker": "BAAI/bge-reranker-v2-m3",
+      "candidates": 30,
+      "top_k": 4,
+      "collection": ""
+    },
+    "n_answerable": 51,
+    "ctx_recall@4": 0.5686,
+    "page_recall@1": 0.2941,
+    "page_recall@3": 0.4706,
+    "page_recall@10": 0.7059,
+    "doc_recall@4": 0.8627,
+    "mrr@10": 0.4248,
+    "latency_ms_p50": 637.7,
+    "latency_ms_p95": 676.4,
+    "filters_used": {
+      "company": 3,
+      "company+year": 45,
+      "company (year fallback)": 1,
+      "none": 2
+    },
+    "gate_min_answerable": 0.6098,
+    "gate_unanswerable": [
+      0.611,
+      0.626,
+      0.636,
+      0.637,
+      0.637,
+      0.645,
+      0.658,
+      0.67,
+      0.703,
+      0.706
+    ]
+  },
+  "v1-dense+company+year@financebench_bge-base-en-v1.5_v2": {
+    "config": {
+      "hybrid": false,
+      "company_filter": true,
+      "year_filter": true,
+      "reranker": "",
+      "candidates": 30,
+      "top_k": 4,
+      "collection": "financebench_bge-base-en-v1.5_v2"
+    },
+    "n_answerable": 51,
+    "ctx_recall@4": 0.4314,
+    "page_recall@1": 0.2549,
+    "page_recall@3": 0.4118,
+    "page_recall@10": 0.6078,
+    "doc_recall@4": 0.8824,
+    "mrr@10": 0.3579,
+    "latency_ms_p50": 77.5,
+    "latency_ms_p95": 113.4,
+    "filters_used": {
+      "company": 3,
+      "company+year": 45,
+      "company (year fallback)": 1,
+      "none": 2
+    },
+    "gate_min_answerable": 0.6078,
+    "gate_unanswerable": [
+      0.61,
+      0.628,
+      0.639,
+      0.642,
+      0.649,
+      0.658,
+      0.666,
+      0.666,
+      0.718,
+      0.718
+    ]
+  },
+  "v2-dense+filters+rerank-m3@financebench_bge-base-en-v1.5_v2": {
+    "config": {
+      "hybrid": false,
+      "company_filter": true,
+      "year_filter": true,
+      "reranker": "BAAI/bge-reranker-v2-m3",
+      "candidates": 30,
+      "top_k": 4,
+      "collection": "financebench_bge-base-en-v1.5_v2"
+    },
+    "n_answerable": 51,
+    "ctx_recall@4": 0.549,
+    "page_recall@1": 0.2549,
+    "page_recall@3": 0.4314,
+    "page_recall@10": 0.6471,
+    "doc_recall@4": 0.9216,
+    "mrr@10": 0.3692,
+    "latency_ms_p50": 649.7,
+    "latency_ms_p95": 720.8,
+    "filters_used": {
+      "company": 3,
+      "company+year": 45,
+      "company (year fallback)": 1,
+      "none": 2
+    },
+    "gate_min_answerable": 0.6078,
+    "gate_unanswerable": [
+      0.61,
+      0.628,
+      0.639,
+      0.642,
+      0.649,
+      0.658,
+      0.666,
+      0.666,
+      0.718,
+      0.718
+    ]
+  }
+}
