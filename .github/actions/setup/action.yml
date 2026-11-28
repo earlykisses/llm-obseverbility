@@ -6,7 +6,8 @@ runs:
     - uses: actions/setup-python@v7
       with:
         python-version: "3.11"
-    - uses: astral-sh/setup-uv@v10
+    # setup-uv publishes exact versions only (no moving v10 tag): pin the release
+    - uses: astral-sh/setup-uv@v10.4.0
       with:
         enable-cache: true
         cache-dependency-glob: requirements/ci.txt
