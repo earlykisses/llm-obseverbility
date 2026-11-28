@@ -11,6 +11,8 @@ repos:
       - id: trailing-whitespace
       - id: check-added-large-files
         args: ["--maxkb=1024"]
+        # the generated project report (Word + PDF with 18 diagrams) is a deliverable, ~2.4 MB each
+        exclude: ^docs/report/LLM_Observability_Project_Report\.(docx|pdf)$
       - id: detect-private-key
       - id: check-merge-conflict
 

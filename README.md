@@ -13,6 +13,15 @@ Embeddings and reranking run on a laptop GPU (RTX 4050, 6 GB).
 > (200K tokens/day per model): dev v1, the router A/B, prompt v2, and the held-out test split. Their rows in
 > [docs/results.md](docs/results.md) fill in as each one runs. See "Roadmap".
 
+**Documentation:**
+- [Project report, SDD and SSD](docs/report/PROJECT_REPORT.md), also as
+  [Word](docs/report/LLM_Observability_Project_Report.docx) and
+  [PDF](docs/report/LLM_Observability_Project_Report.pdf).
+- [Handover guide](docs/HANDOVER.md): run it on a new laptop, step by step.
+- [Measured results](docs/results.md).
+- [Runbook](docs/runbook.md).
+- [CLAUDE.md](CLAUDE.md), for AI coding agents.
+
 ## Results at a glance
 
 Every number comes from a saved run. Details, configs and the bugs each test found are in
@@ -64,7 +73,7 @@ before export. Each trace carries scores for injection, cache hit, retrieval rel
 | `scripts/` | prompts, model prices, Qdrant snapshot/restore, CI lock, secret scanner, benchmarks |
 | `compose.yaml`, `docker/` | services, API image, Prometheus config, Grafana provisioning (datasource, dashboards, alerts) |
 | `.github/` | CI, retrieval-eval and LLM-eval workflows + shared setup/restore actions |
-| `docs/` | `results.md` (every measured result), `runbook.md` (one section per alert) |
+| `docs/` | `results.md` (every measured result), `runbook.md` (one section per alert), `HANDOVER.md/.docx/.pdf` (step-by-step setup for a new owner), `report/` (project report + SDD + SSD as Markdown, Word and PDF; rebuilt by `report/build/build.ps1`) |
 | `requirements/` | `*.in` = direct deps; `dev.txt` = cross-platform lock (CUDA torch), `ci.txt` = same pins for Linux CPU |
 
 ## Setup (Windows / PowerShell)
