@@ -1,0 +1,92 @@
+# Runbook
+
+One section per alert (Grafana → Alerting → Alert rules; definitions in `docker/grafana/provisioning/alerting/`).
+Each entry says what the alert means, what users see, and what to check first.
+
+Useful everywhere:
+
+```powershell
+docker compose ps                                     # container health
+curl.exe -s http://127.0.0.1:8000/ready              # which dependency is not ready, with timings
+curl.exe -s http://127.0.0.1:8000/metrics | Select-String "rag_|llm_|redis_"
+```
+
+Dashboards: **RAG service** (app) and **Infrastructure: Qdrant & Redis**. Per-request detail: Langfuse. Filter
+traces by `level = ERROR/WARNING`, or by the `request_id` from the API's JSON logs.
+
+---
+
+## Scrape target down
+**Meaning:** Prometheus can't scrape a target for 2 minutes. `job="api"` = the API is down (or, until Phase 9, the API
+runs on the laptop and Docker Desktop's host forwarding to `host.docker.internal` is broken).
+**Users see:** for `api`, nothing works. For `qdrant`, `/ready` is 503 and chat fails. For `redis`, see below.
+**Check:** `docker compose ps`; `docker compose logs <service>`; for the API, its console or log.
+**Fix:** restart the service. If `docker` commands hang, restart Docker Desktop.
+
+## Redis down
+**Meaning:** redis-exporter can't reach Redis.
+**Users see:** answers keep working, but uncached and without chat history. Rate limits follow `RATE_LIMIT_FAIL_MODE`
+(open: unlimited and counted in `rate_limit_bypassed_total`; closed: every `/v1` call returns 503).
+**Check:** `docker compose logs redis`; `REDIS_PASSWORD` matches between `.env` and the container.
+
+## Redis memory above 90% of maxmemory
+**Meaning:** Redis is close to `--maxmemory` (256 MB). LRU eviction starts dropping keys: cache entries first, but
+history and rate-limit windows too.
+**Fix:** raise `--maxmemory` in `compose.yaml`, or shorten `CACHE_TTL_S`.
+
+## API 5xx error rate above 5%
+**Meaning:** more than 5% of `/v1` requests fail with a 5xx for 5 minutes.
+**Check:** "Requests/s by route and status" shows which status. **503** with `rag_answers_total{status="llm_error"}`
+means an LLM outage (next section). **503** "rate limiter unavailable" means Redis is down with fail mode `closed`.
+**500** means an unhandled error: search the API's JSON logs for `"level": "ERROR"` and the `request_id`, then open
+the Langfuse trace.
+
+## /v1/chat p95 latency above 8 s
+**Meaning:** slow answers for 10 minutes (normal: ~1–3 s; ~20 ms for cache hits).
+**Check:** "LLM latency p95 by model" first. A jump there usually means Groq 429 retries (free tier: 8K tokens/min,
+~4 answers/min). "Retrieval stage latency": `rerank` above ~1 s means the GPU is busy or the reranker fell back to CPU
+(`/ready` → `embeddings.device`).
+**Fix:** for rate limits, lower traffic or upgrade the Groq tier. On the GPU, check `nvidia-smi` for other processes.
+
+## Answers failing because every LLM is unavailable
+**Meaning:** the generator AND its fallback both failed; users get 503 + `Retry-After`.
+**Check:** Langfuse traces with level ERROR show the provider message (expired key, `429 … tokens per day`,
+timeouts); "LLM calls/s by model and outcome".
+**Fix:** a daily quota resets on a rolling 24 h window; meanwhile point `GENERATOR_MODEL` or `FALLBACK_MODEL` at a
+model with quota left. For key problems, rotate `GROQ_API_KEY`.
+
+## More than 20% of answers come from the fallback model
+**Meaning:** the primary model is failing or out of quota; answers come from the backup (gpt-oss-20b, weaker on
+reasoning questions). Quality drops before availability does.
+**Check:** "Fallbacks/min" and "Groq daily quota". Langfuse traces with level WARNING "fallback to …".
+**Note:** fallback answers are deliberately not cached, so the cache does not freeze degraded answers.
+
+## Groq daily token quota above 80% for a model
+**Meaning:** this API process used over 160K of a model's 200K tokens/day (free tier, rolling 24 h). Evals and
+other clients share the same quota, so the real headroom may be smaller.
+**Fix:** expect fallbacks soon. Postpone eval runs (they refuse to start when over budget). Consider turning on
+`ROUTER_ENABLED`, which shifts plain lookups to gpt-oss-20b's separate quota pool, or a paid tier.
+
+## LLM spend above $0.50 per hour
+**Meaning:** at Groq list prices (`app/core/pricing.py`), spend over $0.50/h for 15 minutes; ~1,600 answers/h at
+~$0.0003 each.
+**Check:** "Cost $/hour by model" and "Tokens/min by model and kind". A heavy user shows up in Langfuse → Users;
+`rate_limited_total` shows whether the limits are holding.
+**Fix:** lower `RATE_LIMIT_KEY_PER_MIN`, revoke an abused key from `API_KEYS`, or enable the router.
+
+## Response cache hit ratio below 5% under steady traffic
+**Meaning:** almost every first-turn question misses the cache for 30 minutes.
+**Expected after:** a re-index (the `docs` alias moved), a prompt promotion in Langfuse, or a model/retrieval
+setting change. All of these change the cache key on purpose, and the ratio recovers as the cache refills.
+**Otherwise check:** Redis health (`rag_redis_errors_total`), and whether `CACHE_ENABLED` or `CACHE_TTL_S` changed.
+
+## API cannot reach Redis
+**Meaning:** the API itself hits Redis errors, or lets requests through without rate limits (fail-open), for 2 minutes.
+**Users see:** no cache, no chat history. Rate limits are open or 503 depending on the mode.
+**Check:** `/ready` → `redis`; `REDIS_URL` (use `127.0.0.1`, not `localhost`, on Windows) and `REDIS_PASSWORD`.
+
+## Questions drifting away from the corpus
+**Meaning:** for an hour, the median relevance score of incoming questions is below 0.60 (answerable questions
+usually score 0.61–0.80). Users are asking about companies, years or topics the 84 filings don't cover.
+**Not an outage:** a product signal. Look at recent low-score traces in Langfuse (`retrieval_top_score`) to see what
+users want, and consider adding filings (re-index into a new collection version, then switch the alias).

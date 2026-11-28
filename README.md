@@ -68,9 +68,46 @@ docker compose ps             # all should be healthy
 | Prometheus | http://127.0.0.1:9090 | none (local only) |
 | Qdrant dashboard | http://127.0.0.1:6333/dashboard | `QDRANT_API_KEY` |
 
-Grafana content is code: edit `docker/grafana/dashboards/*.json` and `docker/grafana/provisioning/alerting/*.yaml`,
-then `docker compose restart grafana`. Alert rules (Alerting → Alert rules): scrape target down, Redis down,
-Redis memory > 90%.
+Grafana content is code: edit `docker/grafana/dashboards/*.json` or `docker/grafana/provisioning/alerting/*.yaml`.
+Dashboards reload on their own. For alert rules, call Grafana's reload API (no container restart needed):
+
+```powershell
+curl.exe -X POST -u admin:<GRAFANA_ADMIN_PASSWORD> http://127.0.0.1:3000/api/admin/provisioning/alerting/reload
+curl.exe -X POST http://127.0.0.1:9090/-/reload      # Prometheus, after editing docker/prometheus/prometheus.yml
+```
+
+### Monitoring: who answers what
+
+| Question | Where |
+|---|---|
+| Is the system healthy right now? Errors, latency, which model, cost per hour, cache, rate limits | Grafana → **RAG service** (22 panels) |
+| Is the infrastructure healthy? Qdrant, Redis | Grafana → **Infrastructure: Qdrant & Redis** |
+| Why was *this* answer wrong or slow? | Langfuse trace: guardrail → cache → retrieve (filters, scores) → route → generation |
+| Did a change make answers better? | Langfuse experiments + `evals/results/` |
+
+App metrics (`GET /metrics`, scraped every 10 s), all low-cardinality:
+
+| Area | Metrics |
+|---|---|
+| HTTP | `http_requests_total`, `http_request_duration_seconds`, `http_requests_in_progress` (by route template, method, status) |
+| Answers | `rag_answers_total{status}`, `rag_abstentions_total{source}`, `rag_route_total` |
+| LLM | `llm_requests_total`, `llm_request_duration_seconds`, `llm_tokens_total{kind}`, `llm_cost_usd_total`, `llm_fallbacks_total` |
+| Retrieval | `rag_retrieval_stage_seconds{stage}`, `rag_retrieval_gate_score` |
+| Cache, limits, Redis | `rag_cache_requests_total`, `rate_limited_total`, `rate_limit_bypassed_total`, `rag_redis_errors_total` |
+
+Cost uses the same price table as Langfuse (`app/core/pricing.py`), so the two cannot disagree.
+
+**Alert rules (12)**, each with a section in [docs/runbook.md](docs/runbook.md):
+
+| Group | Rules |
+|---|---|
+| Infrastructure | scrape target down, Redis down, Redis memory > 90% |
+| Availability | 5xx rate > 5%, every LLM unavailable, API can't reach Redis |
+| Performance | /v1/chat p95 > 8 s |
+| LLM & cost | fallback share > 20%, Groq daily quota > 80%, spend > $0.50/h |
+| Quality signals | cache hit ratio < 5% under traffic, questions drifting off the corpus |
+
+Rules that need traffic report "no data → OK" when idle, so a quiet laptop never alerts.
 
 Use `127.0.0.1`, not `localhost`, in `QDRANT_URL`: on Windows `localhost` tries IPv6 first and every Qdrant call
 waited ~2 s (measured 2,064 ms vs 14 ms per request).
@@ -138,7 +175,7 @@ it worse, so they are off. The reranker costs ~580 ms and ~1.1 GB VRAM; set `RER
 | Response cache | First turns only. Key = hash of (normalized question, collection behind the `docs` alias, Langfuse prompt version, model/retrieval fingerprint), so re-indexing, a prompt promotion or a config change can never serve a stale answer. Stores the question hash only, never the text. Fallback answers and blocked questions are not cached; evals never use the cache. `X-Cache: HIT/MISS/BYPASS`; a `cache-lookup` step and `cache_hit` score in the trace. | miss: answered normally |
 | Chat history | Per (API-key fingerprint, session_id), last `2 x HISTORY_TURNS` messages, 24 h TTL. Clients send only `session_id`; the API is stateless. Follow-ups that name no company inherit the previous turn's company and years for retrieval ("And how did that compare to FY2018?"). | answered without history |
 
-A Redis outage costs one ~250 ms timeout; then Redis is skipped for 5 s (`redis_errors_total`, `/ready` → `redis`).
+A Redis outage costs one ~250 ms timeout; then Redis is skipped for 5 s (`rag_redis_errors_total`, `/ready` → `redis`).
 
 ### Model router (`ROUTER_ENABLED`, off by default)
 
@@ -262,5 +299,5 @@ Updating dependencies: edit `requirements/*.in` (`base` → `ingest` → `dev`),
 | 5 | company/year filters + m3 reranker shipped (hybrid, base reranker measured and rejected), prompt v2 staged | in progress |
 | 6 | rule-based model router + per-route metrics and eval support; off until the accuracy A/B | done (A/B pending quota) |
 | 7 | Redis: sliding-window rate limits (fail open/closed), versioned response cache, server-side history | done |
-| 8 | app metrics in Prometheus + Grafana dashboards/alerts for API, LLM, cache, rate limits | next |
+| 8 | app metrics (LLM tokens/cost/fallbacks, retrieval, cache, limits), RAG service dashboard, 9 app alert rules, runbook; alerts drilled live | done |
 | 9–12 | API container (GPU), load/failure tests, GitHub Actions, results write-up | |

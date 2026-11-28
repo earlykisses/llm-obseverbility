@@ -14,11 +14,11 @@ from collections import Counter
 from datetime import date
 
 from app.core.config import get_settings
+from app.core.pricing import GROQ_PRICES
 from app.rag.query_understanding import analyze
 from app.rag.router import route
 from evals.eval_data import load_items
 from evals.run_experiment import RESULTS_DIR
-from scripts.register_model_prices import GROQ_PRICES
 
 AVG_INPUT, AVG_OUTPUT = 1_623, 116  # measured per answer (docs/results.md token budget)
 

@@ -16,6 +16,28 @@ HTTP_LATENCY = Histogram(
 HTTP_IN_PROGRESS = Gauge("http_requests_in_progress", "Requests being served")
 RAG_ANSWERS = Counter("rag_answers_total", "RAG answers by outcome", ["status"])  # ok|no_context|blocked|llm_error
 RAG_ROUTES = Counter("rag_route_total", "Router decisions (only when ROUTER_ENABLED)", ["tier", "model"])
+RAG_ABSTENTIONS = Counter(
+    "rag_abstentions_total", "Answers that are 'I don't know' (gate or model)", ["source"]
+)  # gate = relevance gate (no LLM call), model = the LLM declined
+
+
+def init_series() -> None:
+    """Start every known series at 0 (see app.core.metrics.init_series for why)."""
+    from app.core.config import get_settings
+    from app.core.metrics import init_series as init_core
+
+    s = get_settings()
+    generator = f"{s.generator_model}"
+    models = list(dict.fromkeys([generator, s.fallback_model, s.router_simple_model]))
+    for status in ("ok", "no_context", "blocked", "llm_error"):
+        RAG_ANSWERS.labels(status)
+    for source in ("gate", "model"):
+        RAG_ABSTENTIONS.labels(source)
+    if s.router_enabled:
+        for tier in ("simple", "complex"):
+            for model in models:
+                RAG_ROUTES.labels(tier, f"{s.generator_provider}/{model}")
+    init_core(models, s.judge_model)
 
 
 def render() -> tuple[bytes, str]:

@@ -7,6 +7,7 @@ which auto-records every call as a Langfuse "generation" (model, tokens, latency
 
 import logging
 import re
+import time
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
@@ -14,6 +15,8 @@ from typing import Any
 from langfuse.openai import OpenAI
 
 from app.core.config import get_settings
+from app.core.metrics import LLM_COST, LLM_FALLBACKS, LLM_LATENCY, LLM_REQUESTS, LLM_TOKENS
+from app.core.pricing import cost_usd
 
 log = logging.getLogger(__name__)
 
@@ -81,7 +84,9 @@ def complete(
     """Chat completion with automatic fallback. `primary` = (provider, model) chosen by the router."""
     s = get_settings()
     errors: list[str] = []
-    for i, (provider, model) in enumerate(_targets(role, primary)):
+    attempts = _targets(role, primary)
+    for i, (provider, model) in enumerate(attempts):
+        started = time.perf_counter()
         try:
             resp = _client(provider).chat.completions.create(
                 model=model,
@@ -96,6 +101,9 @@ def complete(
             text = _THINK_RE.sub("", resp.choices[0].message.content or "").strip()
             if not text:
                 raise ValueError(f"empty completion (finish_reason={resp.choices[0].finish_reason})")
+            _record_success(role, model, time.perf_counter() - started, getattr(resp, "usage", None))
+            if i > 0:
+                LLM_FALLBACKS.labels(attempts[0][1], model).inc()
             return LLMResponse(
                 text=text,
                 provider=provider,
@@ -103,6 +111,28 @@ def complete(
                 used_fallback=i > 0,
             )
         except Exception as exc:  # provider down, bad key, rate limited after retries...
+            LLM_REQUESTS.labels(role, model, "error").inc()
+            LLM_LATENCY.labels(role, model).observe(time.perf_counter() - started)
             log.warning("LLM call failed on %s/%s: %s", provider, model, exc)
             errors.append(f"{provider}/{model}: {exc}")
     raise LLMUnavailableError(" | ".join(errors))
+
+
+def _record_success(role: str, model: str, seconds: float, usage) -> None:
+    LLM_REQUESTS.labels(role, model, "ok").inc()
+    LLM_LATENCY.labels(role, model).observe(seconds)
+    if usage is None:
+        return
+    prompt = getattr(usage, "prompt_tokens", 0) or 0
+    completion = getattr(usage, "completion_tokens", 0) or 0  # includes hidden reasoning (billed as output)
+    cached = getattr(getattr(usage, "prompt_tokens_details", None), "cached_tokens", 0) or 0
+    reasoning = getattr(getattr(usage, "completion_tokens_details", None), "reasoning_tokens", 0) or 0
+    for kind, n in (
+        ("input", prompt - cached),
+        ("cached", cached),
+        ("output", completion - reasoning),
+        ("reasoning", reasoning),
+    ):
+        if n > 0:
+            LLM_TOKENS.labels(model, kind).inc(n)
+    LLM_COST.labels(model).inc(cost_usd(model, prompt - cached, cached, completion))

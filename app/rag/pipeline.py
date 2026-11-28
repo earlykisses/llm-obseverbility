@@ -20,7 +20,7 @@ from dataclasses import asdict, dataclass, field
 from langfuse import observe, propagate_attributes
 
 from app.core.config import get_settings
-from app.core.metrics import CACHE_REQUESTS
+from app.core.metrics import CACHE_REQUESTS, GATE_SCORE, RETRIEVAL_STAGE
 from app.core.observability import init_langfuse
 from app.core.safety import detect_injection
 from app.rag import cache
@@ -97,6 +97,9 @@ def _guard(question: str) -> dict:
 @observe(name="retrieve", as_type="retriever")
 def _retrieve(question: str, history: list[dict] | None = None) -> RetrievalResult:
     res = retrieve(question, history=history)
+    for stage, ms in res.timings_ms.items():
+        RETRIEVAL_STAGE.labels(stage).observe(ms / 1000)
+    GATE_SCORE.observe(res.gate_score)
     if get_settings().tracing_enabled:
         langfuse.update_current_span(
             output=[{"doc": h.doc_name, "page": h.page + 1, "score": round(h.score, 4)} for h in res.hits],

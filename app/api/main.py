@@ -13,6 +13,7 @@ from fastapi.responses import RedirectResponse
 from starlette.concurrency import run_in_threadpool
 
 from app.api import errors, health
+from app.api.metrics import init_series
 from app.api.middleware import RequestContextMiddleware
 from app.api.routes import router
 from app.core.config import get_settings
@@ -55,6 +56,7 @@ def create_app() -> FastAPI:
         openapi_url=None if production else "/openapi.json",
     )
     errors.install(app)
+    init_series()  # every known metric series starts at 0, so first events show up in rate()/alerts
     app.include_router(router)
 
     @app.get("/", include_in_schema=False)

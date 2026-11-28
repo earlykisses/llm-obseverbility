@@ -1,0 +1,113 @@
+{
+  "date": "2026-11-28",
+  "requests": {
+    "llm_outage": {
+      "503": 20
+    },
+    "fallback": {
+      "200": 17
+    }
+  },
+  "events": [
+    {
+      "t": "14:48:39",
+      "event": "ALERT 'API cannot reach Redis': ? -> firing"
+    },
+    {
+      "t": "14:48:39",
+      "event": "baseline recorded"
+    },
+    {
+      "t": "14:48:39",
+      "event": "DRILL llm-outage: start ({'GENERATOR_MODEL': 'openai/does-not-exist-a', 'FALLBACK_MODEL': 'openai/does-not-exist-b'})"
+    },
+    {
+      "t": "14:49:06",
+      "event": "ALERT 'API cannot reach Redis': firing -> inactive"
+    },
+    {
+      "t": "14:50:27",
+      "event": "ALERT 'API 5xx error rate above 5%': inactive -> pending"
+    },
+    {
+      "t": "14:50:27",
+      "event": "ALERT 'Answers failing because every LLM is unavailable': inactive -> pending"
+    },
+    {
+      "t": "14:55:13",
+      "event": "ALERT 'API 5xx error rate above 5%': pending -> firing"
+    },
+    {
+      "t": "14:55:13",
+      "event": "ALERT 'Response cache hit ratio below 5% under steady traffic': inactive -> pending"
+    },
+    {
+      "t": "14:55:33",
+      "event": "ALERT 'Answers failing because every LLM is unavailable': pending -> firing"
+    },
+    {
+      "t": "14:55:33",
+      "event": "DRILL llm-outage: all expected alerts firing"
+    },
+    {
+      "t": "14:55:33",
+      "event": "DRILL llm-outage: requests by HTTP status {503: 20}"
+    },
+    {
+      "t": "14:55:33",
+      "event": "DRILL fallback: start ({'GENERATOR_MODEL': 'openai/does-not-exist-a'})"
+    },
+    {
+      "t": "14:56:40",
+      "event": "ALERT 'More than 20% of answers come from the fallback model': inactive -> pending"
+    },
+    {
+      "t": "15:01:26",
+      "event": "ALERT 'API 5xx error rate above 5%': firing -> inactive"
+    },
+    {
+      "t": "15:01:26",
+      "event": "ALERT 'Answers failing because every LLM is unavailable': firing -> inactive"
+    },
+    {
+      "t": "15:06:52",
+      "event": "ALERT 'More than 20% of answers come from the fallback model': pending -> firing"
+    },
+    {
+      "t": "15:06:52",
+      "event": "DRILL fallback: all expected alerts firing"
+    },
+    {
+      "t": "15:06:52",
+      "event": "DRILL fallback: requests by HTTP status {200: 17}"
+    },
+    {
+      "t": "15:06:52",
+      "event": "DRILL api-down: API stopped"
+    },
+    {
+      "t": "15:07:37",
+      "event": "ALERT 'Scrape target down': inactive -> pending"
+    },
+    {
+      "t": "15:09:38",
+      "event": "ALERT 'Scrape target down': pending -> firing ['api']"
+    },
+    {
+      "t": "15:09:38",
+      "event": "DRILL api-down: 'Scrape target down' firing"
+    },
+    {
+      "t": "15:10:01",
+      "event": "API restarted with normal settings"
+    },
+    {
+      "t": "15:10:31",
+      "event": "ALERT 'Scrape target down': firing -> inactive"
+    },
+    {
+      "t": "15:10:31",
+      "event": "DRILL api-down: resolved"
+    }
+  ]
+}

@@ -108,6 +108,31 @@ together with that turn's text.
 | "And how did that compare to FY2018?" | "I don't know based on the provided documents." | "$39,117 million … compared with $36,397 million in fiscal 2018 … a 7% year-over-year increase" |
 | Retrieval | no filter (no company named) | `company+year` filter, `carried_over: true`, all 4 chunks from NIKE_2019_10K |
 
+## Monitoring: alert drills (Phase 8, live Grafana, `evals/results/2026-11-28_alert_drills.json`)
+
+Each alert was triggered on purpose. Failures were simulated with non-existent model ids (instant 404, no tokens).
+
+| Drill | Traffic | Alert | Pending | Firing | Resolved |
+|---|---|---|---|---|---|
+| Every LLM down | 20 × 503 | Answers failing because every LLM is unavailable | 14:50:27 | 14:55:33 | 15:01:26 |
+| Every LLM down | 20 × 503 | API 5xx error rate above 5% | 14:50:27 | 14:55:13 | 15:01:26 |
+| Primary model down, fallback OK | 17 × 200 | More than 20% of answers come from the fallback model | 14:56:40 | 15:06:52 | (drill ended) |
+| API process stopped | — | Scrape target down (`job=api`) | 15:07:37 | 15:09:38 | 15:10:31 (30 s after restart) |
+
+Every alert fired right after its configured `for:` window (5, 5, 10 and 2 minutes) and resolved once the cause was
+gone. Users kept getting answers in the fallback drill (17/17 HTTP 200), which is the point of the fallback; the
+alert says quality is degraded.
+
+Bugs found while wiring this up:
+- **Metric name collision:** the app's `redis_errors_total` collided with redis_exporter's metric of the same name
+  (Redis server error stats), so "API cannot reach Redis" fired falsely. It was firing at 14:48:39 and cleared at
+  14:49:06, once the rename to `rag_redis_errors_total` loaded.
+- **Invisible first events:** labelled series created on first use start at their first value, so `rate()` missed
+  those events (12 cache hits showed as 0%). Every known series is now created at 0 at startup.
+- **Grafana `$` expansion:** a rule title "$0.50" rendered as ".50". Fixed with `$$`.
+- **Docker Desktop's backend had hung under memory pressure.** That broke `host.docker.internal`, so Prometheus could
+  not scrape the API until Docker Desktop was restarted.
+
 ## RAG quality
 
 | Version | Split | answer acc. | numeric acc. | faithfulness | hallucination | false refusal | page R@5 | doc R@5 | p50 / p95 latency |

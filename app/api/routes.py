@@ -6,7 +6,7 @@ import time
 from fastapi import APIRouter, Depends, Request, Response, status
 
 from app.api import health
-from app.api.metrics import RAG_ANSWERS, RAG_ROUTES, render
+from app.api.metrics import RAG_ABSTENTIONS, RAG_ANSWERS, RAG_ROUTES, render
 from app.api.ratelimit import limit_ip, limit_key
 from app.api.schemas import ChatRequest, ChatResponse, ErrorResponse, FeedbackRequest, Source
 from app.api.security import require_api_key
@@ -54,6 +54,10 @@ def chat(body: ChatRequest, request: Request, response: Response, key_id: str = 
         history.append(key_id, body.session_id, body.question, result.answer)
     response.headers["X-Cache"] = "HIT" if result.cache_hit else ("BYPASS" if turns else "MISS")
     RAG_ANSWERS.labels(result.status).inc()
+    if result.status == "no_context":
+        RAG_ABSTENTIONS.labels("gate").inc()
+    elif result.status == "ok" and result.answer.lstrip().lower().startswith("i don't know"):
+        RAG_ABSTENTIONS.labels("model").inc()
     if result.route:
         RAG_ROUTES.labels(result.route, result.model or "none").inc()
     if result.trace_id:

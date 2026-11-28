@@ -17,16 +17,7 @@ from langfuse.api.commons.types.model_usage_unit import ModelUsageUnit
 from langfuse.api.commons.types.pricing_tier_input import PricingTierInput
 
 from app.core.observability import init_langfuse
-
-# model id (as sent to the API) -> (input $/1M, output $/1M)
-GROQ_PRICES: dict[str, tuple[float, float]] = {
-    "openai/gpt-oss-120b": (0.15, 0.60),
-    "openai/gpt-oss-20b": (0.075, 0.30),
-    "qwen/qwen3.8-27b": (0.80, 4.00),  # Groq "preview" model
-    "meta-llama/llama-prompt-guard-2-86m": (0.04, 0.04),
-}
-# https://console.groq.com/docs/prompt-caching: "50% discount for cached input tokens"
-CACHED_INPUT_FACTOR = 0.5
+from app.core.pricing import CACHED_INPUT_FACTOR, GROQ_PRICES  # one price table for Langfuse and Prometheus
 
 
 def definition_id(model: str) -> str:
