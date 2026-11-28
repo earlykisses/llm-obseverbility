@@ -1021,21 +1021,28 @@ All settings are read from `.env` or environment variables (upper-case names).
 | `compose.yaml`, `compose.loadtest.yaml` | services and the load-test overlay |
 | `CLAUDE.md` | guidance for AI coding agents working in the repository |
 
-## Appendix E: Commit history (phases)
+## Appendix E: Commit history
 
-| Commit | Phase |
+One commit per phase (plus fixes found along the way), oldest first. `git log --oneline` shows the current IDs.
+
+| # | Commit |
 |---|---|
-| 21a0135 | Phase 0–1: foundations and observability infrastructure |
-| bf9f8cd | Phase 2: FinanceBench ingestion with GPU embeddings |
-| … | Phases 3–7 (evals, API, retrieval, router, Redis) |
-| 0b335bf | Follow-up questions inherit company and years |
-| c76b56b | Phase 8: metrics, dashboard, alerts, runbook |
-| 5234c55 | Phase 9: API container on GPU 0 |
-| abe5b4b | Skip search and reranking below the relevance gate |
-| 6988d27 | Phase 10: load test, failure drills, circuit breakers |
-| 4e795b3 | Phase 11: GitHub Actions CI with a snapshot-based retrieval gate |
-| d5a1622 | Tidy .gitignore before publishing |
-| ba7742a | Phase 12: results write-up |
+| 1 | Phase 0-1: RAG service foundations and observability infrastructure |
+| 2 | Phase 2: FinanceBench ingestion with GPU embeddings |
+| 3 | Phase 3: FinanceBench evals, safety eval, v0 dev baseline |
+| 4 | Phase 4: FastAPI service with the Gradio UI as an API client |
+| 5 | Phase 5 (part 1): retrieval upgrade measured offline, prompt v2 staged |
+| 6 | Phase 6: rule-based model router (off until the accuracy A/B) |
+| 7 | Phase 7: Redis rate limits, versioned response cache, server-side history |
+| 8 | Retrieval for follow-up questions inherits company and years from history |
+| 9 | Phase 8: app metrics, RAG service dashboard, alert rules, runbook |
+| 10 | Phase 9: API container on GPU 0 in docker compose |
+| 11 | Skip search and reranking for questions below the relevance gate |
+| 12 | Phase 10: load test, failure drills, circuit breakers for Redis and Qdrant |
+| 13 | Phase 11: GitHub Actions CI with a snapshot-based retrieval gate |
+| 14 | Tidy .gitignore before publishing; stop tracking local .claude/ config |
+| 15 | Phase 12: results write-up |
+| 16 | Add CLAUDE.md, project report (SDD + SSD) and handover guide |
 
 ## Appendix F: Glossary of measurements
 
