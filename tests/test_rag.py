@@ -33,7 +33,7 @@ def fake_pipeline(monkeypatch):
     calls = {}
     monkeypatch.setattr(rag, "get_rag_prompt", lambda: FakePrompt())
     hit = Hit(text="Pro costs 8 USD per user per month.", doc_name="DOC_2022_10K", page=4, score=0.82)
-    monkeypatch.setattr(rag, "retrieve", lambda q: _result([hit], gate=0.82))
+    monkeypatch.setattr(rag, "retrieve", lambda q, **k: _result([hit], gate=0.82))
 
     def fake_complete(messages, **kwargs):
         calls["messages"] = messages
@@ -72,7 +72,7 @@ def test_router_sends_lookups_to_the_small_model(monkeypatch, fake_pipeline):
 
 def test_low_relevance_skips_llm(monkeypatch, fake_pipeline):
     hit = Hit(text="unrelated", doc_name="DOC_2022_10K", page=0, score=0.9)  # reranker score may be high...
-    monkeypatch.setattr(rag, "retrieve", lambda q: _result([hit], gate=0.1))  # ...but the gate decides
+    monkeypatch.setattr(rag, "retrieve", lambda q, **k: _result([hit], gate=0.1))  # ...but the gate decides
     result = rag.answer("Who is the CEO?")
     assert result.status == "no_context"
     assert result.answer == rag.NO_ANSWER

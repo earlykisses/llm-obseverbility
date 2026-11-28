@@ -11,7 +11,7 @@ from qdrant_client import models
 
 from app.core.config import get_settings
 from app.rag import embeddings
-from app.rag.query_understanding import QueryInfo, analyze
+from app.rag.query_understanding import QueryInfo, contextualize
 from app.rag.vectorstore import Hit, qdrant
 
 
@@ -96,12 +96,13 @@ def _search(question, dense, cfg: RetrievalConfig, flt, limit: int) -> list[Hit]
     return _to_hits(result.points)
 
 
-def retrieve(question: str, cfg: RetrievalConfig | None = None) -> RetrievalResult:
+def retrieve(question: str, cfg: RetrievalConfig | None = None, history: list[dict] | None = None) -> RetrievalResult:
+    """history: earlier turns of the conversation; follow-ups inherit the company/years and topic from them."""
     cfg = cfg or RetrievalConfig.from_settings()
     timings = {}
     t = time.perf_counter()
-    info = analyze(question)
-    dense = embeddings.embed_query(question)
+    query, info = contextualize(question, history)
+    dense = embeddings.embed_query(query)
     timings["embed"] = (time.perf_counter() - t) * 1000
 
     t = time.perf_counter()
@@ -111,17 +112,17 @@ def retrieve(question: str, cfg: RetrievalConfig | None = None) -> RetrievalResu
 
     fetch = max(cfg.candidates, cfg.top_k) if cfg.reranker else cfg.top_k
     flt = _filter(info, cfg, with_year=True)
-    hits = _search(question, dense, cfg, flt, fetch)
+    hits = _search(query, dense, cfg, flt, fetch)
     used = "none" if flt is None else ("company+year" if len(flt.must) == 2 else "company")
     if not hits and flt is not None and len(flt.must) == 2:  # no filing for that year: keep the company filter only
         flt = _filter(info, cfg, with_year=False)
-        hits = _search(question, dense, cfg, flt, fetch)
+        hits = _search(query, dense, cfg, flt, fetch)
         used = "company (year fallback)"
     timings["search"] = (time.perf_counter() - t) * 1000
 
     if cfg.reranker and hits:
         t = time.perf_counter()
-        scores = embeddings.rerank_scores(cfg.reranker, question, [h.text for h in hits])
+        scores = embeddings.rerank_scores(cfg.reranker, query, [h.text for h in hits])
         for h, s in zip(hits, scores, strict=True):
             h.score = s
         hits.sort(key=lambda h: h.score, reverse=True)

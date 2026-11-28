@@ -97,9 +97,16 @@ retrieval and prompt) keeps answer accuracy within ~2 points. The A/B is pending
 | Follow-up in the same session | `X-Cache: BYPASS`; history loaded from Redis (4 messages, 24 h TTL) |
 | Per-key rate limit headers | remaining 19 → 18 (20/min per key, 60/min per IP) |
 
-Known limitation: retrieval only sees the current question. "And how did that compare to FY2018?" names no
-company, so the company filter can't apply and the answer was "I don't know" even though the history reached the
-LLM. Fix: history-aware query understanding (carry over the company and year from the previous turn).
+**Follow-up questions (found here, then fixed).** Retrieval first saw only the current question. "And how did that
+compare to FY2018?" names no company, so the company filter couldn't apply, and the answer was "I don't know" even
+though the history reached the LLM. Fix: `contextualize()` in `app/rag/query_understanding.py`. A question that names
+no company inherits the company of the latest earlier turn that named one, plus the union of years, and is searched
+together with that turn's text.
+
+| Same conversation, live | Before | After |
+|---|---|---|
+| "And how did that compare to FY2018?" | "I don't know based on the provided documents." | "$39,117 million … compared with $36,397 million in fiscal 2018 … a 7% year-over-year increase" |
+| Retrieval | no filter (no company named) | `company+year` filter, `carried_over: true`, all 4 chunks from NIKE_2019_10K |
 
 ## RAG quality
 

@@ -149,7 +149,7 @@ def fake_rag(monkeypatch, fixed_versions):
     calls = {"llm": 0, "retrieve": 0}
     hit = Hit(text="Capex was $1,577 million.", doc_name="3M_2018_10K", page=59, score=0.9, company="3M")
 
-    def fake_retrieve(q):
+    def fake_retrieve(q, **k):
         calls["retrieve"] += 1
         return RetrievalResult(hits=[hit], gate_score=0.8, query=QueryInfo(), filter_used="none")
 

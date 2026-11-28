@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 
 from app.rag import retrieval
-from app.rag.query_understanding import analyze
+from app.rag.query_understanding import analyze, contextualize
 from app.rag.retrieval import RetrievalConfig
 
 
@@ -37,6 +37,51 @@ def test_company_detection(question, companies):
 )
 def test_year_detection(question, years):
     assert analyze(question).years == years
+
+
+NIKE_TURN = [
+    {"role": "user", "content": "What was Nike's revenue in FY2019?"},
+    {"role": "assistant", "content": "Nike's revenue in fiscal 2019 was $39.1 billion."},
+]
+
+
+def test_follow_up_inherits_company_years_and_topic():
+    query, info = contextualize("And how did that compare to FY2018?", NIKE_TURN)
+    assert info.companies == ["Nike"] and info.years == [2018, 2019] and info.carried_over
+    assert query.startswith("What was Nike's revenue in FY2019?") and query.endswith("compare to FY2018?")
+
+
+def test_question_naming_a_company_stands_alone():
+    query, info = contextualize("What was Adobe's revenue in FY2022?", NIKE_TURN)
+    assert info.companies == ["Adobe"] and info.years == [2022] and not info.carried_over
+    assert query == "What was Adobe's revenue in FY2022?"
+
+
+def test_no_history_or_no_company_in_history_changes_nothing():
+    assert contextualize("How did that compare?", None)[1] == analyze("How did that compare?")
+    vague = [{"role": "user", "content": "What is a good capex ratio?"}]
+    query, info = contextualize("And for FY2018?", vague)
+    assert info.companies == [] and not info.carried_over and query == "And for FY2018?"
+
+
+def test_inherits_from_the_most_recent_company_turn():
+    turns = [
+        {"role": "user", "content": "What was 3M's capex in FY2018?"},
+        {"role": "assistant", "content": "..."},
+        *NIKE_TURN,
+        {"role": "user", "content": "Thanks!"},  # no company: skipped
+    ]
+    assert contextualize("And in FY2018?", turns)[1].companies == ["Nike"]
+
+
+def test_follow_up_is_filtered_by_the_inherited_company(fakes):
+    client = fakes({2: [_point("NIKE_2019_10K", 30, 0.8)]})
+    res = retrieval.retrieve(
+        "And how did that compare to FY2018?", RetrievalConfig(company_filter=True, year_filter=True), history=NIKE_TURN
+    )
+    assert res.query.carried_over and res.filter_used == "company+year"
+    cond = client.calls[-1].must
+    assert cond[0].match.any == ["Nike"] and cond[1].match.value == 2019  # latest year: filing holds both years
 
 
 def _point(doc, page, score, text="t"):

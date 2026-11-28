@@ -95,8 +95,8 @@ def _guard(question: str) -> dict:
 
 
 @observe(name="retrieve", as_type="retriever")
-def _retrieve(question: str) -> RetrievalResult:
-    res = retrieve(question)
+def _retrieve(question: str, history: list[dict] | None = None) -> RetrievalResult:
+    res = retrieve(question, history=history)
     if get_settings().tracing_enabled:
         langfuse.update_current_span(
             output=[{"doc": h.doc_name, "page": h.page + 1, "score": round(h.score, 4)} for h in res.hits],
@@ -106,6 +106,7 @@ def _retrieve(question: str) -> RetrievalResult:
                 "companies": res.query.companies,
                 "years": res.query.years,
                 "filter": res.filter_used,
+                "carried_over": res.query.carried_over,  # follow-up: company/years taken from an earlier turn
                 "timings_ms": res.timings_ms,
             },
         )
@@ -207,7 +208,7 @@ def answer(
         elif use_cache:
             CACHE_REQUESTS.labels("bypass").inc()  # follow-up turn or cache disabled
 
-        res = _retrieve(question)
+        res = _retrieve(question, history)
         hits = res.hits
         top = res.gate_score  # unfiltered dense cosine: comparable across retrieval configs
         _score("retrieval_top_score", round(top, 4))

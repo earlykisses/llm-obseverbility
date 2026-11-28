@@ -39,6 +39,7 @@ YEAR_RE = re.compile(r"\b(?:FY\s?'?|fiscal(?: year)?\s+)?((?:19|20)\d{2})\b|\bFY
 class QueryInfo:
     companies: list[str] = field(default_factory=list)
     years: list[int] = field(default_factory=list)
+    carried_over: bool = False  # company/years inherited from an earlier turn of the conversation
 
 
 @lru_cache
@@ -66,3 +67,28 @@ def analyze(question: str) -> QueryInfo:
         elif m.group(2):
             years.add(2000 + int(m.group(2)))
     return QueryInfo(companies=found, years=sorted(years))
+
+
+def contextualize(question: str, history: list[dict] | None) -> tuple[str, QueryInfo]:
+    """Make a follow-up searchable on its own: (retrieval query, query info).
+
+    A question that names a company stands alone. One that doesn't ("And how did that compare to FY2018?")
+    inherits the company of the most recent earlier user turn that named one, plus that turn's years (the
+    latest filing then holds both years' figures), and is searched together with that turn's text so the
+    embedding and reranker know the topic. The LLM still receives the original question and the history.
+    """
+    info = analyze(question)
+    if info.companies or not history:
+        return question, info
+    for turn in reversed(history):
+        if turn.get("role") != "user":
+            continue
+        previous = analyze(str(turn.get("content", "")))
+        if previous.companies:
+            merged = QueryInfo(
+                companies=previous.companies,
+                years=sorted(set(previous.years) | set(info.years)),
+                carried_over=True,
+            )
+            return f"{turn['content']} {question}", merged
+    return question, info

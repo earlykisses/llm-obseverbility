@@ -136,7 +136,7 @@ it worse, so they are off. The reranker costs ~580 ms and ~1.1 GB VRAM; set `RER
 |---|---|---|
 | Rate limits | Sliding window via a Lua script (atomic). Per API key on `/v1/chat` (`RATE_LIMIT_KEY_PER_MIN`, 20), per IP on `/v1/*` *before* auth (`RATE_LIMIT_IP_PER_MIN`, 60), so key guessing is throttled. 429 + `Retry-After`; `X-RateLimit-*` headers. | `RATE_LIMIT_FAIL_MODE`: `open` (default outside production) serves and counts `rate_limit_bypassed_total`; `closed` (production default) returns 503 and makes Redis a `/ready` dependency. |
 | Response cache | First turns only. Key = hash of (normalized question, collection behind the `docs` alias, Langfuse prompt version, model/retrieval fingerprint), so re-indexing, a prompt promotion or a config change can never serve a stale answer. Stores the question hash only, never the text. Fallback answers and blocked questions are not cached; evals never use the cache. `X-Cache: HIT/MISS/BYPASS`; a `cache-lookup` step and `cache_hit` score in the trace. | miss: answered normally |
-| Chat history | Per (API-key fingerprint, session_id), last `2 x HISTORY_TURNS` messages, 24 h TTL. Clients send only `session_id`; the API is stateless. | answered without history |
+| Chat history | Per (API-key fingerprint, session_id), last `2 x HISTORY_TURNS` messages, 24 h TTL. Clients send only `session_id`; the API is stateless. Follow-ups that name no company inherit the previous turn's company and years for retrieval ("And how did that compare to FY2018?"). | answered without history |
 
 A Redis outage costs one ~250 ms timeout; then Redis is skipped for 5 s (`redis_errors_total`, `/ready` → `redis`).
 
