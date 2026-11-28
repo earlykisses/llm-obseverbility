@@ -1,33 +1,19 @@
+# PARKED until Phase 11 (manual trigger only). Phase 11 rewrites this to: install CPU torch via uv,
+# start Qdrant as a service container, restore the FinanceBench snapshot from a GitHub Release,
+# run unit tests, then the FinanceBench eval gate on the held-out test split.
 name: tests-and-eval-gate
 
 on:
-  pull_request:
   workflow_dispatch:
 
 jobs:
-  test-and-eval:
+  unit-tests:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.11"
-          cache: pip
-      - run: pip install -r requirements/dev.txt
-
-      - name: Unit tests (no network)
+      - run: pip install uv && uv pip install --system -r requirements/dev.txt --torch-backend cpu
+      - name: Unit tests (no network; GPU tests skip themselves)
         run: pytest -q
-
-      - name: Ingest docs
-        run: python -m app.ingest.pipeline --reset
-
-      - name: Golden-set eval (fails the PR on quality regression)
-        env:
-          LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
-          LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
-          LANGFUSE_BASE_URL: https://cloud.langfuse.com
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
-          APP_ENV: ci
-          APP_RELEASE: ${{ github.sha }}
-        run: python -m evals.run_experiment --local

@@ -4,8 +4,8 @@ A RAG service on **free** model APIs (Groq; **no OpenAI key**), instrumented end
 **Langfuse Cloud** for LLM quality (traces, cost, prompts, evals) and **Prometheus + Grafana** for system health.
 Target corpus: FinanceBench (84 SEC filings, 150 human-labeled questions). Embeddings run locally on the GPU.
 
-> Status: Phases 0–1 done (repo foundations + infrastructure). Next: Phase 2, FinanceBench ingestion.
-> FastAPI arrives in Phase 4, Redis-backed features in Phase 7. See "Roadmap" below.
+> Status: Phases 0–2 done (foundations, infrastructure, FinanceBench ingestion on GPU). Next: Phase 3,
+> FinanceBench evals + v0 baseline. FastAPI arrives in Phase 4, Redis features in Phase 7. See "Roadmap".
 
 ## Architecture
 
@@ -26,8 +26,8 @@ with PII masked before export and scores for injection, retrieval relevance and 
 | Path | What |
 |---|---|
 | `app/core/` | settings (`.env`), Langfuse client + PII masking, guardrails |
-| `app/rag/` | pipeline, LLM clients + fallback, prompts, embeddings + Qdrant |
-| `app/ingest/` | loaders, chunking, ingestion CLI |
+| `app/rag/` | pipeline, LLM clients + fallback, prompts, embeddings (cuda:0), Qdrant |
+| `app/ingest/` | FinanceBench download, page-aware PDF parsing, token chunking, ingestion CLI |
 | `app/ui/` | Gradio chat UI with 👍/👎 feedback |
 | `evals/` | golden set, evaluators, Langfuse experiments + CI gate |
 | `scripts/` | seed prompts, register model prices, secret scanner |
@@ -38,10 +38,16 @@ with PII masked before export and scores for injection, retrieval relevance and 
 
 ```powershell
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -r requirements/dev.txt
+.\.venv\Scripts\python.exe -m pip install uv
+$env:UV_CACHE_DIR = "$PWD\.cache\uv"         # keep the ~3 GB download cache off a full C: drive
+.\.venv\Scripts\python.exe -m uv pip install -r requirements/dev.txt --torch-backend cu132
 .\.venv\Scripts\pre-commit.exe install      # ruff + secret scanner on every commit
 copy .env.example .env                       # fill in keys; generate random infra passwords
 ```
+
+`--torch-backend cu132` installs PyTorch built for CUDA 13.2 (the driver supports up to 13.3). Without a GPU,
+use `--torch-backend cpu`: everything still runs, embeddings just run on the CPU.
+Hugging Face and fastembed caches live in `.cache/` inside the project (set in `app/core/config.py`).
 
 Free keys: Langfuse Cloud (Settings → API Keys, needs the models permission for cost tracking) and Groq.
 Gemini is optional.
@@ -69,16 +75,54 @@ waited ~2 s (measured 2,064 ms vs 14 ms per request).
 GPU in Docker works (checked with `nvidia/cuda:13.3.1-base-ubuntu24.04`). The current driver (610.74) supports
 **CUDA ≤ 13.3**, so CUDA images and PyTorch builds must not target anything newer.
 
+## Data: FinanceBench
+
+```powershell
+python -m app.ingest.financebench         # 150 questions (HF datasets) + the 84 PDFs they cite (GitHub)
+python -m app.ingest.pipeline             # parse -> chunk -> embed on cuda:0 -> Qdrant, switch the `docs` alias
+python -m scripts.qdrant_snapshot         # data/snapshots/*.snapshot, restored by CI in Phase 11
+```
+
+FinanceBench is CC-BY-NC-4.0 (non-commercial; attribution: Patronus AI). PDFs and questions are git-ignored;
+`data/manifest.json` (checksums, metadata) and `evals/datasets/financebench_split.json` (51 dev / 99 test,
+stratified by question type) are tracked. Tune on dev, report on test.
+
+How it works:
+- **Download:** checksummed and incremental. A re-run skips unchanged files.
+- **Parsing:** pypdf, page by page. pypdf was chosen over pdfplumber with `scripts/compare_parsers.py` on the dev
+  gold pages: same word recall, closer word order (0.957 vs 0.948), 2.3x faster.
+- **Chunking:** 400 model tokens, line-aware, never across pages (so every chunk cites one page).
+- **Vectors:** bge-base (768 dims) on the GPU in fp16, plus BM25 sparse vectors.
+- **Collections:** versioned (`financebench_bge-base-en-v1.5_v1`) behind the alias `docs`, so a re-index switches
+  over atomically.
+
+| Measured (2026-11-28, RTX 4050 Laptop, 6 GB) | |
+|---|---|
+| Corpus | 84 filings, 32 companies, 166 MB PDF, **12,013 pages → 28,560 chunks** |
+| Full ingestion | 211 s (incremental re-run: 21 s, 84/84 skipped) |
+| Embedding throughput | GPU fp16 **211 chunks/s** vs CPU fp32 4.9 → **43x**; 693 MB peak VRAM |
+| Query embedding | 10.6 ms GPU vs 25.2 ms CPU (p50) |
+| GPU vs CPU vectors | min cosine 0.99954 (CPU queries work against the GPU-built index) |
+| Qdrant | 219 MB on disk, snapshot 216 MB |
+| Dense-only retrieval, dev split (51 q) | gold page recall @5 **35.3%**, @10 49.0%, @20 62.7%; gold document @5 82.4% |
+
+The retrieval numbers above are the baseline that Phase 5 (company/year filters, hybrid search, reranker) has to beat.
+
+`DATA_DIR` is deliberately **not** read: another app on this machine sets it globally. Use `RAG_DATA_DIR` to move the
+data folder.
+
 ## Run
 
 ```powershell
-python -m app.ingest.pipeline --reset     # index data/docs into Qdrant
 python -m scripts.seed_prompts            # RAG prompt -> Langfuse Prompt Management (once)
 python -m scripts.register_model_prices   # Groq prices -> Langfuse cost tracking (once)
 python -m app.ui.gradio_app               # http://127.0.0.1:7860
 ```
 
 ## Evaluate
+
+The NimbusNotes sample golden set below predates FinanceBench and no longer matches the indexed corpus.
+Phase 3 replaces it with FinanceBench evals.
 
 ```powershell
 python -m evals.run_experiment --local    # golden.jsonl from disk
@@ -96,9 +140,8 @@ pytest -q                                  # no network, no keys needed
 .\.venv\Scripts\pre-commit.exe run --all-files
 ```
 
-Updating dependencies: edit `requirements/*.in`, then
-`python -m uv pip compile requirements/dev.in --universal --python-version 3.11 -o requirements/dev.txt`
-(same for `base`).
+Updating dependencies: edit `requirements/*.in` (`base` → `ingest` → `dev`), then for each:
+`python -m uv pip compile requirements/dev.in --universal --python-version 3.11 --torch-backend cu132 -o requirements/dev.txt`
 
 ## What to look at in Langfuse
 
@@ -114,8 +157,8 @@ Updating dependencies: edit `requirements/*.in`, then
 |---|---|---|
 | 0 | repo hygiene, layout, locked deps, ruff, pre-commit, secret scanning | done |
 | 1 | compose: Qdrant, Redis, Prometheus, Grafana (dashboards + alerts as code) | done |
-| 2 | FinanceBench download (HF `datasets` + GitHub PDFs), page-aware parsing, GPU embeddings | next |
-| 3 | dev/test split, unanswerable set, retrieval + numeric evaluators, v0 baseline | |
+| 2 | FinanceBench download (HF `datasets` + GitHub PDFs), page-aware parsing, GPU embeddings | done |
+| 3 | unanswerable set, retrieval + numeric evaluators, v0 baseline on the test split | next |
 | 4 | FastAPI service (`/v1/chat`, `/v1/feedback`, `/health`, `/ready`, `/metrics`) | |
 | 5–6 | hybrid search, reranker, company/year filters, model router | |
 | 7–8 | Redis (rate limit, cache, history), app metrics + Grafana dashboards/alerts | |

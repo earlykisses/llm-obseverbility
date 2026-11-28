@@ -18,5 +18,6 @@ data/processed/
 *.snapshot
 models/
 
-# tools
+# tools & caches (uv, Hugging Face models/datasets, fastembed) kept on the project drive
 .gradio/
+.cache/

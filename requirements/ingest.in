@@ -1,0 +1,6 @@
+# Offline ingestion on the laptop (download, parse, embed on GPU). Lock with:
+#   python -m uv pip compile requirements/ingest.in --universal --python-version 3.11 --torch-backend cu132 -o requirements/ingest.txt
+-r base.in
+datasets>=4.0     # FinanceBench questions from the Hugging Face Hub
+pdfplumber>=0.11  # page-aware PDF text (MIT licence)
+pypdf>=7.0        # second parser, compared against gold pages

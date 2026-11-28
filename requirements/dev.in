@@ -1,6 +1,6 @@
-# Dev/CI tooling on top of base. Lock with:
-#   python -m uv pip compile requirements/dev.in --universal --python-version 3.11 -o requirements/dev.txt
--r base.in
+# Dev/CI tooling on top of ingestion. Lock with:
+#   python -m uv pip compile requirements/dev.in --universal --python-version 3.11 --torch-backend cu132 -o requirements/dev.txt
+-r ingest.in
 pytest>=9.0
 ruff>=0.17
 pre-commit>=4.0

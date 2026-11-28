@@ -1,11 +1,20 @@
 """Central settings, loaded from environment variables and `.env`."""
 
+import os
 from functools import lru_cache
 from pathlib import Path
 
+from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 ROOT = Path(__file__).resolve().parents[2]  # repo root (app/core/config.py -> ../../)
+CACHE_DIR = ROOT / ".cache"
+
+# Keep model/dataset caches on the project drive (the system drive is nearly full).
+# Must run before transformers/datasets/fastembed are imported; real environment variables win.
+os.environ.setdefault("HF_HOME", str(CACHE_DIR / "huggingface"))
+os.environ.setdefault("FASTEMBED_CACHE_PATH", str(CACHE_DIR / "fastembed"))
+os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")  # Windows without Developer Mode: copies instead
 
 
 class Settings(BaseSettings):
@@ -31,21 +40,44 @@ class Settings(BaseSettings):
     max_tokens: int = 2048  # reasoning models spend part of this budget on thinking
     llm_timeout_s: float = 30.0
 
-    # --- RAG ----------------------------------------------------------------
-    docs_dir: Path = ROOT / "data" / "docs"
+    # --- Data ---------------------------------------------------------------
+    # Read from RAG_DATA_DIR, not DATA_DIR: a machine-wide DATA_DIR (set by another app) silently
+    # redirected all downloads/caches into that app's folder.
+    data_dir: Path = Field(default=ROOT / "data", validation_alias="RAG_DATA_DIR")
+    financebench_dataset: str = "PatronusAI/financebench"
+    financebench_pdf_base_url: str = "https://raw.githubusercontent.com/patronus-ai/financebench/main/pdfs"
+    # Chosen by scripts/compare_parsers.py on dev gold pages: same word recall as pdfplumber,
+    # closer word order to the gold text (0.957 vs 0.948) and ~2.3x faster (97 vs 43 pages/s).
+    pdf_parser: str = "pypdf"
+    # Parallel parse processes. 15 workers on a 16 GB laptop (with Docker running) exhausted RAM and
+    # killed a worker; 4 parses all 84 filings in about a minute.
+    parse_workers: int = 4
+
+    # --- Embeddings (same model + library on the ingestion and query side) --
+    embedding_model: str = "BAAI/bge-base-en-v1.5"
+    embed_device: str = "cuda:0"  # falls back to CPU automatically when CUDA is unavailable (e.g. CI)
+    embed_batch_size: int = 64
+    # bge-v1.5 retrieval instruction: prepended to queries only, never to passages
+    query_instruction: str = "Represent this sentence for searching relevant passages: "
+    chunk_tokens: int = 400  # bge max sequence is 512 tokens; leave room for special tokens + header
+    chunk_overlap_tokens: int = 50
+    chunk_header: bool = False  # prepend "company | doc | page" to embedded text (a Phase 5 experiment)
+
+    # --- Vector store -------------------------------------------------------
     qdrant_path: Path = ROOT / "data" / "qdrant"  # embedded Qdrant, used only when qdrant_url is empty
     # docker compose: http://127.0.0.1:6333 from the laptop, http://qdrant:6333 inside the compose network.
     # Use 127.0.0.1, not "localhost": on Windows localhost tries IPv6 first and each call waited ~2 s.
     qdrant_url: str = ""
     qdrant_api_key: str = ""
-    collection: str = "docs"
-    embedding_model: str = "BAAI/bge-small-en-v1.5"
-    chunk_size: int = 800
-    chunk_overlap: int = 150
+    collection: str = "docs"  # an ALIAS; ingestion builds versioned collections and switches it atomically
+    collection_version: str = "v1"
+
+    # --- RAG ----------------------------------------------------------------
     top_k: int = 4
     # Below this top cosine score we answer "I don't know" without calling the LLM.
-    # Calibrated on the sample docs (bge-small): answerable >= 0.57, off-topic ~0.38.
-    min_relevance: float = 0.50
+    # Provisional (bge-base, dev split): answerable top-1 scores 0.610-0.695, off-topic <= 0.526.
+    # Phase 3 re-calibrates it with a proper unanswerable question set.
+    min_relevance: float = 0.57
     history_turns: int = 4
     prompt_name: str = "rag-answer"
     prompt_label: str = "production"
@@ -53,6 +85,12 @@ class Settings(BaseSettings):
     @property
     def tracing_enabled(self) -> bool:
         return bool(self.langfuse_public_key and self.langfuse_secret_key)
+
+    @property
+    def collection_name(self) -> str:
+        """Physical collection for this model + version, e.g. financebench_bge-base-en-v1.5_v1."""
+        model = self.embedding_model.split("/")[-1].lower()
+        return f"financebench_{model}_{self.collection_version}"
 
 
 @lru_cache

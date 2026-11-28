@@ -1,10 +1,11 @@
-# Runtime deps shared by the app, evals and scripts. Lock with:
-#   python -m uv pip compile requirements/base.in --universal --python-version 3.11 -o requirements/base.txt
+# Runtime deps for the app (API/UI), evals and scripts. Lock with (CUDA 13.2 build; driver supports <= 13.3):
+#   python -m uv pip compile requirements/base.in --universal --python-version 3.11 --torch-backend cu132 -o requirements/base.txt
 langfuse>=5.2,<6
-openai>=3.0          # HTTP client for Groq/Gemini OpenAI-compatible endpoints (no OpenAI key)
+openai>=3.0                 # HTTP client for Groq/Gemini OpenAI-compatible endpoints (no OpenAI key)
 gradio>=6.0,<7
 qdrant-client>=1.20
-fastembed>=0.9       # replaced by sentence-transformers on CUDA in Phase 2
-pypdf>=7.0
+torch>=2.15                 # cuda:0 for query embeddings + reranker; falls back to CPU without a GPU
+sentence-transformers>=5.0  # same embedding model on both ingestion and query side
+fastembed>=0.9              # BM25 sparse vectors (CPU, cheap) for hybrid search
 pydantic-settings>=2.10
 python-dotenv>=1.0

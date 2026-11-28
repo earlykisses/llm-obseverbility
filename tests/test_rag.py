@@ -26,7 +26,11 @@ class FakePrompt:
 def fake_pipeline(monkeypatch):
     calls = {}
     monkeypatch.setattr(rag, "get_rag_prompt", lambda: FakePrompt())
-    monkeypatch.setattr(rag, "search", lambda q: [Hit("Pro costs 8 USD per user per month.", "doc.md", 0.82)])
+    monkeypatch.setattr(
+        rag,
+        "search",
+        lambda q: [Hit(text="Pro costs 8 USD per user per month.", doc_name="DOC_2022_10K", page=4, score=0.82)],
+    )
 
     def fake_complete(messages, **kwargs):
         calls["messages"] = messages
@@ -44,12 +48,12 @@ def test_answer_happy_path(fake_pipeline):
     assert "8 USD" in result.answer
     msgs = fake_pipeline["messages"]
     assert msgs[0]["role"] == "system" and msgs[-1]["role"] == "user"
-    assert "[1] (source: doc.md)" in msgs[-1]["content"]
+    assert "[1] (source: DOC_2022_10K p.5)" in msgs[-1]["content"]  # 0-based page 4 -> "p.5" for humans
     assert [m["content"] for m in msgs[1:3]] == ["hi", "hello"]  # history kept in order
 
 
 def test_low_relevance_skips_llm(monkeypatch, fake_pipeline):
-    monkeypatch.setattr(rag, "search", lambda q: [Hit("unrelated", "doc.md", 0.1)])
+    monkeypatch.setattr(rag, "search", lambda q: [Hit(text="unrelated", doc_name="DOC_2022_10K", page=0, score=0.1)])
     result = rag.answer("Who is the CEO?")
     assert result.status == "no_context"
     assert result.answer == rag.NO_ANSWER
