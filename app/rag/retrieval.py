@@ -24,6 +24,9 @@ class RetrievalConfig:
     candidates: int = 30  # how many to fetch before reranking / fusion
     top_k: int = 4  # chunks handed to the LLM
     collection: str = ""  # "" = the serving alias
+    # Serving: when the relevance gate will say "I don't know" anyway, skip the filtered search and the
+    # reranker (~600 ms of GPU work on off-topic questions). None = always retrieve fully (retrieval evals).
+    skip_below_gate: float | None = None
 
     @classmethod
     def from_settings(cls) -> "RetrievalConfig":
@@ -35,6 +38,7 @@ class RetrievalConfig:
             reranker=s.reranker_model,
             candidates=s.retrieval_candidates,
             top_k=s.top_k,
+            skip_below_gate=s.min_relevance,
         )
 
     def with_top_k(self, k: int) -> "RetrievalConfig":
@@ -109,6 +113,15 @@ def retrieve(question: str, cfg: RetrievalConfig | None = None, history: list[di
     collection = cfg.collection or get_settings().collection
     top = qdrant().query_points(collection, query=dense, using="dense", limit=1, with_payload=False).points
     gate_score = float(top[0].score) if top else 0.0
+    if cfg.skip_below_gate is not None and gate_score < cfg.skip_below_gate:
+        timings["search"] = (time.perf_counter() - t) * 1000
+        return RetrievalResult(
+            hits=[],
+            gate_score=gate_score,
+            query=info,
+            filter_used="skipped (below relevance gate)",
+            timings_ms={k: round(v, 1) for k, v in timings.items()},
+        )
 
     fetch = max(cfg.candidates, cfg.top_k) if cfg.reranker else cfg.top_k
     flt = _filter(info, cfg, with_year=True)

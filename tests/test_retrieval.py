@@ -137,6 +137,30 @@ def test_no_company_means_no_filter(fakes):
     assert res.filter_used == "none"
 
 
+def test_off_topic_skips_search_and_rerank(fakes, monkeypatch):
+    client = fakes({2: [_point("3M_2018_10K", 59, 0.8)], "none": [_point("X", 1, 0.5)]})  # gate probe returns 0.71
+    monkeypatch.setattr(
+        retrieval.embeddings, "rerank_scores", lambda *a: (_ for _ in ()).throw(AssertionError("must not rerank"))
+    )
+    cfg = RetrievalConfig(company_filter=True, year_filter=True, reranker="fake", skip_below_gate=0.9)
+    res = retrieval.retrieve("What is the capital of Australia?", cfg)
+    assert res.hits == [] and res.filter_used == "skipped (below relevance gate)" and res.gate_score == 0.71
+    assert len(client.calls) == 1  # only the gate probe: no filtered search, no rerank
+
+
+def test_on_topic_still_retrieves_with_skip_enabled(fakes):
+    fakes({2: [_point("3M_2018_10K", 59, 0.8)]})
+    cfg = RetrievalConfig(company_filter=True, year_filter=True, skip_below_gate=0.5)  # gate 0.71 >= 0.5
+    assert retrieval.retrieve("3M FY2018 capex?", cfg).hits[0].doc_name == "3M_2018_10K"
+
+
+def test_serving_config_skips_but_evals_do_not():
+    from app.core.config import get_settings
+
+    assert RetrievalConfig.from_settings().skip_below_gate == get_settings().min_relevance
+    assert RetrievalConfig().skip_below_gate is None  # evals/run_retrieval.py configs retrieve fully
+
+
 def test_reranker_reorders_and_truncates(fakes, monkeypatch):
     fakes({2: [_point("A", 1, 0.9, "weak"), _point("B", 2, 0.8, "strong"), _point("C", 3, 0.7, "mid")]})
     monkeypatch.setattr(

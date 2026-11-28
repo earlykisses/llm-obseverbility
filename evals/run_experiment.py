@@ -22,6 +22,7 @@ import sys
 import threading
 import time
 from collections import Counter
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
@@ -70,7 +71,8 @@ def make_task(split: str, label: str):
             elif result.status == "ok":
                 state["consecutive_errors"] = 0
         # recall@k beyond top_k, with the SAME retrieval config the answer used (filters, reranker, ...)
-        wide = retrieve(question, RetrievalConfig.from_settings().with_top_k(RETRIEVE_K))
+        wide_cfg = replace(RetrievalConfig.from_settings().with_top_k(RETRIEVE_K), skip_below_gate=None)
+        wide = retrieve(question, wide_cfg)  # full retrieval even when gated: recall stays comparable across runs
         retrieved = [[h.doc_name, h.page] for h in wide.hits]
         return {
             "answer": result.answer,

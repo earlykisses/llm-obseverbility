@@ -146,8 +146,10 @@ Bugs found while wiring this up:
 | Monitoring | Prometheus scrapes `api:8000` inside the compose network |
 
 Follow-ups noticed here:
-- **Wasted reranking on off-topic questions.** They pay ~600 ms of reranking before the relevance gate discards
-  them; checking the gate first would cut them to ~150 ms.
+- **Wasted reranking on off-topic questions (fixed).** They paid ~600 ms of reranking before the relevance gate
+  discarded them. Retrieval now stops right after the gate probe when the score is below `MIN_RELEVANCE`
+  (`skip_below_gate`; serving only, evals still retrieve fully). Off-topic p50 went from **630 ms to 88 ms** (7x) in
+  the container. On-topic answers are unchanged: Adobe FY2022 revenue "$17.606 billion" from ADOBE_2022_10K.
 - **Image size.** It is mostly PyTorch's bundled CUDA libraries; slimming it (fewer CUDA components, a smaller
   base) is a later optimization.
 
