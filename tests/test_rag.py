@@ -37,6 +37,7 @@ def fake_pipeline(monkeypatch):
 
     def fake_complete(messages, **kwargs):
         calls["messages"] = messages
+        calls["primary"] = kwargs.get("primary")
         return LLMResponse("The Pro plan costs 8 USD per user per month [1].", "groq", "test-model", False)
 
     monkeypatch.setattr(rag, "complete", fake_complete)
@@ -53,6 +54,20 @@ def test_answer_happy_path(fake_pipeline):
     assert msgs[0]["role"] == "system" and msgs[-1]["role"] == "user"
     assert "[1] (source: DOC_2022_10K p.5)" in msgs[-1]["content"]  # 0-based page 4 -> "p.5" for humans
     assert [m["content"] for m in msgs[1:3]] == ["hi", "hello"]  # history kept in order
+
+
+def test_router_sends_lookups_to_the_small_model(monkeypatch, fake_pipeline):
+    from app.core.config import get_settings
+
+    s = get_settings()
+    monkeypatch.setattr(s, "router_enabled", False)
+    assert rag.answer("How much is Pro?").route == "" and fake_pipeline["primary"] is None
+    monkeypatch.setattr(s, "router_enabled", True)
+    result = rag.answer("How much is Pro?")
+    assert result.route == "simple"
+    assert fake_pipeline["primary"] == (s.router_simple_provider, s.router_simple_model)
+    assert rag.answer("What is the operating margin ratio?").route == "complex"
+    assert fake_pipeline["primary"] == (s.generator_provider, s.generator_model)
 
 
 def test_low_relevance_skips_llm(monkeypatch, fake_pipeline):

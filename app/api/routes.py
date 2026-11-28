@@ -6,7 +6,7 @@ import time
 from fastapi import APIRouter, Depends, Request, Response, status
 
 from app.api import health
-from app.api.metrics import RAG_ANSWERS, render
+from app.api.metrics import RAG_ANSWERS, RAG_ROUTES, render
 from app.api.schemas import ChatRequest, ChatResponse, ErrorResponse, FeedbackRequest, Source
 from app.api.security import require_api_key
 from app.core.observability import init_langfuse, trace_url
@@ -33,6 +33,8 @@ def chat(body: ChatRequest, request: Request, response: Response, key_id: str = 
         request_id=request_id,
     )
     RAG_ANSWERS.labels(result.status).inc()
+    if result.route:
+        RAG_ROUTES.labels(result.route, result.model or "none").inc()
     if result.trace_id:
         response.headers["X-Trace-Id"] = result.trace_id
     if result.status == "llm_error":  # an outage, not an answer: let clients/load balancers see it

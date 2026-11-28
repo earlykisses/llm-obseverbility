@@ -67,6 +67,27 @@ Decisions:
 - **The relevance gate (0.57) still only stops off-topic questions.** In-domain unanswerable questions score
   0.61–0.71, so the prompt must make the model refuse them (measured by the hallucination rate).
 
+## Model router (Phase 6, `python -m evals.run_router --split dev`, no LLM calls)
+
+Rules in `app/rag/router.py`. A question goes to gpt-oss-120b on any of: a calculation term (ratio, margin, growth,
+turnover, %…), a comparison, a judgment word ("is X a…", "why", "expect"), more than one year or company, or more
+than 40 words. Everything else (plain lookups) goes to gpt-oss-20b. When in doubt the rules send the question to
+the big model.
+
+| Dev, 51 answerable | |
+|---|---|
+| Routed to the small model | 23.5% (domain-relevant 3/17, metrics-generated 5/17, novel-generated 4/17) |
+| Signals | calculation 34, multi-year 15, judgment 14, comparison 10, long 9 |
+| Generator cost per 1K answers (Groq list prices) | $0.313 → $0.276 (**−11.8%**) |
+| gpt-oss-120b daily quota freed | 23.5% (each model has its own 200K/day pool) |
+
+Live check (router on): Nike FY2019 current assets → gpt-oss-20b, correct ($16,525M, 3.4 s). "Is 3M capital-intensive?"
+routed to 120b (`calculation:intensive`, `judgment:is 3m a`); 120b was over its daily cap, so the fallback served it
+with 20b. The metric `rag_route_total{tier="complex", model="…gpt-oss-20b"}` makes such fallbacks visible.
+
+Status: **off by default** (`ROUTER_ENABLED=false`). It is switched on only if the dev A/B (router on vs off, same
+retrieval and prompt) keeps answer accuracy within ~2 points. The A/B is pending Groq quota.
+
 ## RAG quality
 
 | Version | Split | answer acc. | numeric acc. | faithfulness | hallucination | false refusal | page R@5 | doc R@5 | p50 / p95 latency |

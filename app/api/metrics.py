@@ -15,6 +15,7 @@ HTTP_LATENCY = Histogram(
 )
 HTTP_IN_PROGRESS = Gauge("http_requests_in_progress", "Requests being served")
 RAG_ANSWERS = Counter("rag_answers_total", "RAG answers by outcome", ["status"])  # ok|no_context|blocked|llm_error
+RAG_ROUTES = Counter("rag_route_total", "Router decisions (only when ROUTER_ENABLED)", ["tier", "model"])
 
 
 def render() -> tuple[bytes, str]:

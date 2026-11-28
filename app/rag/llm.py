@@ -52,13 +52,19 @@ def _client(provider: str) -> OpenAI:
     return OpenAI(base_url=base_url, api_key=api_key, max_retries=2, timeout=s.llm_timeout_s)
 
 
-def _targets(role: str) -> list[tuple[str, str]]:
+def _targets(role: str, primary: tuple[str, str] | None = None) -> list[tuple[str, str]]:
+    """Ordered (provider, model) attempts. A routed request starts at `primary`; its fallback is the other
+    generation model (big <-> small), so an outage of one pool is covered by the other."""
     s = get_settings()
     if role == "judge":
         return [(s.judge_provider, s.judge_model)]
-    targets = [(s.generator_provider, s.generator_model)]
-    if s.fallback_provider:
-        targets.append((s.fallback_provider, s.fallback_model))
+    first = primary or (s.generator_provider, s.generator_model)
+    targets = [first]
+    if s.fallback_provider:  # empty = fallback disabled (evals)
+        for candidate in ((s.generator_provider, s.generator_model), (s.fallback_provider, s.fallback_model)):
+            if candidate != first:
+                targets.append(candidate)
+                break
     return targets
 
 
@@ -70,11 +76,12 @@ def complete(
     prompt: Any = None,
     temperature: float | None = None,
     max_tokens: int | None = None,
+    primary: tuple[str, str] | None = None,
 ) -> LLMResponse:
-    """Chat completion with automatic provider fallback (Groq -> Gemini by default)."""
+    """Chat completion with automatic fallback. `primary` = (provider, model) chosen by the router."""
     s = get_settings()
     errors: list[str] = []
-    for i, (provider, model) in enumerate(_targets(role)):
+    for i, (provider, model) in enumerate(_targets(role, primary)):
         try:
             resp = _client(provider).chat.completions.create(
                 model=model,

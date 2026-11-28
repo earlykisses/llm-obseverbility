@@ -130,6 +130,15 @@ On dev, the gold page reaches the LLM's context for **56.9%** of questions, up f
 (table and reasoning in [docs/results.md](docs/results.md)). Hybrid BM25 and bge-reranker-base were tested and made
 it worse, so they are off. The reranker costs ~580 ms and ~1.1 GB VRAM; set `RERANKER_MODEL=` to turn it off.
 
+### Model router (`ROUTER_ENABLED`, off by default)
+
+Plain lookups go to `ROUTER_SIMPLE_MODEL` (gpt-oss-20b, half the price per token and a separate daily quota pool).
+Questions with calculation, comparison or judgment signals, several years or companies, or more than 40 words go to
+`GENERATOR_MODEL`. Rules only: instant, free and explainable. Each decision is a `route` step in the trace (tier,
+model, reasons) with a `routed_small` score, and is counted in `rag_route_total{tier,model}`. A routed request falls
+back to the other model. On dev it would route 23.5% of questions to the small model, saving ~12% of generator cost
+(`python -m evals.run_router`). It stays off until the accuracy A/B confirms it.
+
 ## Run
 
 ```powershell
@@ -241,6 +250,6 @@ Updating dependencies: edit `requirements/*.in` (`base` → `ingest` → `dev`),
 | 3 | unanswerable set, retrieval + numeric evaluators, safety eval, v0 baseline (test split: 2 shards pending) | done |
 | 4 | FastAPI service (`/v1/chat`, `/v1/feedback`, `/health`, `/ready`, `/metrics`) | done |
 | 5 | company/year filters + m3 reranker shipped (hybrid, base reranker measured and rejected), prompt v2 staged | in progress |
-| 6 | model router | |
+| 6 | rule-based model router + per-route metrics and eval support; off until the accuracy A/B | done (A/B pending quota) |
 | 7–8 | Redis (rate limit, cache, history), app metrics + Grafana dashboards/alerts | |
 | 9–12 | API container (GPU), load/failure tests, GitHub Actions, results write-up | |

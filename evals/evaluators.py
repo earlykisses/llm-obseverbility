@@ -198,6 +198,14 @@ def summarize(rows: list[tuple[dict, dict, dict[str, float]]]) -> dict[str, floa
     if latencies:
         out["latency_p50_s"] = round(statistics.median(latencies), 2)
         out["latency_p95_s"] = round(latencies[min(len(latencies) - 1, int(0.95 * len(latencies)))], 2)
+    # Router A/B: share of answered questions sent to the small model, and accuracy per route.
+    routed = [(o.get("route"), m) for meta, o, m in rows if meta.get("kind") == "answerable" and o.get("route")]
+    if routed:
+        out["routed_simple_share"] = round(sum(r == "simple" for r, _ in routed) / len(routed), 4)
+        for tier in ("simple", "complex"):
+            vals = [m["correctness"] for r, m in routed if r == tier and "correctness" in m]
+            if vals:
+                out[f"answer_accuracy_{tier}"] = round(statistics.mean(vals), 4)
     out["judge_errors"] = sum(1 for _, _, m in rows if "judge_error" in m)
     out["llm_errors"] = sum(1 for _, o, _ in rows if isinstance(o, dict) and o.get("status") in ERROR_STATUSES)
     return {k: v for k, v in out.items() if v is not None}

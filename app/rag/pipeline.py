@@ -21,7 +21,9 @@ from app.core.observability import init_langfuse
 from app.core.safety import detect_injection
 from app.rag.llm import LLMUnavailableError, complete
 from app.rag.prompts import get_rag_prompt
+from app.rag.query_understanding import QueryInfo
 from app.rag.retrieval import RetrievalResult, retrieve
+from app.rag.router import Route, route
 from app.rag.vectorstore import Hit
 
 log = logging.getLogger(__name__)
@@ -47,6 +49,7 @@ class RagResult:
     status: str = "ok"  # ok | no_context | blocked | llm_error
     model: str = ""
     used_fallback: bool = False
+    route: str = ""  # simple | complex when the router is on
 
 
 def format_context(hits: list[Hit]) -> str:
@@ -103,6 +106,18 @@ def _retrieve(question: str) -> RetrievalResult:
     return res
 
 
+@observe(name="route")
+def _route(question: str, info: QueryInfo) -> Route:
+    chosen = route(question, info)
+    if get_settings().tracing_enabled:
+        langfuse.update_current_span(
+            output={"tier": chosen.tier, "model": chosen.model},
+            metadata={"reasons": chosen.reasons},
+        )
+    _score("routed_small", float(chosen.tier == "simple"), data_type="BOOLEAN", comment=chosen.reason)
+    return chosen
+
+
 @observe(name="rag-chat", as_type="chain")
 def answer(
     question: str,
@@ -143,8 +158,14 @@ def answer(
 
         prompt = get_rag_prompt()
         messages = build_messages(prompt, question, hits, history)
+        chosen = _route(question, res.query) if s.router_enabled else None
         try:
-            resp = complete(messages, name="generate-answer", prompt=prompt)
+            resp = complete(
+                messages,
+                name="generate-answer",
+                prompt=prompt,
+                primary=(chosen.provider, chosen.model) if chosen else None,
+            )
         except LLMUnavailableError as exc:
             log.error("All LLM providers failed: %s", exc)
             _mark("ERROR", str(exc))
@@ -158,4 +179,5 @@ def answer(
             trace_id=trace_id,
             model=f"{resp.provider}/{resp.model}",
             used_fallback=resp.used_fallback,
+            route=chosen.tier if chosen else "",
         )

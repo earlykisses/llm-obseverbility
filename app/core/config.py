@@ -41,6 +41,11 @@ class Settings(BaseSettings):
     # hidden reasoning while stopping runaway generations (was 2048).
     max_tokens: int = 768
     llm_timeout_s: float = 30.0
+    # Model router (app/rag/router.py): plain lookups -> small model, reasoning -> generator_model.
+    # Off until the dev A/B experiment shows accuracy holds (docs/results.md).
+    router_enabled: bool = False
+    router_simple_provider: str = "groq"
+    router_simple_model: str = "openai/gpt-oss-20b"
     groq_daily_token_cap: int = 200_000  # per model, free plan; evals check it before starting
 
     # --- API ----------------------------------------------------------------

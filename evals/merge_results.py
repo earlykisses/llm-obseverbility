@@ -35,7 +35,11 @@ def merge(records: list[dict]) -> dict:
         raise ValueError("duplicate items across shards")
     metrics = summarize(
         [
-            ({"kind": row["kind"]}, {"status": row["status"], "latency_s": row["latency_s"]}, row["metrics"])
+            (
+                {"kind": row["kind"]},
+                {"status": row["status"], "latency_s": row["latency_s"], "route": row.get("route")},
+                row["metrics"],
+            )
             for row in rows
         ]
     )

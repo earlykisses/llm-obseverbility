@@ -80,6 +80,7 @@ def make_task(split: str, label: str):
             "retrieved": retrieved,
             "latency_s": round(latency, 3),
             "model": result.model,
+            "route": result.route,
         }
 
     return task
@@ -103,6 +104,7 @@ def config_snapshot() -> dict:
             "reranker": s.reranker_model or None,
             "candidates": s.retrieval_candidates,
         },
+        "router": {"enabled": s.router_enabled, "simple_model": s.router_simple_model if s.router_enabled else None},
         "generator": f"{s.generator_provider}/{s.generator_model}",
         "fallback": f"{s.fallback_provider}/{s.fallback_model}" if s.fallback_provider else "disabled",
         "judge": f"{s.judge_provider}/{s.judge_model}",
@@ -152,6 +154,7 @@ def item_rows(item_results) -> list[dict]:
                 "kind": meta.get("kind"),
                 "status": out.get("status"),
                 "model": out.get("model"),
+                "route": out.get("route") or None,
                 "latency_s": out.get("latency_s"),
                 "metrics": {e.name: e.value for e in r.evaluations},
             }
@@ -221,8 +224,11 @@ def main() -> int:
     problems = []
     if errors:
         problems.append(f"LLM errors/skips: {dict(errors)}")
-    if len(models_used) > 1:
-        problems.append(f"answers came from several models: {dict(models_used)}")
+    expected_models = {f"{s.generator_provider}/{s.generator_model}"}
+    if s.router_enabled:  # the router legitimately uses two models; anything else is a silent swap
+        expected_models.add(f"{s.router_simple_provider}/{s.router_simple_model}")
+    if unexpected := set(models_used) - expected_models:
+        problems.append(f"answers came from unexpected models {sorted(unexpected)}: {dict(models_used)}")
     if len(result.item_results) < len(items):
         problems.append(f"only {len(result.item_results)}/{len(items)} items produced results")
 
