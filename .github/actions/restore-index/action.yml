@@ -1,0 +1,38 @@
+name: Restore the FinanceBench index
+description: >-
+  Download the Qdrant snapshot named in evals/datasets/qdrant_snapshot.json from its GitHub Release (cached by sha256),
+  restore it into the job's Qdrant service, and fetch the FinanceBench questions. No re-embedding, no PDFs.
+runs:
+  using: composite
+  steps:
+    - id: snap
+      shell: bash
+      run: |
+        meta=evals/datasets/qdrant_snapshot.json
+        {
+          echo "tag=$(jq -r .release_tag "$meta")"
+          echo "file=$(jq -r .file "$meta")"
+          echo "sha=$(jq -r .sha256 "$meta")"
+        } >> "$GITHUB_OUTPUT"
+    - id: cache
+      uses: actions/cache@v4
+      with:
+        path: data/snapshots
+        key: qdrant-snapshot-${{ steps.snap.outputs.sha }}
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        TAG: ${{ steps.snap.outputs.tag }}
+        FILE: ${{ steps.snap.outputs.file }}
+      run: gh release download "$TAG" --pattern "$FILE" --dir data/snapshots --repo "$GITHUB_REPOSITORY"
+    - shell: bash
+      env:
+        FILE: ${{ steps.snap.outputs.file }}
+      run: python -m scripts.qdrant_restore "data/snapshots/$FILE"  # checks sha256, size and point count
+    - uses: actions/cache@v4
+      with:
+        path: .cache/huggingface  # app/_env.py points HF_HOME here: models (~2.6 GB) + the questions dataset
+        key: hf-${{ hashFiles('app/core/config.py', 'app/ingest/financebench.py') }}
+    - shell: bash
+      run: python -c "from app.ingest.financebench import load_questions; print(len(load_questions()), 'questions')"

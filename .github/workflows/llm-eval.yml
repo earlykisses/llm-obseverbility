@@ -1,0 +1,83 @@
+# End-to-end answer quality (LLM generator + LLM judge). Manual only: one full dev run costs ~110K Groq tokens of a
+# 200K/day free-tier quota shared with local work, so it must never run on every PR. The budget pre-flight in
+# evals/run_experiment.py refuses to start (exit 3) when the run would not fit in the remaining daily quota.
+#
+# Repository secrets: GROQ_API_KEY, LANGFUSE_PUBLIC_KEY, LANGFUSE_SECRET_KEY (+ LANGFUSE_BASE_URL outside the EU cloud).
+name: llm-eval
+
+on:
+  workflow_dispatch:
+    inputs:
+      split:
+        description: dev (tuning) or test (held out; ~208K tokens, run it in shards)
+        type: choice
+        options: [dev, test]
+        default: dev
+      limit:
+        description: first N items only (0 = whole split)
+        type: number
+        default: 10
+      shard:
+        description: optional K/N, e.g. 1/2
+        type: string
+        default: ""
+      fail_under:
+        description: minimum metrics (space-separated METRIC=VALUE)
+        type: string
+        default: "answer_accuracy=0.20 faithfulness=0.90"
+      fail_over:
+        description: maximum metrics (space-separated METRIC=VALUE)
+        type: string
+        default: "hallucination_rate=0.10"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: llm-eval  # never two runs drawing on the same daily quota
+  cancel-in-progress: false
+
+jobs:
+  llm-eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    services:
+      qdrant:
+        image: qdrant/qdrant:v1.20.2
+        ports: ["6333:6333"]
+        env:
+          QDRANT__SERVICE__API_KEY: ci-only-key
+    env:
+      QDRANT_URL: http://127.0.0.1:6333
+      QDRANT_API_KEY: ci-only-key
+      EMBED_DEVICE: cpu
+      APP_ENV: ci
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      LANGFUSE_PUBLIC_KEY: ${{ secrets.LANGFUSE_PUBLIC_KEY }}
+      LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
+      LANGFUSE_BASE_URL: ${{ secrets.LANGFUSE_BASE_URL || 'https://cloud.langfuse.com' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/restore-index
+      - name: Eval (exit 1 = gate failed, 2 = invalid run, 3 = over the token budget)
+        env:
+          SPLIT: ${{ inputs.split }}
+          LIMIT: ${{ inputs.limit }}
+          SHARD: ${{ inputs.shard }}
+          FAIL_UNDER: ${{ inputs.fail_under }}
+          FAIL_OVER: ${{ inputs.fail_over }}
+          LABEL: ci-${{ github.run_number }}
+        run: |
+          args=(--split "$SPLIT" --label "$LABEL")
+          if [ "$LIMIT" != "0" ]; then args+=(--limit "$LIMIT"); fi
+          if [ -n "$SHARD" ]; then args+=(--shard "$SHARD"); fi
+          read -ra under <<< "$FAIL_UNDER"
+          read -ra over <<< "$FAIL_OVER"
+          python -m evals.run_experiment "${args[@]}" --fail-under "${under[@]}" --fail-over "${over[@]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: llm-eval-${{ inputs.split }}
+          path: evals/results/*ci-${{ github.run_number }}*.json
+          if-no-files-found: ignore

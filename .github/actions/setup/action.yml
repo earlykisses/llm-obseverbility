@@ -1,0 +1,15 @@
+name: Python + locked CPU dependencies
+description: Python 3.11, uv, and requirements/ci.txt (CPU PyTorch wheels; GitHub runners have no GPU)
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: "3.11"
+    - uses: astral-sh/setup-uv@v6
+      with:
+        enable-cache: true
+        cache-dependency-glob: requirements/ci.txt
+    # Same pins as requirements/dev.txt, resolved for Linux + CPU torch (~200 MB instead of ~3 GB of CUDA wheels).
+    - shell: bash
+      run: uv pip install --system -r requirements/ci.txt --torch-backend cpu

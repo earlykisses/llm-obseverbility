@@ -1,0 +1,12 @@
+{
+  "collection": "financebench_bge-base-en-v1.5_v1",
+  "alias": "docs",
+  "file": "financebench_bge-base-en-v1.5_v1.snapshot",
+  "bytes": 226876416,
+  "sha256": "81719e77c86c8323b7fea5fea3acb04d3ff4e9e6fcfc874c6e063a70e4d43f31",
+  "points": 28560,
+  "embedding_model": "BAAI/bge-base-en-v1.5",
+  "qdrant_version": "1.20.2",
+  "created": "2026-11-28",
+  "release_tag": "snapshot-financebench_bge-base-en-v1.5_v1"
+}

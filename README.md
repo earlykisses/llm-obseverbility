@@ -6,7 +6,7 @@ Target corpus: FinanceBench (84 SEC filings, 150 human-labeled questions). Embed
 
 > Status: Phases 0–4 done (foundations, infrastructure, GPU ingestion, evals, FastAPI service). Phase 5 in progress:
 > retrieval improved from 29.4% to 56.9% gold-page-in-context on dev. Redis arrives in Phase 7, the API container in
-> Phase 10. See "Roadmap".
+> Phase 11. See "Roadmap".
 
 ## Architecture
 
@@ -313,7 +313,31 @@ pytest -q                                  # no network, no keys needed
 ```
 
 Updating dependencies: edit `requirements/*.in` (`base` → `ingest` → `dev`), then for each:
-`python -m uv pip compile requirements/dev.in --universal --python-version 3.11 --torch-backend cu132 -o requirements/dev.txt`
+`python -m uv pip compile requirements/dev.in --universal --python-version 3.11 --torch-backend cu132 -o requirements/dev.txt`,
+and finally `python -m scripts.lock_ci`. That writes `requirements/ci.txt` with the same pins for the Linux runner
+and CPU torch; `tests/test_ci.py` fails if the two drift apart.
+
+## CI (GitHub Actions)
+
+| Workflow | Trigger | What it checks | Cost |
+|---|---|---|---|
+| `ci.yml` | every push to `main`, every PR | pre-commit (ruff, secret scan, YAML/JSON), unit tests on CPU torch, `docker compose config`, `promtool check config` | free, ~5 min |
+| `eval.yml` | PRs touching retrieval, ingestion, evals, deps; manual | **retrieval gate** on the dev split with the serving config (incl. the m3 reranker, on CPU): gold page in the LLM's context, top-10, right filing; 6 parallel shards + a merge job | free: no LLM calls, no secrets |
+| `llm-eval.yml` | manual only | end-to-end answers + LLM judge, with `--fail-under/--fail-over` gates | Groq tokens; the budget pre-flight refuses runs that don't fit the daily quota |
+
+The index is never rebuilt in CI:
+- `python -m scripts.qdrant_snapshot` exports the serving collection (216 MB, 28,560 points) and records its
+  sha256 in `evals/datasets/qdrant_snapshot.json`. The file is published as a GitHub Release asset named in that
+  JSON.
+- The workflows download it (cached by sha256) and restore it into a Qdrant service container of the same version
+  (`scripts/qdrant_restore.py` verifies the size, hash and point count).
+- Only the 51 dev questions are embedded and reranked, on CPU.
+
+The GPU image is not built in CI: at 14.5 GB it doesn't fit a hosted runner's disk, and runners have no GPU.
+
+After a re-index, re-run `scripts.qdrant_snapshot`, publish the new file under the new tag, and commit the
+JSON. `tests/test_ci.py` checks that the JSON matches the serving collection and that the Qdrant versions in
+compose and in the workflows agree.
 
 ## What to look at in Langfuse
 
@@ -338,4 +362,5 @@ Updating dependencies: edit `requirements/*.in` (`base` → `ingest` → `dev`),
 | 8 | app metrics (LLM tokens/cost/fallbacks, retrieval, cache, limits), RAG service dashboard, 9 app alert rules, runbook; alerts drilled live | done |
 | 9 | API container: CUDA PyTorch, baked models, offline Hub, non-root, GPU 0 in compose, in-network scraping | done |
 | 10 | Locust load test (0 failures, ~93 req/s), Redis/Qdrant/LLM-key failure drills, circuit breakers, Qdrant outage = 503 | done |
-| 11–12 | GitHub Actions, results write-up | |
+| 11 | GitHub Actions: lint/tests/config on every PR, retrieval gate from a Qdrant snapshot (no LLM), manual LLM eval with budget pre-flight | done (snapshot Release not published yet) |
+| 12 | results write-up | |

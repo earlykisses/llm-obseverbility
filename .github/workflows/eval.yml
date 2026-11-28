@@ -1,19 +1,102 @@
-# PARKED until Phase 11 (manual trigger only). Phase 11 rewrites this to: install CPU torch via uv,
-# start Qdrant as a service container, restore the FinanceBench snapshot from a GitHub Release,
-# run unit tests, then the FinanceBench eval gate on the held-out test split.
-name: tests-and-eval-gate
+# Retrieval quality gate. Runs on PRs that can change retrieval, and on demand. No LLM calls, no secrets, no Groq
+# quota: it measures whether the gold evidence page still reaches the LLM's context, which is where this system
+# loses most of its accuracy (docs/results.md). The index comes from a Qdrant snapshot (GitHub Release), so CI never
+# parses PDFs or re-embeds the corpus.
+#
+# It tests the exact serving config, including the 568M-parameter bge-reranker-v2-m3, on CPU. That costs ~33 s per
+# question on an 8-core laptop (~34 min for the dev split in one job), so the questions run as 6 parallel shards
+# and a final job merges the per-question rows and applies the gate. The merged metrics equal a single run
+# (tests/test_retrieval_eval.py); on CPU they match the GPU numbers question for question (docs/results.md).
+name: retrieval-eval
 
 on:
+  pull_request:
+    paths:
+      - "app/rag/**"
+      - "app/ingest/**"
+      - "app/core/config.py"
+      - "evals/**"
+      - "requirements/**"
+      - "scripts/qdrant_*.py"
+      - ".github/workflows/eval.yml"
+      - ".github/actions/**"
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: retrieval-eval-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  unit-tests:
+  shard:
+    name: retrieval shard ${{ matrix.shard }}/6
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: true
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
+    services:
+      qdrant:
+        image: qdrant/qdrant:v1.20.2  # same version that wrote the snapshot (qdrant_snapshot.json)
+        ports: ["6333:6333"]
+        env:
+          QDRANT__SERVICE__API_KEY: ci-only-key  # throwaway: the service lives only for this job
+    env:
+      QDRANT_URL: http://127.0.0.1:6333
+      QDRANT_API_KEY: ci-only-key
+      EMBED_DEVICE: cpu
+      APP_ENV: ci
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/restore-index
+      - name: Retrieve (dev split, serving config, every 6th question)
+        run: >-
+          python -m evals.run_retrieval --split dev --only serving
+          --shard ${{ matrix.shard }}/6 --out retrieval-shard-${{ matrix.shard }}.json
+      - uses: actions/upload-artifact@v4
         with:
-          python-version: "3.11"
-      - run: pip install uv && uv pip install --system -r requirements/dev.txt --torch-backend cpu
-      - name: Unit tests (no network; GPU tests skip themselves)
-        run: pytest -q
+          name: retrieval-shard-${{ matrix.shard }}
+          path: retrieval-shard-${{ matrix.shard }}.json
+
+  gate:
+    name: retrieval gate
+    needs: shard
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: retrieval-shard-*
+          merge-multiple: true
+      # Shipped config: ctx_recall@4 0.569, page_recall@10 0.706, doc_recall@4 0.863 (GPU and CPU alike).
+      # The gate allows 2 questions of slack (1 question = 0.0196) before a PR fails.
+      - name: Merge shards and apply the gate
+        run: >-
+          python -m evals.run_retrieval --only serving --merge retrieval-shard-*.json --out retrieval.json
+          --fail-under ctx_recall@4=0.53 page_recall@10=0.66 doc_recall@4=0.82
+      - name: Job summary
+        if: always()
+        run: |
+          python - <<'EOF' >> "$GITHUB_STEP_SUMMARY"
+          import json, pathlib
+          p = pathlib.Path("retrieval.json")
+          if not p.exists():
+              print("No merged retrieval results (a shard or the merge failed)."); raise SystemExit
+          r = json.loads(p.read_text())["serving"]
+          keys = ["n_answerable", "ctx_recall@4", "page_recall@1", "page_recall@10", "doc_recall@4", "mrr@10"]
+          print("### Retrieval eval (dev split, serving config)\n\n| " + " | ".join(keys) + " |\n|" + "---|" * len(keys))
+          print("| " + " | ".join(str(r[k]) for k in keys) + " |")
+          print("\nGate: ctx_recall@4 >= 0.53, page_recall@10 >= 0.66, doc_recall@4 >= 0.82")
+          EOF
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: retrieval-eval
+          path: retrieval.json
+          if-no-files-found: ignore

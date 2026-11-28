@@ -1,5 +1,6 @@
 # Dev/CI tooling on top of ingestion. Lock with:
 #   python -m uv pip compile requirements/dev.in --universal --python-version 3.11 --torch-backend cu132 -o requirements/dev.txt
+# then the CI lock (same pins, Linux, CPU torch):  python -m scripts.lock_ci
 -r ingest.in
 pytest>=9.0
 fakeredis[lua]>=2.26  # in-memory Redis (incl. Lua scripts) for unit tests

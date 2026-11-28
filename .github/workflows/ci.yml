@@ -1,0 +1,62 @@
+# Every push to main and every PR: lint + secret scan, unit tests on CPU, config checks. No secrets, no network
+# services, no LLM calls. The 14.5 GB GPU image is not built here (GitHub runners have ~14 GB of free disk and no GPU).
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  lint:
+    name: lint, format, secret scan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/pre-commit
+          key: pre-commit-${{ hashFiles('.pre-commit-config.yaml') }}
+      - run: pip install pre-commit==4.7.0
+      # Same hooks as the local git hook: ruff, YAML/JSON checks, large files, private keys, scripts/check_secrets.py.
+      - run: pre-commit run --all-files --show-diff-on-failure
+
+  tests:
+    name: unit tests (CPU)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/setup
+      # In-memory Redis (fakeredis), fake LLMs and Qdrant; GPU-only tests skip themselves.
+      - run: pytest -q
+
+  config:
+    name: compose + Prometheus config
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: docker compose config (base and load-test override)
+        run: |
+          cp .env.example .env  # placeholders only: compose requires the env_file to exist
+          docker compose config --quiet
+          docker compose -f compose.yaml -f compose.loadtest.yaml config --quiet
+      - name: promtool check config
+        run: |
+          # prometheus.yml reads Qdrant's key from a compose secret file; promtool only checks that it exists.
+          echo placeholder > "$RUNNER_TEMP/qdrant_api_key"
+          docker run --rm -v "$PWD/docker/prometheus:/etc/prometheus:ro" \
+            -v "$RUNNER_TEMP/qdrant_api_key:/run/secrets/qdrant_api_key:ro" \
+            --entrypoint promtool prom/prometheus:v3.16.0 check config /etc/prometheus/prometheus.yml

@@ -215,6 +215,33 @@ to Groq: p50 14 s, and the GPU paths slowed with them. Production would need a c
 (shed load with 503 instead of queueing). It is noted for later and not built, because tuning it would burn
 free-tier quota.
 
+## CI rehearsal (Phase 11, Linux `python:3.11-slim` container, CPU torch, local)
+
+The workflows have not run on GitHub yet: no repository is connected. Each job's steps were replayed in a clean
+Linux container against a throwaway Qdrant `v1.20.2`. actionlint (with shellcheck) passes on all three workflows.
+
+| Step | Result |
+|---|---|
+| `uv pip install -r requirements/ci.txt --torch-backend cpu` | torch 2.15.0+cpu, no CUDA wheels; 34 s cold, 9 s with uv cache |
+| `pytest -q` | 153 passed, 1 skipped (the GPU-only test), 19 s |
+| `docker compose config`, `promtool check config` | pass (promtool needs a placeholder for the compose secret file) |
+| `scripts.qdrant_restore` | sha256 + size verified, 28,560 points behind alias `docs` |
+| FinanceBench questions from Hugging Face | 150 |
+| Retrieval eval, dev, serving config, **CPU fp32** | identical to GPU fp16: in context (top 4) **56.9%**, #1 29.4%, top 10 70.6%, right filing 86.3%, MRR 0.426 |
+
+Cost on CPU is the catch:
+- **~33 s per question:** the m3 reranker scores 30 candidates per question.
+- **34 min for the dev split** in one job on an 8-core laptop; a 4-vCPU hosted runner would be slower still.
+
+`eval.yml` therefore runs 6 parallel shards and a merge job. Merged metrics equal a single run (unit test), and a
+real 2-shard merge was rehearsed. Unanswerable questions no longer get reranked, since only their gate score is
+used.
+
+Found while building CI: the first CPU lock was resolved fresh and had drifted from `dev.txt` (uvicorn, filelock,
+and others). `scripts/lock_ci.py` now constrains it to `dev.txt`'s pins, and `tests/test_ci.py` fails on any drift.
+The test also fails if the snapshot metadata stops matching the serving collection, or if the Qdrant versions in
+compose and in the workflows differ.
+
 ## RAG quality
 
 | Version | Split | answer acc. | numeric acc. | faithfulness | hallucination | false refusal | page R@5 | doc R@5 | p50 / p95 latency |
