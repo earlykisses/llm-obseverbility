@@ -1,22 +1,27 @@
-"""Gradio chat UI.  Run:  python -m app.ui.gradio_app
+"""Gradio chat UI: a client of the HTTP API (same auth, validation, metrics and logs as any other client).
 
-- every browser tab gets its own Langfuse session_id (all turns grouped in Sessions view)
-- the Like/Dislike buttons write a `user_feedback` score onto that answer's trace
-- sources + a direct link to the trace are shown under the chat
+Mounted by the API at /ui (python -m app.api). Standalone against a running API: python -m app.ui.gradio_app
+
+- each browser tab gets its own session_id (turns grouped in Langfuse Sessions)
+- 👍/👎 call POST /v1/feedback, which scores that answer's trace
 """
 
-import atexit
 import logging
 import uuid
 
 import gradio as gr
+import httpx
 
-from app.core.observability import init_langfuse, trace_url
-from app.rag.pipeline import RagResult, answer
+from app.core.config import get_settings
 
-logging.basicConfig(level=logging.INFO)
-langfuse = init_langfuse()
-atexit.register(langfuse.flush)
+log = logging.getLogger(__name__)
+TIMEOUT = httpx.Timeout(90.0, connect=5.0)  # an answer can wait on Groq rate limits
+
+
+def _client() -> httpx.Client:
+    s = get_settings()
+    key = s.api_key_list[0] if s.api_key_list else ""
+    return httpx.Client(base_url=s.api_base_url, headers={"X-API-Key": key}, timeout=TIMEOUT)
 
 
 def _text(content) -> str:
@@ -30,14 +35,23 @@ def _text(content) -> str:
     return str(content or "")
 
 
-def _sources_md(result: RagResult) -> str:
-    lines = [f"**Status:** `{result.status}`" + (f" · model `{result.model}`" if result.model else "")]
-    if url := trace_url(result.trace_id):
-        lines.append(f"[Open trace in Langfuse]({url})")
-    for i, h in enumerate(result.sources, 1):
-        snippet = h.text[:220].replace("\n", " ")
-        lines.append(f"**[{i}]** `{h.source}` (score {h.score:.3f}): {snippet}…")
+def _sources_md(data: dict) -> str:
+    lines = [f"**Status:** `{data['status']}`" + (f" · model `{data['model']}`" if data.get("model") else "")]
+    lines.append(f"request `{data['request_id']}` · {data['latency_ms']} ms")
+    if data.get("trace_url"):
+        lines.append(f"[Open trace in Langfuse]({data['trace_url']})")
+    for i, s in enumerate(data.get("sources", []), 1):
+        snippet = s["snippet"][:220].replace("\n", " ")
+        lines.append(f"**[{i}]** `{s['doc_name']}` p.{s['page']} (score {s['score']:.3f}): {snippet}…")
     return "\n\n".join(lines)
+
+
+def _error_text(resp: httpx.Response) -> str:
+    try:
+        err = resp.json().get("error", {})
+        return f"⚠️ {err.get('message', resp.reason_phrase)} (request {err.get('request_id', '?')})"
+    except ValueError:
+        return f"⚠️ HTTP {resp.status_code}"
 
 
 def respond(message: str, chat: list, session_id: str, user_id: str, trace_map: dict):
@@ -45,11 +59,28 @@ def respond(message: str, chat: list, session_id: str, user_id: str, trace_map: 
     message = (message or "").strip()
     if not message:
         return "", chat, session_id, trace_map, gr.update()
-    history = [{"role": m["role"], "content": _text(m["content"])} for m in chat]
-    result = answer(message, history, user_id=(user_id or "anonymous").strip(), session_id=session_id, tags=["ui"])
-    chat = [*chat, {"role": "user", "content": message}, {"role": "assistant", "content": result.answer}]
-    trace_map = {**trace_map, len(chat) - 1: result.trace_id}
-    return "", chat, session_id, trace_map, _sources_md(result)
+    history = [{"role": m["role"], "content": _text(m["content"])} for m in chat][-20:]
+    payload = {
+        "question": message,
+        "session_id": session_id,
+        "user_id": (user_id or "").strip() or None,
+        "history": history,
+    }
+    try:
+        with _client() as client:
+            resp = client.post("/v1/chat", json=payload)
+    except httpx.HTTPError as exc:
+        log.warning("API unreachable: %s", exc)
+        reply, details, trace_id = "⚠️ The API is unreachable. Is `python -m app.api` running?", "", None
+    else:
+        if resp.status_code in (200, 503) and "answer" in resp.text:  # 503 = LLM outage, body still has a message
+            data = resp.json()
+            reply, details, trace_id = data["answer"], _sources_md(data), data.get("trace_id")
+        else:
+            reply, details, trace_id = _error_text(resp), "", None
+    chat = [*chat, {"role": "user", "content": message}, {"role": "assistant", "content": reply}]
+    trace_map = {**trace_map, len(chat) - 1: trace_id}
+    return "", chat, session_id, trace_map, details
 
 
 def on_feedback(trace_map: dict, data: gr.LikeData):
@@ -57,35 +88,40 @@ def on_feedback(trace_map: dict, data: gr.LikeData):
     trace_id = trace_map.get(index)
     if trace_id is None or data.liked not in (True, False):
         return
-    langfuse.create_score(
-        name="user_feedback",
-        value=1.0 if data.liked else 0.0,
-        data_type="BOOLEAN",
-        trace_id=trace_id,
-        comment=_text(data.value)[:500],
-    )
+    try:
+        with _client() as client:
+            client.post("/v1/feedback", json={"trace_id": trace_id, "value": int(bool(data.liked))})
+    except httpx.HTTPError as exc:
+        log.warning("feedback not sent: %s", exc)
 
 
 def new_chat():
     return [], str(uuid.uuid4()), {}, ""
 
 
-with gr.Blocks(title="RAG Chatbot · Langfuse observability") as demo:
-    gr.Markdown("## RAG Chatbot\nAnswers come only from your ingested documents. Rate answers with 👍/👎.")
-    session_id = gr.State("")
-    trace_map = gr.State({})
-    with gr.Row():
-        user_id = gr.Textbox(label="User ID (for per-user analytics)", value="demo-user", scale=3)
-        clear = gr.Button("New chat", scale=1)
-    chatbot = gr.Chatbot(height=460, label="Chat")
-    msg = gr.Textbox(placeholder="Ask about your documents…", show_label=False, autofocus=True)
-    with gr.Accordion("Sources & trace", open=False):
-        sources = gr.Markdown()
+def build_ui() -> gr.Blocks:
+    with gr.Blocks(title="FinanceBench RAG · observability demo") as demo:
+        gr.Markdown(
+            "## FinanceBench RAG\nAnswers come only from 84 indexed SEC filings (32 companies). "
+            "Rate answers with 👍/👎."
+        )
+        session_id = gr.State("")
+        trace_map = gr.State({})
+        with gr.Row():
+            user_id = gr.Textbox(label="User ID (for per-user analytics)", value="demo-user", scale=3)
+            clear = gr.Button("New chat", scale=1)
+        chatbot = gr.Chatbot(height=460, label="Chat")
+        msg = gr.Textbox(placeholder="e.g. What was 3M's FY2018 capital expenditure?", show_label=False, autofocus=True)
+        with gr.Accordion("Sources & trace", open=False):
+            sources = gr.Markdown()
 
-    msg.submit(respond, [msg, chatbot, session_id, user_id, trace_map], [msg, chatbot, session_id, trace_map, sources])
-    chatbot.like(on_feedback, [trace_map], None)
-    clear.click(new_chat, None, [chatbot, session_id, trace_map, sources])
+        msg.submit(
+            respond, [msg, chatbot, session_id, user_id, trace_map], [msg, chatbot, session_id, trace_map, sources]
+        )
+        chatbot.like(on_feedback, [trace_map], None)
+        clear.click(new_chat, None, [chatbot, session_id, trace_map, sources])
+    return demo
 
 
 if __name__ == "__main__":
-    demo.queue(default_concurrency_limit=8).launch()
+    build_ui().queue(default_concurrency_limit=8).launch()

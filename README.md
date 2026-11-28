@@ -4,18 +4,19 @@ A RAG service on **free** model APIs (Groq; **no OpenAI key**), instrumented end
 **Langfuse Cloud** for LLM quality (traces, cost, prompts, evals) and **Prometheus + Grafana** for system health.
 Target corpus: FinanceBench (84 SEC filings, 150 human-labeled questions). Embeddings run locally on the GPU.
 
-> Status: Phases 0–2 done (foundations, infrastructure, FinanceBench ingestion on GPU). Next: Phase 3,
-> FinanceBench evals + v0 baseline. FastAPI arrives in Phase 4, Redis features in Phase 7. See "Roadmap".
+> Status: Phases 0–4 done (foundations, infrastructure, GPU ingestion, evals, FastAPI service). Next: Phase 5,
+> retrieval improvements. Redis features arrive in Phase 7, the API container in Phase 9. See "Roadmap".
 
 ## Architecture
 
 ```
 LAPTOP (RTX 4050)                      DOCKER COMPOSE (all ports bound to 127.0.0.1)
-ingestion CLI ── vectors ─────────►    qdrant :6333 (API key)      ◄── retrieve ── app (Gradio now, FastAPI in Phase 4)
-                                       redis  :6379 (password)     ◄── cache / rate limit / history (Phase 7)
-                                       prometheus :9090 ── scrapes qdrant, redis-exporter (+ api in Phase 4)
-                                       grafana :3000   ── dashboards + alert rules, provisioned from git
-app ── traces, scores, cost ──► Langfuse Cloud ◄── eval experiments (CI quality gate)
+ingestion CLI ── vectors ─────────►    qdrant :6333 (API key)      ◄── retrieve ──┐
+                                       redis  :6379 (password)     ◄── Phase 7     │
+                                       prometheus :9090 ── scrapes qdrant, redis   │  (+ api in Phase 9)
+                                       grafana :3000   ── dashboards + alerts      │
+FastAPI :8000 (laptop for now) ── /v1/chat, /v1/feedback, /health, /ready, /metrics ┘   Gradio UI at /ui = API client
+   └── traces, scores, cost ──► Langfuse Cloud ◄── eval experiments (CI quality gate)
 ```
 
 Per question, one Langfuse trace: `guardrail → retrieve → generate-answer` (gpt-oss-120b on Groq, gpt-oss-20b fallback),
@@ -25,11 +26,12 @@ with PII masked before export and scores for injection, retrieval relevance and 
 
 | Path | What |
 |---|---|
-| `app/core/` | settings (`.env`), Langfuse client + PII masking, guardrails |
+| `app/api/` | FastAPI service: routes, schemas, API-key auth, error format, request-context middleware, metrics, readiness |
+| `app/core/` | settings (`.env`), JSON logging, Langfuse client + PII masking, guardrails |
 | `app/rag/` | pipeline, LLM clients + fallback, prompts, embeddings (cuda:0), Qdrant |
 | `app/ingest/` | FinanceBench download, page-aware PDF parsing, token chunking, ingestion CLI |
-| `app/ui/` | Gradio chat UI with 👍/👎 feedback |
-| `evals/` | golden set, evaluators, Langfuse experiments + CI gate |
+| `app/ui/` | Gradio chat UI (calls the API over HTTP) with 👍/👎 feedback |
+| `evals/` | eval datasets, evaluators, experiment runner + budget/shard guards, safety eval |
 | `scripts/` | seed prompts, register model prices, secret scanner |
 | `compose.yaml`, `docker/` | infrastructure, Prometheus config, Grafana provisioning (datasource, dashboards, alerts) |
 | `requirements/` | `*.in` = direct deps, `*.txt` = cross-platform lock files (uv) |
@@ -116,8 +118,37 @@ data folder.
 ```powershell
 python -m scripts.seed_prompts            # RAG prompt -> Langfuse Prompt Management (once)
 python -m scripts.register_model_prices   # Groq prices -> Langfuse cost tracking (once)
-python -m app.ui.gradio_app               # http://127.0.0.1:7860
+python -m app.api                         # API on http://127.0.0.1:8000 · UI /ui · docs /docs
 ```
+
+### API
+
+| Endpoint | Auth | Purpose |
+|---|---|---|
+| `POST /v1/chat` | `X-API-Key` | `{question, session_id?, user_id?, history?}` → answer, status, sources (1-based pages), trace link |
+| `POST /v1/feedback` | `X-API-Key` | `{trace_id, value: 0/1, comment?}` → 204, scores the trace in Langfuse |
+| `GET /health` | none | liveness: process is up (never touches dependencies) |
+| `GET /ready` | none | readiness: Qdrant has points, model loaded on its device, LLM key set; 503 otherwise |
+| `GET /metrics` | none | Prometheus: requests, latency histogram and in-flight requests by route template, plus answers by status |
+
+```powershell
+$key = (Select-String .env -Pattern '^API_KEYS=([^,]+)').Matches[0].Groups[1].Value
+Invoke-RestMethod http://127.0.0.1:8000/v1/chat -Method Post -Headers @{"X-API-Key"=$key} -ContentType application/json -Body '{"question":"What was Nike''s total current assets at the end of FY2019?"}'
+```
+
+Behaviour worth knowing:
+- **Request IDs:** every response carries `X-Request-ID`. A client-supplied one is accepted if it is safe. The same id
+  is in the JSON logs and in the Langfuse trace metadata; `/v1/chat` also returns `X-Trace-Id`.
+- **Errors:** they share one shape: `{"error": {"code", "message", "request_id", "details"}}`. Validation errors never
+  echo submitted values, and 500s never leak internals.
+- **Outages:** when every LLM provider fails, `/v1/chat` returns **503** with `Retry-After`, not a 200. "I don't know"
+  and blocked injections are normal 200s.
+- **Auth:** it fails closed. With no `API_KEYS` configured, `/v1/*` answers 503. Keys are compared in constant time,
+  and logs show only an 8-character fingerprint.
+- **Warm-up:** the embedding model is loaded onto the GPU at startup (~23 s), not on the first request.
+  `/ready` stays 503 until it is done.
+- **Logs:** JSON lines with metadata only. Question text is never logged.
+- **Threading:** one uvicorn worker, so one model copy in VRAM. Blocking work runs in FastAPI's thread pool.
 
 ## Evaluate
 
@@ -190,8 +221,8 @@ Updating dependencies: edit `requirements/*.in` (`base` → `ingest` → `dev`),
 | 0 | repo hygiene, layout, locked deps, ruff, pre-commit, secret scanning | done |
 | 1 | compose: Qdrant, Redis, Prometheus, Grafana (dashboards + alerts as code) | done |
 | 2 | FinanceBench download (HF `datasets` + GitHub PDFs), page-aware parsing, GPU embeddings | done |
-| 3 | unanswerable set, retrieval + numeric evaluators, v0 baseline on the test split | next |
-| 4 | FastAPI service (`/v1/chat`, `/v1/feedback`, `/health`, `/ready`, `/metrics`) | |
-| 5–6 | hybrid search, reranker, company/year filters, model router | |
+| 3 | unanswerable set, retrieval + numeric evaluators, safety eval, v0 baseline (test split: 2 shards pending) | done |
+| 4 | FastAPI service (`/v1/chat`, `/v1/feedback`, `/health`, `/ready`, `/metrics`) | done |
+| 5–6 | hybrid search, reranker, company/year filters, model router | next |
 | 7–8 | Redis (rate limit, cache, history), app metrics + Grafana dashboards/alerts | |
 | 9–12 | API container (GPU), load/failure tests, GitHub Actions, results write-up | |

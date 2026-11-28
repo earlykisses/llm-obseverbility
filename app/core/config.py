@@ -15,6 +15,7 @@ CACHE_DIR = ROOT / ".cache"
 os.environ.setdefault("HF_HOME", str(CACHE_DIR / "huggingface"))
 os.environ.setdefault("FASTEMBED_CACHE_PATH", str(CACHE_DIR / "fastembed"))
 os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")  # Windows without Developer Mode: copies instead
+os.environ.setdefault("GRADIO_ANALYTICS_ENABLED", "False")  # no usage telemetry from the UI
 
 
 class Settings(BaseSettings):
@@ -44,6 +45,16 @@ class Settings(BaseSettings):
     max_tokens: int = 768
     llm_timeout_s: float = 30.0
     groq_daily_token_cap: int = 200_000  # per model, free plan; evals check it before starting
+
+    # --- API ----------------------------------------------------------------
+    api_keys: str = ""  # comma-separated; clients send one in the X-API-Key header. Empty = API refuses /v1 calls
+    api_host: str = "127.0.0.1"
+    api_port: int = 8000
+    api_base_url: str = "http://127.0.0.1:8000"  # where the Gradio UI sends its requests
+    api_warmup: bool = True  # load the embedding model + Qdrant client at startup (tests turn it off)
+    cors_origins: str = ""  # comma-separated browser origins allowed to call the API; empty = none
+    max_question_chars: int = 2000
+    log_json: bool = True
 
     # --- Data ---------------------------------------------------------------
     # Read from RAG_DATA_DIR, not DATA_DIR: a machine-wide DATA_DIR (set by another app) silently
@@ -86,6 +97,14 @@ class Settings(BaseSettings):
     history_turns: int = 4
     prompt_name: str = "rag-answer"
     prompt_label: str = "production"
+
+    @property
+    def api_key_list(self) -> list[str]:
+        return [k.strip() for k in self.api_keys.split(",") if k.strip()]
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
 
     @property
     def tracing_enabled(self) -> bool:

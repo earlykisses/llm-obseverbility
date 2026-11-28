@@ -100,14 +100,18 @@ def answer(
     user_id: str = "anonymous",
     session_id: str | None = None,
     tags: list[str] | None = None,
+    request_id: str | None = None,
 ) -> RagResult:
     s = get_settings()
+    metadata = {"generator_model": s.generator_model, "embedding_model": s.embedding_model}
+    if request_id:  # correlates API logs (request_id) with this trace
+        metadata["request_id"] = request_id
     with propagate_attributes(
         user_id=user_id,
         session_id=session_id,
         tags=["rag", *(tags or [])],
         trace_name="rag-chat",
-        metadata={"generator_model": s.generator_model, "embedding_model": s.embedding_model},
+        metadata=metadata,
     ):
         trace_id = langfuse.get_current_trace_id()
 
@@ -135,7 +139,7 @@ def answer(
             return RagResult(UNAVAILABLE, sources=hits, trace_id=trace_id, status="llm_error")
 
         if resp.used_fallback:
-            _mark("WARNING", f"fallback to {resp.provider}")
+            _mark("WARNING", f"fallback to {resp.provider}/{resp.model}")
         return RagResult(
             answer=clean_answer(resp.text),
             sources=hits,

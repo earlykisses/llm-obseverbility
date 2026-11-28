@@ -1,0 +1,91 @@
+"""HTTP routes: /v1/chat, /v1/feedback (API key required); /health, /ready, /metrics (unauthenticated, local)."""
+
+import logging
+import time
+
+from fastapi import APIRouter, Depends, Request, Response, status
+
+from app.api import health
+from app.api.metrics import RAG_ANSWERS, render
+from app.api.schemas import ChatRequest, ChatResponse, ErrorResponse, FeedbackRequest, Source
+from app.api.security import require_api_key
+from app.core.observability import init_langfuse, trace_url
+from app.rag import pipeline
+
+log = logging.getLogger(__name__)
+router = APIRouter()
+
+AUTH_ERRORS = {401: {"model": ErrorResponse}, 422: {"model": ErrorResponse}, 503: {"model": ErrorResponse}}
+
+
+@router.post("/v1/chat", response_model=ChatResponse, responses=AUTH_ERRORS, tags=["rag"])
+def chat(body: ChatRequest, request: Request, response: Response, key_id: str = Depends(require_api_key)):
+    """Answer a question from the indexed filings. Plain `def`: FastAPI runs it in a worker thread, so the
+    blocking GPU/Qdrant/LLM calls never block the event loop."""
+    started = time.perf_counter()
+    request_id = request.state.request_id
+    result = pipeline.answer(
+        body.question,
+        [m.model_dump() for m in body.history],
+        user_id=body.user_id or f"key:{key_id}",
+        session_id=body.session_id,
+        tags=["api"],
+        request_id=request_id,
+    )
+    RAG_ANSWERS.labels(result.status).inc()
+    if result.trace_id:
+        response.headers["X-Trace-Id"] = result.trace_id
+    if result.status == "llm_error":  # an outage, not an answer: let clients/load balancers see it
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+        response.headers["Retry-After"] = "30"
+    log.info("chat", extra={"rag_status": result.status, "key_id": key_id, "trace_id": result.trace_id})
+    return ChatResponse(
+        answer=result.answer,
+        status=result.status,
+        sources=[
+            Source(
+                doc_name=h.doc_name, page=h.page + 1, company=h.company, score=round(h.score, 4), snippet=h.text[:300]
+            )
+            for h in result.sources
+        ],
+        model=result.model or None,
+        trace_id=result.trace_id,
+        trace_url=trace_url(result.trace_id),
+        request_id=request_id,
+        latency_ms=round((time.perf_counter() - started) * 1000),
+    )
+
+
+@router.post("/v1/feedback", status_code=204, responses=AUTH_ERRORS, tags=["rag"])
+def feedback(body: FeedbackRequest, key_id: str = Depends(require_api_key)) -> Response:
+    """Attach a thumbs up/down to the trace of an earlier answer (Langfuse score `user_feedback`)."""
+    init_langfuse().create_score(
+        name="user_feedback",
+        value=float(body.value),
+        data_type="BOOLEAN",
+        trace_id=body.trace_id,
+        comment=body.comment,
+        metadata={"key_id": key_id},
+    )
+    return Response(status_code=204)
+
+
+@router.get("/health", tags=["ops"])
+def health_check() -> dict:
+    """Liveness: the process is up. Never touches dependencies (a slow DB must not restart the pod)."""
+    return {"status": "ok"}
+
+
+@router.get("/ready", tags=["ops"])
+def ready(response: Response) -> dict:
+    """Readiness: can this instance serve traffic right now? 503 if a critical dependency is down."""
+    report = health.readiness()
+    if not report["ready"]:
+        response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
+    return report
+
+
+@router.get("/metrics", include_in_schema=False)
+def metrics() -> Response:
+    body, content_type = render()
+    return Response(body, media_type=content_type)
