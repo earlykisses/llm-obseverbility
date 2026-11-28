@@ -133,6 +133,24 @@ Bugs found while wiring this up:
 - **Docker Desktop's backend had hung under memory pressure.** That broke `host.docker.internal`, so Prometheus could
   not scrape the API until Docker Desktop was restarted.
 
+## API container (Phase 9, `docker compose up -d`)
+
+| | |
+|---|---|
+| Build | 482 s with cached dependency layers (first build: +~12 min for the CUDA wheels); image **14.5 GB** (CUDA PyTorch + baked models) |
+| Startup to healthy | 37 s (embedding model 11.2 s + reranker 9.5 s on GPU; offline, no Hub calls) |
+| Inside the container | user `app` (uid 10001), torch 2.15.0+cu132 on the RTX 4050, `HF_HUB_OFFLINE=1`, no `.env` in the image |
+| Dependencies | Qdrant via `qdrant:6333` (28,560 points), Redis via `redis:6379` (ping 0.9 ms vs 7 ms from the laptop) |
+| Answers | 3M FY2018 capex "$1,577 million" in 2.7 s (MISS), repeat 18 ms (HIT); off-topic "I don't know" without an LLM call |
+| Retrieval after warm-up (mean, 8 questions) | embed 29 ms, search 96 ms, rerank 620 ms; first request 1.0 s (GPU kernel warm-up) |
+| Monitoring | Prometheus scrapes `api:8000` inside the compose network |
+
+Follow-ups noticed here:
+- **Wasted reranking on off-topic questions.** They pay ~600 ms of reranking before the relevance gate discards
+  them; checking the gate first would cut them to ~150 ms.
+- **Image size.** It is mostly PyTorch's bundled CUDA libraries; slimming it (fewer CUDA components, a smaller
+  base) is a later optimization.
+
 ## RAG quality
 
 | Version | Split | answer acc. | numeric acc. | faithfulness | hallucination | false refusal | page R@5 | doc R@5 | p50 / p95 latency |

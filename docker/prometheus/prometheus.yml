@@ -18,9 +18,9 @@ scrape_configs:
     static_configs:
       - targets: ["redis-exporter:9121"]
 
-  # FastAPI /metrics. Until Phase 9 the API runs on the laptop, reached from the container via
-  # host.docker.internal; in Phase 9 this becomes "api:8000" inside the compose network.
+  # FastAPI /metrics from the `api` container, inside the compose network. (Running the API on the laptop
+  # instead? Use host.docker.internal:8000; that path depends on Docker Desktop's host forwarding.)
   - job_name: api
     scrape_interval: 10s
     static_configs:
-      - targets: ["host.docker.internal:8000"]
+      - targets: ["api:8000"]

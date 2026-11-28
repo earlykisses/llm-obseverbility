@@ -1,0 +1,24 @@
+# The API image copies only app/, data/manifest.json and requirements/base.txt; keep the build context small
+# and make sure secrets/data never reach the Docker daemon.
+.git
+.github
+.claude
+.venv
+.cache
+.gradio
+.ruff_cache
+.pytest_cache
+**/__pycache__
+**/*.pyc
+.env
+.env.*
+data/raw
+data/processed
+data/qdrant
+data/snapshots
+data/docs
+evals
+tests
+docs
+scripts
+*.md

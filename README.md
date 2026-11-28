@@ -58,9 +58,27 @@ Gemini is optional.
 ## Infrastructure
 
 ```powershell
-docker compose up -d          # qdrant, redis, redis-exporter, prometheus, grafana
-docker compose ps             # all should be healthy
+docker compose up -d          # api (GPU) + qdrant, redis, redis-exporter, prometheus, grafana
+docker compose ps             # all should be healthy; the api needs ~1-2 min to load its models
 ```
+
+### The API container (`docker/api/Dockerfile`)
+- **Two stages on `python:3.11-slim`.** The cu132 PyTorch wheels bring the CUDA libraries; the host driver (≤ CUDA 13.3
+  here) reaches the container through Docker's GPU support. Compose reserves GPU `0` and caps memory at 6 GB.
+- **Models are baked in.** bge-base-en-v1.5 and bge-reranker-v2-m3 are downloaded at build time, and Hugging Face
+  runs **offline** at runtime, so a restart never depends on the internet or the Hub.
+- **Non-root** user `app`. The health check uses `/ready`, so "healthy" means models are loaded and Qdrant is
+  reachable.
+- **Minimal contents:** only `app/`, `data/manifest.json` (company names for query understanding) and the serving
+  lock file (`requirements/base.txt`). `.env`, data and tests never enter the build context (`.dockerignore`), and
+  `tests/test_container.py` guards all of this.
+- **Configuration:** the same `.env` as the laptop, with in-network addresses overriding it: `http://qdrant:6333`,
+  `redis://redis:6379/0`. Prometheus scrapes `api:8000` inside the compose network.
+- **Ingestion stays on the laptop GPU** (`python -m app.ingest.pipeline` with `QDRANT_URL=http://127.0.0.1:6333`);
+  the container only serves.
+
+To run the API on the laptop instead (e.g. while developing): `docker compose stop api`, then `python -m app.api`.
+Point the Prometheus `api` target at `host.docker.internal:8000` if you want it scraped.
 
 | UI | URL | Login |
 |---|---|---|
@@ -300,4 +318,5 @@ Updating dependencies: edit `requirements/*.in` (`base` → `ingest` → `dev`),
 | 6 | rule-based model router + per-route metrics and eval support; off until the accuracy A/B | done (A/B pending quota) |
 | 7 | Redis: sliding-window rate limits (fail open/closed), versioned response cache, server-side history | done |
 | 8 | app metrics (LLM tokens/cost/fallbacks, retrieval, cache, limits), RAG service dashboard, 9 app alert rules, runbook; alerts drilled live | done |
-| 9–12 | API container (GPU), load/failure tests, GitHub Actions, results write-up | |
+| 9 | API container: CUDA PyTorch, baked models, offline Hub, non-root, GPU 0 in compose, in-network scraping | done |
+| 10–12 | load/failure tests, GitHub Actions, results write-up | |

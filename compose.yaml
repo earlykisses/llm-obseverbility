@@ -1,6 +1,6 @@
-# Infrastructure for the RAG service.  Start:  docker compose up -d   Status: docker compose ps
+# The RAG service and its infrastructure.  Start: docker compose up -d   Status: docker compose ps
 # Secrets come from .env (git-ignored). Ports bind to 127.0.0.1 only: nothing is exposed to your network.
-# Phase 4/9 adds the `api` service (FastAPI + Gradio) with GPU 0 reserved.
+# The `api` service (FastAPI + Gradio UI, embeddings/reranker on GPU 0) is built from docker/api/Dockerfile.
 name: llm-observability
 
 x-logging: &logging
@@ -102,6 +102,35 @@ services:
       retries: 5
     depends_on:
       prometheus: { condition: service_healthy }
+    logging: *logging
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/api/Dockerfile
+    image: llm-observability-api:latest
+    restart: unless-stopped
+    env_file: .env # LLM/Langfuse/API keys; the lines below override laptop-only values
+    environment:
+      API_HOST: 0.0.0.0
+      QDRANT_URL: http://qdrant:6333
+      REDIS_URL: redis://redis:6379/0
+      API_BASE_URL: http://127.0.0.1:8000 # the mounted Gradio UI calls the API inside the same container
+      RAG_DATA_DIR: /app/data
+    ports:
+      - "127.0.0.1:8000:8000"
+    deploy:
+      resources:
+        limits:
+          memory: 6g # embedding model + reranker + torch ~3-4 GB; caps the laptop's RAM use
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ["0"]
+              capabilities: [gpu]
+    depends_on:
+      qdrant: { condition: service_healthy }
+      redis: { condition: service_healthy }
     logging: *logging
 
 secrets:
