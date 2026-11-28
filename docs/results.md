@@ -230,8 +230,18 @@ free-tier quota.
 ## CI (Phase 11)
 
 **On GitHub:** the first push to `main` ran `ci.yml` (run 46168902088). All 3 jobs passed in ~1 min wall-clock:
-unit tests on CPU 33 s, compose + Prometheus config 13 s, lint/format/secret scan 23 s. `eval.yml` needs the
-snapshot Release first (below).
+unit tests on CPU 33 s, compose + Prometheus config 13 s, lint/format/secret scan 23 s.
+
+The snapshot was then published as the Release `snapshot-financebench_bge-base-en-v1.5_v1` (226,876,416 bytes).
+The first `eval.yml` run (`retrieval-eval` #1, run 46172629801, manual dispatch) **passed** in 12.5 min wall-clock:
+
+| Job | Time | Notes |
+|---|---|---|
+| 6 shards in parallel | 5.9–12.1 min each | snapshot restore 0.4 min; retrieval on CPU 5.1–11.3 min per shard |
+| merge + gate | 0.3 min | ctx_recall@4 ≥ 0.53, page_recall@10 ≥ 0.66, doc_recall@4 ≥ 0.82: passed |
+
+Annotations: only a warning that `actions/*@v4`, `setup-python@v5` and `setup-uv@v6` target Node.js 20 (runners
+force Node 24). Upgrading those action versions is housekeeping.
 
 **Local rehearsal** (Linux `python:3.11-slim` container, CPU torch): each job's steps were replayed in a clean
 container against a throwaway Qdrant `v1.20.2`. actionlint (with shellcheck) passes on all three workflows.
