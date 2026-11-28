@@ -25,7 +25,7 @@ function inline(text, base = {}) {
   const plain = (s) => s && runs.push(new TextRun({ text: s, ...base }));
   while ((m = re.exec(text))) {
     plain(text.slice(last, m.index));
-    if (m[2]) runs.push(new TextRun({ text: m[2], bold: true, ...base }));
+    if (m[2]) runs.push(...inline(m[2], { ...base, bold: true })); // bold may contain `code`
     else if (m[3]) runs.push(new TextRun({ ...base, text: m[3], font: MONO, size: (base.size || 22) - 3, color: "7A2E0E" }));
     else if (m[4]) {
       const url = m[5];

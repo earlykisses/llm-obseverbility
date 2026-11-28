@@ -13,6 +13,14 @@ Embeddings and reranking run on a laptop GPU (RTX 4050, 6 GB).
 > (200K tokens/day per model): dev v1, the router A/B, prompt v2, and the held-out test split. Their rows in
 > [docs/results.md](docs/results.md) fill in as each one runs. See "Roadmap".
 
+**One click (Windows):**
+- **`start.bat`**: starts Docker if needed, starts all services, waits until healthy, and opens the chat UI,
+  Grafana, the API docs and Langfuse (~1 min).
+- **`demo.bat`**: live demo in the terminal (add `--drill` for a live outage and recovery).
+- **`stop.bat`**: stops everything; data is kept.
+
+The talk track is in [docs/PRESENTATION_SCRIPT.md](docs/PRESENTATION_SCRIPT.md).
+
 **Documentation:**
 - [Navigator](NAVIGATOR.md): which file to open for any task.
 - [Project report, SDD and SSD](docs/report/PROJECT_REPORT.md), also as

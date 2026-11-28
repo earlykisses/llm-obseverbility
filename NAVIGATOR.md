@@ -5,6 +5,15 @@ and every file in the project.
 
 ## 1. I want to…
 
+### Run it or show it (one click)
+
+| I want to… | Open |
+|---|---|
+| Start the whole project and open everything | double-click [start.bat](start.bat) (logic in [scripts/start.ps1](scripts/start.ps1)) |
+| Show a live demo in a terminal | double-click [demo.bat](demo.bat); `demo.bat --drill` adds an outage and recovery ([scripts/demo.py](scripts/demo.py)) |
+| Know what to say while presenting | [docs/PRESENTATION_SCRIPT.md](docs/PRESENTATION_SCRIPT.md) (also `.docx` / `.pdf`) |
+| Stop everything (data kept) | double-click [stop.bat](stop.bat) (`stop.bat -Down` also removes the containers) |
+
 ### Understand the project
 
 | I want to… | Open |
@@ -127,6 +136,8 @@ llm-observability/
 ├── requirements/         dependency inputs (*.in) and locks (dev.txt = CUDA, ci.txt = CPU)
 ├── data/                 manifest.json tracked; PDFs, parsed text and Qdrant data are git-ignored
 ├── compose.yaml          all services; compose.loadtest.yaml = load-test overlay
+├── start.bat / stop.bat  one-click start (opens UI, Grafana, docs, Langfuse) and stop
+├── demo.bat              live terminal demo (scripts/demo.py)
 ├── README.md             start here
 ├── NAVIGATOR.md          this file
 └── CLAUDE.md             rules for AI coding agents
@@ -199,6 +210,8 @@ llm-observability/
 | `scripts/qdrant_restore.py` | restore the index (verifies sha256) |
 | `scripts/lock_ci.py` | write `requirements/ci.txt` from `dev.txt` |
 | `scripts/check_secrets.py` | pre-commit secret scanner |
+| `scripts/start.ps1`, `scripts/stop.ps1` | the logic behind `start.bat` / `stop.bat` |
+| `scripts/demo.py` | the live demo behind `demo.bat` (7 scenes, optional outage drill) |
 | `scripts/bench_embeddings.py` | GPU vs CPU embedding benchmark |
 | `scripts/compare_parsers.py` | pypdf vs pdfplumber comparison |
 

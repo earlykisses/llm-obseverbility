@@ -169,6 +169,14 @@ To stage a new prompt: `python -m scripts.seed_prompts --prompt v2 --label stagi
 
 ## 8. Run the API and the UI
 
+**One click (Windows):** after steps 1–7, double-click **`start.bat`** in the project folder. It:
+1. starts Docker Desktop if it isn't running;
+2. runs `docker compose up -d`, which builds the API image the first time (~15 min);
+3. waits until every service is healthy (~1 min);
+4. opens the chat UI, Grafana, the API docs and Langfuse.
+
+`demo.bat` then runs a live terminal demo, and `stop.bat` stops everything. The manual equivalents follow.
+
 **Option 1: in Docker** (the production-like way; needs an NVIDIA GPU as written):
 
 ```powershell

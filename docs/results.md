@@ -242,7 +242,9 @@ The first `eval.yml` run (`retrieval-eval` #1, run 46172629801, manual dispatch)
 
 Annotations: only a warning that `actions/*@v4`, `setup-python@v5` and `setup-uv@v6` target Node.js 20 (runners
 force Node 24). Fixed right after: all actions moved to their current Node 24 majors (`checkout@v7`,
-`setup-python@v7`, `cache@v6`, `upload-artifact@v7`, `download-artifact@v8`, `setup-uv@v10.4.0`, which publishes no moving major tag). Every input the
+`setup-python@v7`, `cache@v6`, `upload-artifact@v7`, `download-artifact@v8`, `setup-uv@v10.4.0`, which publishes no moving major tag).
+`retrieval-eval` #2 on the upgraded actions passed in 12.3 min with **0 annotations**: shards 6.9–11.8 min,
+snapshot restore 0.5–0.7 min, gate 0.4 min. Every input the
 workflows use was checked against each new `action.yml`.
 
 **Local rehearsal** (Linux `python:3.11-slim` container, CPU torch): each job's steps were replayed in a clean

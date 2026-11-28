@@ -28,7 +28,11 @@ $configs = @(
     @{ out = (Join-Path $root "docs\HANDOVER.docx"); title = "Handover Guide";
        subtitle = "Running, operating and extending the LLM Observability RAG service";
        meta = @("**Repository:** <https://github.com/earlykisses/llm-obseverbility>", "**Date:** $today", "**Audience:** an engineer taking over or reusing the project");
-       baseDir = (Join-Path $root "docs"); files = @((Join-Path $root "docs\HANDOVER.md")) }
+       baseDir = (Join-Path $root "docs"); files = @((Join-Path $root "docs\HANDOVER.md")) },
+    @{ out = (Join-Path $root "docs\PRESENTATION_SCRIPT.docx"); title = "Presentation Script";
+       subtitle = "A 10-12 minute walkthrough with a live demo of the LLM Observability RAG service";
+       meta = @("**Repository:** <https://github.com/earlykisses/llm-obseverbility>", "**Date:** $today", "**Run first:** start.bat, then demo.bat --drill");
+       baseDir = (Join-Path $root "docs"); files = @((Join-Path $root "docs\PRESENTATION_SCRIPT.md")) }
 )
 $env:NODE_PATH = (Join-Path $NodeModules "node_modules")
 foreach ($c in $configs) {
