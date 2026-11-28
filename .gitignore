@@ -1,23 +1,46 @@
-# secrets
+# secrets: real keys live only in .env (copy .env.example); never commit them
 .env
 .env.*
 !.env.example
-.claude/settings.local.json
+*.pem
+*.key
+secrets/
 
 # python
 .venv/
+venv/
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
+build/
+dist/
 .pytest_cache/
 .ruff_cache/
+.mypy_cache/
+.coverage
+htmlcov/
 
-# data & models (large / regenerable; tracked via data/manifest.json in Phase 2)
+# data & models: large or regenerable (python -m app.ingest.financebench / app.ingest.pipeline).
+# data/manifest.json IS tracked: it pins exactly which filings (and checksums) the index was built from.
 data/qdrant/
 data/raw/
 data/processed/
+data/snapshots/
 *.snapshot
 models/
 
 # tools & caches (uv, Hugging Face models/datasets, fastembed) kept on the project drive
 .gradio/
 .cache/
+
+# run outputs that don't belong in history (curated results live in evals/results/ and docs/results.md)
+*.log
+loadtest/*.csv
+/retrieval*.json
+
+# editors, OS, local agent tooling
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+.claude/
