@@ -50,14 +50,14 @@ jobs:
       EMBED_DEVICE: cpu
       APP_ENV: ci
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/restore-index
       - name: Retrieve (dev split, serving config, every 6th question)
         run: >-
           python -m evals.run_retrieval --split dev --only serving
           --shard ${{ matrix.shard }}/6 --out retrieval-shard-${{ matrix.shard }}.json
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: retrieval-shard-${{ matrix.shard }}
           path: retrieval-shard-${{ matrix.shard }}.json
@@ -68,9 +68,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: retrieval-shard-*
           merge-multiple: true
@@ -94,7 +94,7 @@ jobs:
           print("| " + " | ".join(str(r[k]) for k in keys) + " |")
           print("\nGate: ctx_recall@4 >= 0.53, page_recall@10 >= 0.66, doc_recall@4 >= 0.82")
           EOF
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: retrieval-eval

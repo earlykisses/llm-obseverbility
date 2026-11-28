@@ -57,7 +57,7 @@ jobs:
       LANGFUSE_SECRET_KEY: ${{ secrets.LANGFUSE_SECRET_KEY }}
       LANGFUSE_BASE_URL: ${{ secrets.LANGFUSE_BASE_URL || 'https://cloud.langfuse.com' }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/restore-index
       - name: Eval (exit 1 = gate failed, 2 = invalid run, 3 = over the token budget)
@@ -75,7 +75,7 @@ jobs:
           read -ra under <<< "$FAIL_UNDER"
           read -ra over <<< "$FAIL_OVER"
           python -m evals.run_experiment "${args[@]}" --fail-under "${under[@]}" --fail-over "${over[@]}"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: llm-eval-${{ inputs.split }}

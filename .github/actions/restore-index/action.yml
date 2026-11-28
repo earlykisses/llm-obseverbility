@@ -15,7 +15,7 @@ runs:
           echo "sha=$(jq -r .sha256 "$meta")"
         } >> "$GITHUB_OUTPUT"
     - id: cache
-      uses: actions/cache@v4
+      uses: actions/cache@v6
       with:
         path: data/snapshots
         key: qdrant-snapshot-${{ steps.snap.outputs.sha }}
@@ -30,7 +30,7 @@ runs:
       env:
         FILE: ${{ steps.snap.outputs.file }}
       run: python -m scripts.qdrant_restore "data/snapshots/$FILE"  # checks sha256, size and point count
-    - uses: actions/cache@v4
+    - uses: actions/cache@v6
       with:
         path: .cache/huggingface  # app/_env.py points HF_HOME here: models (~2.6 GB) + the questions dataset
         key: hf-${{ hashFiles('app/core/config.py', 'app/ingest/financebench.py') }}

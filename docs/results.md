@@ -241,7 +241,9 @@ The first `eval.yml` run (`retrieval-eval` #1, run 46172629801, manual dispatch)
 | merge + gate | 0.3 min | ctx_recall@4 ≥ 0.53, page_recall@10 ≥ 0.66, doc_recall@4 ≥ 0.82: passed |
 
 Annotations: only a warning that `actions/*@v4`, `setup-python@v5` and `setup-uv@v6` target Node.js 20 (runners
-force Node 24). Upgrading those action versions is housekeeping.
+force Node 24). Fixed right after: all actions moved to their current Node 24 majors (`checkout@v7`,
+`setup-python@v7`, `cache@v6`, `upload-artifact@v7`, `download-artifact@v8`, `setup-uv@v10`). Every input the
+workflows use was checked against each new `action.yml`.
 
 **Local rehearsal** (Linux `python:3.11-slim` container, CPU torch): each job's steps were replayed in a clean
 container against a throwaway Qdrant `v1.20.2`. actionlint (with shellcheck) passes on all three workflows.
