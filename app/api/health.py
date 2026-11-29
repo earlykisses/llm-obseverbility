@@ -7,6 +7,7 @@ key is configured; real LLM failures show up as 503s from /v1/chat and in the ra
 import logging
 import time
 
+from app.core import injection
 from app.core.config import get_settings
 from app.rag import cache, embeddings
 from app.rag.prompts import get_rag_prompt
@@ -25,6 +26,10 @@ def warmup() -> dict:
         t = time.perf_counter()
         embeddings.rerank_scores(model, "warm-up", ["warm-up"])
         timings["reranker_s"] = round(time.perf_counter() - t, 2)
+    if get_settings().injection_classifier:
+        t = time.perf_counter()
+        injection.warmup()
+        timings["injection_classifier_s"] = round(time.perf_counter() - t, 2)
     t = time.perf_counter()
     qdrant().collection_exists(get_settings().collection)
     cache.corpus_version()  # known before Qdrant can fail: cached answers then survive a Qdrant outage

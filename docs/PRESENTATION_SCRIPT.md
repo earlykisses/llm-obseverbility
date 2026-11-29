@@ -85,7 +85,7 @@ sequence diagrams in the report (SSD 1 and SSD 4).
 **Show:** GitHub → Actions (green runs), then Releases (the snapshot).
 
 **Say:**
-> "Every push runs lint, a secret scan and 154 tests. Pull requests that touch retrieval run a quality gate: CI
+> "Every push runs lint, a secret scan and 164 tests. Pull requests that touch retrieval run a quality gate: CI
 > restores the exact production index from a checksummed snapshot in a GitHub Release, and runs the real retrieval
 > config on CPU in six parallel jobs. CPU results match the GPU question for question, and the gate fails a PR that
 > drops recall.
@@ -98,8 +98,9 @@ sequence diagrams in the report (SSD 1 and SSD 4).
 **Say:**
 > "To sum up: measured quality, measured cost, measured failure behaviour, and everything needed for someone else
 > to run it. That means dashboards, alerts with runbooks, a 42-page design document and a step-by-step handover
-> guide. Next I'd replace the regex injection guard with a classifier, because it currently catches 0% of a public
-> attack set, and add a concurrency limit for LLM calls."
+> guide. The latest round replaced a regex injection guard that caught 0% of a public attack set with a measured
+> classifier, added a concurrency limit for LLM calls, and cut the image by 2.7 GB. Next is accuracy round 2:
+> twelve improvements, each with a measured cost."
 
 ## Likely questions, with short answers
 
@@ -114,6 +115,7 @@ sequence diagrams in the report (SSD 1 and SSD 4).
 | How would this scale? | The API is stateless (state is in Redis and Qdrant), so you add replicas behind a load balancer. The measured bottleneck is GPU query embedding, so the next step is batching or a second GPU worker. |
 | What would you do differently? | Build the eval harness and the quota guards on day one. A quota-exhausted run once silently mixed two models, which is why evals now never fall back. |
 | How much does it cost? | $0 in APIs (free tiers). At Groq list prices an answer is about $0.0003; cost per model is on the Grafana dashboard. |
+| How do you stop prompt injection? | Two layers: a regex for obvious phrasings, then a DeBERTa classifier on the GPU (~30–75 ms). I measured it against Meta's Prompt Guard 2: DeBERTa caught 36.7% of a public attack set (the regex caught 0%), with 0 of 180 real questions blocked. Prompt Guard on Groq would add ~0.8 s to every request and hit a daily request cap. |
 | Is the data private? | Ports bind to localhost, keys stay in `.env` (secret scan in CI), PII is masked before traces leave the machine, and no question text goes into logs or metrics. |
 
 ## After the presentation

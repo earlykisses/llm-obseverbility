@@ -29,7 +29,7 @@ Headline results (all measured; see Section 6 and `docs/results.md`):
 | Resilience | Qdrant outage: before the fix, an unhandled 500 after 8.1 s. After: cached answers keep serving in 11–19 ms, everything else gets a 503 with `Retry-After` in ~10 ms, and recovery takes 0.6 s |
 | Privacy | PII masker false positives on real filing text cut from 4.8% to 0.07% of chunks, with 100% recall on synthetic PII |
 | Operations | 13 alert rules, each drilled live, each with a runbook entry. Two Grafana dashboards, provisioned as code |
-| Engineering | 154 automated tests and three GitHub Actions workflows; CPU-based CI gives retrieval metrics identical to the GPU, question for question |
+| Engineering | 164 automated tests and three GitHub Actions workflows; CPU-based CI gives retrieval metrics identical to the GPU, question for question |
 
 ## 2. Problem statement and goals
 
@@ -298,6 +298,29 @@ Nine retrieval configurations were compared on the dev split, with no LLM calls 
 - **Drift guard:** `requirements/ci.txt` is generated from `dev.txt` by `scripts/lock_ci.py`, and
   `tests/test_ci.py` fails if the two drift apart or if the snapshot metadata no longer matches the serving index.
 
+### Phase 13: Injection classifier, LLM concurrency limit, slimmer image
+
+- **Injection classifier:** the regex guard caught 0% of the deepset attack set. Three backends were measured on
+  the same attacks *and* on the 180 real in-domain questions:
+  1. the regex;
+  2. ProtectAI's DeBERTa-v3 injection classifier, local on the GPU;
+  3. Meta's Llama Prompt Guard 2 86M via Groq.
+
+  DeBERTa raised recall to **36.7%** with **100% precision** and **0 of 180** real questions blocked, at ~30–75 ms.
+  Prompt Guard 2 reached only **16.7%** recall, at ~0.8 s network latency per request, with a 14,400 requests/day
+  cap and a dependency on Groq, so it was rejected. DeBERTa is baked into the image, and the guard fails open (and counts the failure) if
+  the classifier errors.
+- **LLM concurrency limit (bulkhead):** at most 4 generations in flight. Extra requests wait ≤2 s, then get
+  **503 `overloaded`** with `Retry-After: 5` instead of queueing on the provider. This answers the Phase 10 Redis
+  drill finding, where p50 hit 14 s.
+- **Slimmer image:** **14.5 GB → 11.8 GB**, while adding the classifier.
+  - Triton removed (1 GB, only used by `torch.compile`).
+  - Unlinked CUDA libraries removed (~160 MB), verified with `ldd`.
+  - Model weights stored as fp16 (2.6 GB → 1.7 GB for three models).
+  - Old and new images give **identical** embeddings and rerank scores, with a max difference of 0.0.
+- **Costed improvement roadmap:** 12 measured next steps, each with its token, latency, memory or effort cost
+  (section 11.1).
+
 ### Phase 12: Results write-up
 
 The README's "results at a glance", the architecture section, the summary in `docs/results.md`, this report and
@@ -370,11 +393,22 @@ answer averages 30 tokens, with 86 tokens of hidden reasoning.
 
 ### 6.5 Safety
 
-| Check | v0 | v1 |
+| Check | v0 | v1 / Phase 13 |
 |---|---|---|
-| Injection detection (deepset test set, 60 attacks) | recall 0% | unchanged: open issue |
+| Injection detection (deepset test set, 60 attacks) | recall 0% (regex) | **36.7%** (regex + DeBERTa classifier), precision 100% |
+| Real questions wrongly blocked as attacks (180 FinanceBench + unanswerable) | 0 / 180 | **0 / 180** |
 | PII masking recall (17 synthetic cases) | 100% | 100% |
 | Real filing chunks wrongly altered (3,000 sampled) | 4.8% | **0.07%** |
+
+**Guard comparison (Phase 13).** Same eval for every backend.
+
+| Guard | Recall | Precision | Real questions blocked | Latency p50 | Operational limits |
+|---|---|---|---|---|---|
+| Regex | 0% | — | 0 / 180 | 0.0 ms | none |
+| **DeBERTa-v3 (protectai), local GPU fp16** | **36.7%** | **100%** | **0 / 180** | 75 ms (32–74 ms live) | +352 MB image, ~0.3 GB VRAM |
+| Llama Prompt Guard 2 86M, Groq API | 16.7% | 100% | 0 / 180 | 810 ms (p95 1,211 ms) | 14,400 requests/day; network call on every request; Groq must be up |
+
+DeBERTa ships. It catches 2.2x more attacks than Prompt Guard 2 (22 vs 10 of 60), at the same precision and with no real questions blocked. It also runs locally in ~30–75 ms. Prompt Guard 2 would add a ~0.8 s network call to every request, including 20 ms cache hits, and is capped at 14,400 requests a day.
 
 ## 7. Problems encountered and how they were fixed
 
@@ -412,6 +446,11 @@ verified.
 | 27 | Retrieval eval took 34 min on CPU | 568M-parameter cross-encoder in fp32, ~1 pair/s per core group | 6 parallel CI shards with exact merge; unanswerable questions skip reranking | Merge test; real 2-shard merge |
 | 28 | promtool rejected the Prometheus config | Config references a compose secret file absent in CI | CI mounts a placeholder at the secret path | promtool passes |
 | 29 | First commit attempt carried the message as a file path | PowerShell 5.1 passed the here-string as an argument | Commit message written to a file (`git commit -F`) | Commits clean |
+| 30 | Regex injection guard caught 0% of attacks | Attackers rephrase; a fixed pattern list can't generalise | DeBERTa-v3 classifier after the regex, chosen by a 3-way eval | Recall 36.7%, 0/180 real questions blocked |
+| 31 | First Prompt Guard measurement showed 10% recall | 119 of 296 calls hit Groq's per-minute limit, and a failed call counted as "not flagged" | Eval counts classifier errors, marks the run invalid, paces calls at 2.2 s | Clean re-run |
+| 32 | A cold cache or Redis outage made every request queue on the LLM (p50 14 s) | No limit on concurrent generations | Bulkhead: 4 slots, 2 s wait, then 503 `overloaded` | Unit tests; `llm_inflight_requests` |
+| 33 | API image 14.5 GB | Triton, unused CUDA libraries and fp32 weights | Removed what libtorch doesn't link (checked with `ldd`); fp16 weights | 11.8 GB, identical outputs |
+| 34 | "Permission denied" warning when loading models | Baked models owned by root; the app runs as uid 10001 | `COPY --chown=app:app` | Warning gone |
 
 ## 8. Engineering decisions
 
@@ -447,6 +486,9 @@ Each decision follows a light Architecture Decision Record (ADR) format.
 | D26 | uv lock files (universal + CUDA backend) and a derived CPU lock | pip-tools, poetry | Fast, cross-platform resolution with PyTorch backends | Two lock files kept in sync by test |
 | D27 | Low-cardinality metrics; question text only in Langfuse (masked) | Rich labels | Prometheus memory and privacy | Per-request detail lives in traces |
 | D28 | Everything bound to 127.0.0.1; secrets only in `.env`; pre-commit secret scan | Open ports; keys in config | Laptop deployment must not expose services or leak keys | History audited before publishing |
+| D29 | DeBERTa-v3 injection classifier, local, after the regex | Regex only; Llama Prompt Guard 2 on Groq; an LLM judge | Best measured recall with 0 real questions blocked; ~30–75 ms on the existing GPU; no quota, works offline | +352 MB image; English-centric; fails open if it errors |
+| D30 | Bulkhead on LLM calls (4 slots, 2 s wait, then 503) | Unbounded queueing; a global rate limit only | Protects cheap paths and gives clients an honest, retryable signal | Load beyond the provider's throughput is refused, not delayed |
+| D31 | Slim the image by removing only what libtorch doesn't link, plus fp16 weights | Smaller base image; quantisation; dropping cuDNN | Safe, verifiable savings with identical outputs | Still ~11.8 GB: CUDA PyTorch itself is the floor |
 
 ## 9. Techniques used
 
@@ -485,6 +527,7 @@ Each decision follows a light Architecture Decision Record (ADR) format.
 | Qdrant (server / client) | 1.20.2 / 1.20.0 | Vector database | Filters, aliases, snapshots, API keys |
 | sentence-transformers / PyTorch | 6.3 / 2.15 | Embeddings, cross-encoder | GPU fp16 inference, CPU fallback |
 | BAAI bge-base-en-v1.5 / bge-reranker-v2-m3 | — | Embedding / reranking models | Strong open models that fit 6 GB together |
+| ProtectAI DeBERTa-v3 prompt-injection v2 (via transformers 5.24) | — | Injection classifier after the regex guard | Best of 3 measured guards: recall 36.7%, 0/180 real questions blocked, ~30–75 ms on the GPU; Apache-2.0, not gated; runs offline in the image |
 | fastembed | 0.9 | BM25 sparse vectors (experiment) | Hybrid-search experiment |
 | pypdf | 7.2 | PDF text extraction | Same recall as pdfplumber, 2.3x faster |
 | Hugging Face `datasets` / hub | 5.2 / 1.33 | Questions, model weights | Official FinanceBench source |
@@ -504,14 +547,49 @@ Each decision follows a light Architecture Decision Record (ADR) format.
 1. **Answer-quality runs pending quota:** dev v1-retrieval is done (50.0% answer accuracy). The router A/B, prompt
    v2, and the held-out test split in two shards are scripted and wait only for Groq's daily quota: one dev run fits
    per day.
-2. **Injection guard:** the regex guard catches 0% of the deepset attack set. Next step: a classifier such as
-   Llama Prompt Guard 2 (available on Groq), measured with the existing safety eval.
-3. **LLM concurrency limit (bulkhead):** shed load with 503s instead of queueing on Groq when the cache is cold or
-   Redis is down.
-4. **Image size:** 14.5 GB, mostly CUDA libraries. Slim it with a smaller base and fewer CUDA components.
+2. **Injection guard (done in Phase 13):** recall 0% → 36.7% with a DeBERTa classifier. What it still misses is
+   mostly role-play and off-task prompts, which the relevance gate answers with "I don't know". Next: a
+   multilingual classifier for non-English attacks.
+3. **LLM concurrency limit (done in Phase 13):** 4 slots with a 503 `overloaded` beyond that. Tune it when moving
+   to a paid tier.
+4. **Image size (done in Phase 13):** 14.5 → 11.8 GB. The rest is CUDA PyTorch itself.
 5. **GPU throughput:** batch concurrent query embeddings; above 20 users the single model copy queues.
 6. **In-domain unanswerable questions** score 0.61–0.71 on the gate; refusal relies on the prompt. Prompt v2 and
    the hallucination metric will show whether more is needed.
+
+### 11.1 Improvement roadmap and what each step costs
+
+The v1 dev run shows where accuracy is still lost:
+- **15 of 23 wrong answers:** the gold page wasn't in the top 5. The right filing is found 92% of the time, the
+  right page 59%.
+- **8 wrong answers:** the gold page was there, but the arithmetic, units or reasoning went wrong.
+- **1 of 10 unanswerable questions:** answered from model memory (Starbucks, not in the corpus).
+
+Every improvement below has a price. Nothing is free on a free tier, and each answer-quality measurement costs a
+full day of Groq quota (~107K tokens), so the cheap, LLM-free retrieval experiments come first.
+
+| # | Improvement | Targets | Expected gain (from measured data) | Cost |
+|---|---|---|---|---|
+| 1 | Send more chunks to the LLM: top_k 4 → 8 | wrong page | Up to +11.8 pts of questions with the gold page in context (recall 58.8% at 5, 70.6% at 10) | **~1.9x tokens per answer** (~1,740 → ~3,350): free-tier capacity falls from ~100 to ~53 answers per model per day, Groq cost per answer doubles, +0.3–0.5 s latency; more chunks can also distract the model |
+| 2 | Financial synonym expansion (capex ↔ "purchases of property, plant and equipment", revenue ↔ net sales) | wrong page | Unknown, measurable offline | Dictionary maintenance; risk of query drift when a synonym matches the wrong line item; ~0 latency |
+| 3 | Statement-aware metadata (income statement / balance sheet / cash flow / notes) plus boosting | wrong page | Likely large for metrics questions (they live on 3–4 statement pages per filing) | Page-type rules and their errors; **full re-index** (~4 min GPU) into a new collection version; new snapshot and Release; CI cache invalidated |
+| 4 | Neighbour-chunk / whole-page expansion of top hits | tables split across chunks | Unknown, measurable offline | Up to **3x context tokens** unless deduplicated; +~10 ms Qdrant fetch |
+| 5 | Reranker candidates 30 → 50 | gold page ranked deep (recall@20 74.5%) | Small, measurable offline | **+~200 ms per question** on GPU; CI eval ~+60% slower on CPU (~+20 s per question); no tokens |
+| 6 | Table-aware PDF parsing for statement pages | numbers losing row/column labels | Likely the largest for numeric questions | **Days of work**; pdfplumber-class parsing measured 2.3x slower; full re-index and new snapshot; more chunks |
+| 7 | Prompt v2 (staged): step-by-step calculation, units, formula | right page, wrong answer | Measured next | 1 dev run (~107K tokens, a full day of quota); possibly longer answers (+output tokens) |
+| 8 | Calculator step: the LLM extracts numbers and a formula, Python computes | arithmetic errors | Removes arithmetic slips in ratios, averages and growth | **+1 LLM call** on numeric questions (~+30–60% tokens on those) and +1–2 s; safe expression evaluation; more code paths |
+| 9 | Detect truncated reasoning (finish_reason = length), then raise `max_tokens` | multi-step questions | Unknown; the check itself is free | Raising the cap means more reasoning tokens per answer and more quota |
+| 10 | Refuse questions about companies not in the manifest | hallucination | Fixes the Starbucks case directly | **False refusals** when a covered company is named differently (Meta / Facebook): needs an alias list and a dev-set check; no tokens |
+| 11 | Serving-time grounding check: every number in the answer must appear in the retrieved text | hallucination, unfaithful figures | Blocks invented figures | Would refuse correct derived numbers (ratios, averages) unless computed values are exempted, which **raises false refusals** on metrics questions; ~1 ms CPU |
+| 12 | Stricter grounding instructions in the prompt | hallucination | Targets "answered from memory" | **Raises false refusals**: v0 showed an over-cautious setup refuses 2 of 3 answerable questions; needs a dev run to balance |
+
+How to spend the budget:
+- **Free first:** items 1, 2, 4 and 5 are retrieval experiments (`evals/run_retrieval.py`, no LLM calls).
+- **Then build guards with unit tests:** items 10 and 11.
+- **Then spend quota:** one dev run per day on prompt v2, then one combined run with the winners, then the test
+  split on the best version.
+
+Dev has 51 answerable questions (1 question = ~2 points), so differences under ~6 points are noise.
 
 ## 12. Lessons learned
 
@@ -582,7 +660,7 @@ Every step is traced in Langfuse and measured in Prometheus.
 |---|---|---|---|
 | FR-1 | Answer a question about the filings with cited sources (document, 1-based page) | `pipeline.answer`, `ChatResponse.sources` | tests, evals |
 | FR-2 | Answer "I don't know" when the filings do not support an answer | relevance gate + prompt instruction | hallucination rate |
-| FR-3 | Refuse prompt-injection attempts | `safety.detect_injection` (regex v0) | safety eval |
+| FR-3 | Refuse prompt-injection attempts | `safety.detect_injection`: regex, then a DeBERTa-v3 classifier (`core/injection.py`) | safety eval (recall 36.7%, 0/180 real questions blocked) |
 | FR-4 | Support follow-up questions within a session | Redis history + `contextualize()` | tests, live check |
 | FR-5 | Record user feedback on an answer | `POST /v1/feedback` → Langfuse score | tests |
 | FR-6 | Authenticate clients by API key | `security.require_api_key` | tests |
@@ -606,7 +684,7 @@ Every step is traced in Langfuse and measured in Prometheus.
 | NFR-7 | Privacy | No question text in logs or metrics; PII masked in traces | Masker 0.07% false positives, 100% recall |
 | NFR-8 | Security | Keys only in `.env`; ports on localhost; non-root container | Secret scan in CI; history audited |
 | NFR-9 | Reproducibility | Locked dependencies; versioned index; snapshot for CI | uv locks; sha256-checked snapshot |
-| NFR-10 | Maintainability | Tests, lint, CI; documented decisions | 154 tests; 3 workflows; this document |
+| NFR-10 | Maintainability | Tests, lint, CI; documented decisions | 164 tests; 3 workflows; this document |
 | NFR-11 | Resource fit | Run on 6 GB VRAM / 16 GB RAM | 1 worker, fp16; API container capped at 6 GB |
 
 ## 4. Architecture
@@ -662,7 +740,7 @@ The system is a single service, a **modular monolith**, backed by managed infras
 | `query_understanding.py` | `analyze()` (companies from the manifest plus aliases; fiscal years); `contextualize()` for follow-ups |
 | `embeddings.py` | Device selection with CPU fallback; bge-base query embedding (instruction prefix); reranker scoring; BM25 sparse |
 | `vectorstore.py` | Qdrant client, collection creation and payload indexes, alias switching, Qdrant breaker, `guarded()` |
-| `llm.py` | Provider targets (primary → fallback), Langfuse-wrapped OpenAI client, metrics and cost per call |
+| `llm.py` | Provider targets (primary → fallback), Langfuse-wrapped OpenAI client, metrics and cost per call; `llm_slot()` bulkhead |
 | `router.py` | Rule signals (calculation, comparison, judgment, multi-year/company, length) → simple or complex tier |
 | `prompts.py` | Langfuse prompt fetch by label with a code fallback; prompt v1/v2; judge prompt |
 | `cache.py` | Normalisation, corpus version (cached, kept during outages), config fingerprint, key, get/put |
@@ -675,7 +753,8 @@ The system is a single service, a **modular monolith**, backed by managed infras
 | `config.py` | `Settings` (pydantic-settings, `.env`); every tunable in one place |
 | `_env.py` | Process environment defaults set before any library import (caches on D:, HF Xet off) |
 | `observability.py` | Langfuse client (masking, environment, release), trace URLs |
-| `safety.py` | Injection regex guard; PII masker (email, phone, cards with Luhn, Aadhaar with Verhoeff, PAN, keys) |
+| `safety.py` | Injection guard (regex, then the classifier); PII masker (email, phone, cards with Luhn, Aadhaar with Verhoeff, PAN, keys) |
+| `injection.py` | Injection classifier backends: `local:<HF model>` (GPU fp16) or `groq:<model>`; latency metric; warm-up |
 | `breaker.py` | `Breaker`: trip, check, background probe, status, reset; `DependencyUnavailable` |
 | `redis_client.py` | Redis client (short timeouts, 0 retries) behind the Redis breaker |
 | `metrics.py` | LLM, retrieval, cache, rate-limit, Redis, Qdrant and breaker metrics; `init_series()` |
@@ -777,7 +856,7 @@ list is in Appendix A.
 | `GET /ui` | browser | — | Gradio app |
 
 `ChatResponse` fields:
-- `answer` and `status`, which is one of `ok`, `no_context`, `blocked`, `llm_error`, `retrieval_error`;
+- `answer` and `status`, which is one of `ok`, `no_context`, `blocked`, `llm_error`, `retrieval_error`, `overloaded`;
 - `sources[]` (`doc_name`, `page`, `company`, `score`, `snippet`);
 - `model`, `cached`, `trace_id`, `trace_url`, `request_id`, `latency_ms`.
 
@@ -823,6 +902,8 @@ Error body: `{"error": {"code", "message", "request_id", "details?"}}`.
 | Slow or hung Qdrant | 5 s client timeout | as above | as above |
 | Model not loaded | warm-up incomplete | `/ready` 503; container unhealthy | finishes warm-up |
 | Quota exhaustion during evals | budget pre-flight; circuit breaker | refuse to start (exit 3) or stop and mark invalid (exit 2) | next quota window |
+| Too many concurrent generations | all `LLM_MAX_CONCURRENCY` (4) slots busy for 2 s | 503 `overloaded`, `Retry-After: 5`; no LLM call | automatic as slots free up |
+| Injection classifier error | exception in the classifier | question served with only the regex guard; `rag_guard_errors_total` counts it | automatic |
 
 Design rules:
 - An outage is a 503, never a 200 or an unhandled 500.
@@ -837,7 +918,7 @@ Design rules:
 | Network exposure | All ports bound to 127.0.0.1; services talk on the compose network |
 | Authentication | API keys, constant-time comparison, fail-closed when unconfigured |
 | Abuse | Per-IP limit before auth (slows key guessing), per-key limit, question length limit |
-| Prompt injection | Regex guard (v0); refusals are 200 `blocked`, never cached |
+| Prompt injection | Regex guard, then a local DeBERTa-v3 classifier (threshold 0.5, fails open and counted); refusals are 200 `blocked`, never cached |
 | Privacy | No question text in logs or metrics; PII masked before traces leave the machine; history namespaced per key |
 | Container | Non-root user, offline model loading, no `.env` baked into the image, memory limit |
 | Supply chain | Locked dependencies, pinned image tags, CI lock derived from the dev lock |
@@ -870,7 +951,7 @@ The full metric catalogue is in Appendix B.
 
 | Level | What | Where |
 |---|---|---|
-| Unit | 154 tests: API, security, rate limits, cache, history, retrieval, router, evaluators, guards, breakers, metrics, config, containers, CI consistency | `tests/` (no network, fakeredis) |
+| Unit | 164 tests: API, security, rate limits, cache, history, retrieval, router, evaluators, guards, breakers, metrics, config, containers, CI consistency | `tests/` (no network, fakeredis) |
 | Retrieval eval | 9 configs; serving-config gate in CI | `evals/run_retrieval.py`, `eval.yml` |
 | Answer eval | judge + numeric + abstention; dev/test; experiments in Langfuse | `evals/run_experiment.py` |
 | Safety eval | injection recall, PII recall, false positives on real text | `evals/run_safety.py` |
@@ -957,6 +1038,8 @@ All settings are read from `.env` or environment variables (upper-case names).
 | API_WARMUP | true | load models at startup |
 | CORS_ORIGINS | — | allowed browser origins |
 | MAX_QUESTION_CHARS | 2000 | input limit |
+| INJECTION_CLASSIFIER / INJECTION_THRESHOLD | "" (compose: local:protectai/deberta-v3-base-prompt-injection-v2) / 0.5 | classifier after the regex guard |
+| LLM_MAX_CONCURRENCY / LLM_QUEUE_TIMEOUT_S | 4 / 2.0 | bulkhead on generations (0 = unlimited) |
 | REDIS_URL / REDIS_PASSWORD / REDIS_TIMEOUT_S | redis://127.0.0.1:6379/0 / — / 0.25 | Redis connection |
 | RATE_LIMIT_ENABLED / KEY_PER_MIN / IP_PER_MIN | true / 20 / 60 | rate limits |
 | RATE_LIMIT_FAIL_MODE | "" (closed in production) | open or closed when Redis is down |
@@ -981,7 +1064,7 @@ All settings are read from `.env` or environment variables (upper-case names).
 | http_requests_total | counter | method, route, status | requests by route template |
 | http_request_duration_seconds | histogram | method, route | latency |
 | http_requests_in_progress | gauge | — | in-flight requests |
-| rag_answers_total | counter | status | ok / no_context / blocked / llm_error / retrieval_error |
+| rag_answers_total | counter | status | ok / no_context / blocked / llm_error / retrieval_error / overloaded |
 | rag_abstentions_total | counter | source | gate or model "I don't know" |
 | rag_route_total | counter | tier, model | router decisions |
 | llm_requests_total | counter | role, model, outcome | LLM calls |
@@ -997,6 +1080,9 @@ All settings are read from `.env` or environment variables (upper-case names).
 | rag_redis_errors_total | counter | op | failed Redis operations |
 | rag_qdrant_errors_total | counter | op | failed Qdrant calls |
 | rag_dependency_breaker_open | gauge | dependency | 1 while the API skips a dependency |
+| llm_inflight_requests | gauge | — | generations in flight (bulkhead) |
+| rag_guard_classifier_seconds | histogram | backend | injection classifier latency |
+| rag_guard_errors_total | counter | — | classifier failures (served with regex only) |
 
 ## Appendix C: Alert rules
 
@@ -1024,7 +1110,7 @@ All settings are read from `.env` or environment variables (upper-case names).
 | `evals/` | evaluation tools, datasets, results |
 | `loadtest/` | Locust file, pre-warm, probe |
 | `scripts/` | operational scripts |
-| `tests/` | 154 tests |
+| `tests/` | 164 tests |
 | `docker/` | API Dockerfile, Prometheus and Grafana provisioning |
 | `.github/` | workflows and composite actions |
 | `docs/` | results, runbook, report, handover guide |

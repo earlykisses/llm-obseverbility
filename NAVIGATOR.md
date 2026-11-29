@@ -49,7 +49,8 @@ and every file in the project.
 | Change the model router rules | [app/rag/router.py](app/rag/router.py) |
 | Change the response cache (key, TTL) | [app/rag/cache.py](app/rag/cache.py) |
 | Change chat history | [app/rag/history.py](app/rag/history.py) |
-| Change the injection guard or PII masking | [app/core/safety.py](app/core/safety.py) |
+| Change the injection guard or PII masking | [app/core/safety.py](app/core/safety.py) (regex, PII), [app/core/injection.py](app/core/injection.py) (classifier backends) + `INJECTION_CLASSIFIER` |
+| Change the LLM concurrency limit | `llm_slot()` in [app/rag/llm.py](app/rag/llm.py) + `LLM_MAX_CONCURRENCY` / `LLM_QUEUE_TIMEOUT_S` |
 
 ### Change the API
 
@@ -129,7 +130,7 @@ llm-observability/
 ├── evals/                eval runners, evaluators, datasets, results
 ├── loadtest/             Locust load test, cache pre-warm, failure-drill probe
 ├── scripts/              snapshot/restore, prompts, prices, CI lock, secret scanner, benchmarks
-├── tests/                154 unit tests (no network)
+├── tests/                164 unit tests (no network)
 ├── docker/               API Dockerfile, Prometheus config, Grafana dashboards and alerts
 ├── .github/              CI workflows and shared actions
 ├── docs/                 results, runbook, handover guide, report (Markdown, Word, PDF)
@@ -164,7 +165,8 @@ llm-observability/
 | `app/core/config.py` | every setting, read from `.env` |
 | `app/core/logging_setup.py` | JSON logs with request IDs |
 | `app/core/observability.py` | Langfuse client with PII masking |
-| `app/core/safety.py` | injection guard and PII masker |
+| `app/core/safety.py` | injection guard (regex, then classifier) and PII masker |
+| `app/core/injection.py` | injection classifier: local DeBERTa or a Groq guard model |
 | `app/core/metrics.py` | LLM, retrieval, cache, Redis, Qdrant and breaker metrics |
 | `app/core/pricing.py` | Groq prices and cost calculation |
 | `app/core/breaker.py` | circuit breaker with a background health probe |
@@ -223,6 +225,7 @@ llm-observability/
 | `tests/test_api.py` | endpoints, auth, errors, readiness, request IDs |
 | `tests/test_redis_features.py` | rate limits, cache, history, Redis down |
 | `tests/test_breaker.py` | circuit breaker, Qdrant down → 503 |
+| `tests/test_guard_bulkhead.py` | injection classifier (threshold, fail-open), LLM concurrency limit → 503 overloaded |
 | `tests/test_rag.py` | pipeline statuses, fallback, answer cleaning |
 | `tests/test_retrieval.py` | filters, gate, reranking, follow-ups |
 | `tests/test_retrieval_eval.py` | shard merge equals a full run |

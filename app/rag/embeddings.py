@@ -36,6 +36,8 @@ def dense_model():
     model = SentenceTransformer(get_settings().embedding_model, device=dev)
     if dev.startswith("cuda"):
         model.half()  # fp16: ~2x throughput and half the VRAM on the RTX 4050
+    else:
+        model.float()  # the API image stores fp16 weights and transformers 5 keeps the stored dtype; CPU needs fp32
     return model
 
 
@@ -95,7 +97,8 @@ def reranker(model_name: str):
     from sentence_transformers import CrossEncoder
 
     dev = device()
-    kwargs = {"torch_dtype": torch.float16} if dev.startswith("cuda") else {}
+    # explicit both ways: the API image stores fp16 weights, and CPU inference must run in fp32
+    kwargs = {"torch_dtype": torch.float16 if dev.startswith("cuda") else torch.float32}
     return CrossEncoder(model_name, device=dev, max_length=512, model_kwargs=kwargs)
 
 

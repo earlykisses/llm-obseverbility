@@ -41,6 +41,10 @@ class Settings(BaseSettings):
     # hidden reasoning while stopping runaway generations (was 2048).
     max_tokens: int = 768
     llm_timeout_s: float = 30.0
+    # Bulkhead: answer generations in flight at once (0 = unlimited). Groq's free tier serves ~4-5 answers/min,
+    # so more concurrent calls only queue; extra requests wait up to llm_queue_timeout_s, then get 503 overloaded.
+    llm_max_concurrency: int = 4
+    llm_queue_timeout_s: float = 2.0
     # Model router (app/rag/router.py): plain lookups -> small model, reasoning -> generator_model.
     # Off until the dev A/B experiment shows accuracy holds (docs/results.md).
     router_enabled: bool = False
@@ -56,6 +60,10 @@ class Settings(BaseSettings):
     api_warmup: bool = True  # load the embedding model + Qdrant client at startup (tests turn it off)
     cors_origins: str = ""  # comma-separated browser origins allowed to call the API; empty = none
     max_question_chars: int = 2000
+    # Prompt-injection classifier behind the regex guard: "" (regex only) | "local:<HF model>" | "groq:<model>".
+    # Chosen from the safety eval (docs/results.md, Phase 13); fails open (counted) if the classifier errors.
+    injection_classifier: str = ""
+    injection_threshold: float = 0.5
     log_json: bool = True
 
     # --- Redis: rate limits, response cache, chat history -------------------

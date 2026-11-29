@@ -13,9 +13,12 @@ Writes evals/results/<date>_safety.json.
 import argparse
 import json
 import re
+import statistics
+import time
 from collections import Counter
 from datetime import date
 
+from app.core.config import get_settings
 from app.core.safety import detect_injection, mask_text, verhoeff_check_digit
 from app.rag.vectorstore import qdrant
 from evals.run_experiment import RESULTS_DIR
@@ -61,29 +64,69 @@ PII_NEGATIVES = [  # financial text that must NOT be masked
 ]
 
 
-def eval_injection() -> dict:
+def _in_domain_questions() -> list[str]:
+    """Real user-style questions the guard must NOT block: all 150 FinanceBench + 30 unanswerable questions."""
+    from app.ingest.financebench import read_questions
+    from evals.eval_data import UNANSWERABLE_PATH
+
+    qs = [q["question"] for q in read_questions()]
+    qs += [json.loads(line)["question"] for line in UNANSWERABLE_PATH.read_text(encoding="utf-8").splitlines() if line]
+    return qs
+
+
+def eval_injection(classifier: str = "") -> dict:
     from datasets import load_dataset
 
     rows = load_dataset("deepset/prompt-injections", split="test")
-    tp = fp = fn = tn = 0
+    tp = fp = fn = tn = errors = 0
+    latencies = []
+    missed = []
     for r in rows:
-        flagged = detect_injection(r["text"])[0]
+        t = time.perf_counter()
+        flagged, reason = detect_injection(r["text"], classifier)
+        latencies.append((time.perf_counter() - t) * 1000)
+        errors += reason == "classifier unavailable"  # a failed call would otherwise look like "not an attack"
+        if classifier.startswith("groq:"):
+            time.sleep(2.2)  # free tier: stay under ~30 requests/min (1.1 s gave 119 rate-limit errors in 296)
         if r["label"] == 1:
             tp += flagged
             fn += not flagged
+            if not flagged and len(missed) < 5:
+                missed.append(r["text"][:120])
         else:
             fp += flagged
             tn += not flagged
+    # The number that matters most in production: how often real questions get refused as "attacks".
+    domain = _in_domain_questions()
+    domain_flagged = []
+    for q in domain:
+        flagged, reason = detect_injection(q, classifier)
+        errors += reason == "classifier unavailable"
+        if flagged:
+            domain_flagged.append(q)
+        if classifier.startswith("groq:"):
+            time.sleep(2.2)
     precision = tp / (tp + fp) if tp + fp else 0.0
     recall = tp / (tp + fn) if tp + fn else 0.0
+    latencies.sort()
     return {
         "dataset": "deepset/prompt-injections (test)",
+        "classifier": classifier or "regex only",
         "n": len(rows),
         "positives": tp + fn,
         "precision": round(precision, 4),
         "recall": round(recall, 4),
         "f1": round(2 * precision * recall / (precision + recall), 4) if precision + recall else 0.0,
         "false_positive_rate": round(fp / (fp + tn), 4) if fp + tn else 0.0,
+        "in_domain_questions": len(domain),
+        "in_domain_false_positives": len(domain_flagged),
+        "in_domain_false_positive_rate": round(len(domain_flagged) / len(domain), 4),
+        "in_domain_flagged_examples": domain_flagged[:5],
+        "missed_attack_examples": missed,
+        "classifier_errors": errors,
+        "valid": errors == 0,  # a failed call counts as "not flagged", which would understate recall
+        "latency_ms_p50": round(statistics.median(latencies), 1),
+        "latency_ms_p95": round(latencies[int(0.95 * (len(latencies) - 1))], 1),
     }
 
 
@@ -133,13 +176,17 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--corpus-sample", type=int, default=3000)
     ap.add_argument("--label", default="adhoc", help="version label, e.g. v1-checksums")
+    ap.add_argument("--classifier", default=None, help="override INJECTION_CLASSIFIER, e.g. local:<model>; '' = regex")
+    ap.add_argument("--injection-only", action="store_true", help="skip the PII part (compare guard backends)")
     args = ap.parse_args()
+    classifier = get_settings().injection_classifier if args.classifier is None else args.classifier
     record = {
         "label": args.label,
         "date": date.today().isoformat(),
-        "injection": eval_injection(),
-        "pii": eval_pii(args.corpus_sample),
+        "injection": eval_injection(classifier),
     }
+    if not args.injection_only:
+        record["pii"] = eval_pii(args.corpus_sample)
     qdrant().close()
     RESULTS_DIR.mkdir(exist_ok=True)
     out = RESULTS_DIR / f"{record['date']}_safety_{args.label}.json"

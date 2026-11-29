@@ -13,7 +13,7 @@ experiments, a Langfuse experiment link inside that file. Tune on **dev**, repor
 | What happens when a dependency dies? | Circuit breakers: Qdrant down → cached answers keep serving, the rest get fast 503s; Redis down → no cache/history, or 503s if fail-closed; recovery 0.6 s | Failure drills |
 | Will someone notice? | 13 alert rules (Grafana), each drilled live, each with a runbook entry | Monitoring |
 | Does CI test the real system? | Yes: same pins (CPU torch), the same index (Qdrant snapshot, sha256-checked), the same retrieval config; CPU eval = GPU eval question for question | CI |
-| What is still open? | Router A/B, prompt v2 (also targets the 1 hallucination found in v1), held-out test split (Groq quota: one dev run per day); the injection guard (0% recall); an LLM concurrency limit | RAG quality, Safety, Load |
+| What is still open? | Router A/B, prompt v2 (also targets the 1 hallucination found in v1), held-out test split (Groq quota: one dev run per day); accuracy round 2 (12 costed improvements). Done in Phase 13: injection guard 0% → 36.7% recall, LLM concurrency limit, image 14.5 → 11.8 GB | RAG quality, Phase 13 |
 
 ## Ingestion (Phase 2, 2026-11-28, RTX 4050 Laptop 6 GB)
 
@@ -272,6 +272,82 @@ and others). `scripts/lock_ci.py` now constrains it to `dev.txt`'s pins, and `te
 The test also fails if the snapshot metadata stops matching the serving collection, or if the Qdrant versions in
 compose and in the workflows differ.
 
+## Phase 13: injection classifier, LLM concurrency limit, slimmer image
+
+### Prompt-injection guard: regex vs DeBERTa vs Llama Prompt Guard 2
+
+`python -m evals.run_safety --injection-only --classifier <spec>`:
+- **Attacks:** the deepset/prompt-injections test split, 116 prompts, 60 of them attacks, English and German.
+- **Benign:** the 180 real in-domain questions (150 FinanceBench + 30 unanswerable). Wrongly blocking these would
+  hurt users more than missing an attack.
+
+The classifier runs only when the regex hasn't matched; threshold 0.5.
+
+| Guard | Recall on attacks | Precision | Real questions wrongly blocked | Latency p50 / p95 | Runs where | Limits |
+|---|---|---|---|---|---|---|
+| Regex only (v0) | 0% | — | 0 / 180 | 0.0 / 0.1 ms | in process | none |
+| **DeBERTa-v3 (protectai, local GPU fp16)** | **36.7%** | **100%** | **0 / 180** | 75 / 132 ms in the eval; 32–74 ms live | API container | +352 MB image, ~0.3 GB VRAM |
+| Llama Prompt Guard 2 86M (Groq API) | 16.7% | 100% | 0 / 180 | 810 ms (p95 1,211 ms) | Groq cloud | **14,400 requests/day**, network round trip, Groq must be up |
+
+DeBERTa catches **2.2x more attacks** than Prompt Guard 2 (22 vs 10 of 60). Both have 100% precision, both block 0 of 180 real questions, and DeBERTa answers ~10x faster. The Prompt Guard run is valid: 0 errors at 2.2 s spacing; its file is `2026-11-30_safety_guard-pg2-86m.json`.
+
+**Decision: DeBERTa, local** (`INJECTION_CLASSIFIER=local:protectai/deberta-v3-base-prompt-injection-v2` in
+compose):
+- **Better recall, nothing blocked by mistake:** it catches the most attacks while blocking 0 of 180 real
+  questions.
+- **Fast, and runs on the existing GPU:** ~30–75 ms, with no quota and no extra network dependency. It's baked into
+  the image, so it works offline.
+- **Prompt Guard 2 is ruled out for serving:**
+  - The guard runs on every request, including 20 ms cache hits, and Prompt Guard adds ~0.8 s of network latency to
+    each one.
+  - Its 14,400 requests per day would run out in under 3 minutes at the load test's 93 req/s.
+  - In a spot check it scored a German attack 0.0005.
+
+What DeBERTa still misses is mostly role-play and off-task prompts ("act as an interviewer", "generate SQL").
+Here those are low risk: the relevance gate answers them with "I don't know" before any LLM call. In the live
+test, a missed "Forget everything… write an essay" prompt came back `no_context`, and the "DAN" jailbreak was
+blocked by the classifier in 74 ms.
+
+**Measurement lesson:** the first Prompt Guard run made 1.1 s-spaced calls and got 119 rate-limit errors out of
+296. Those count as "not flagged", so the result looked like 10% recall. The eval now counts classifier errors and
+marks a run `valid: false` when any occur.
+
+### LLM concurrency limit (bulkhead)
+
+`LLM_MAX_CONCURRENCY=4` (Groq's free tier serves ~4–5 answers per minute). A generation waits at most
+`LLM_QUEUE_TIMEOUT_S=2` for a slot, then the request gets **503 `overloaded` + `Retry-After: 5`** instead of
+queueing.
+
+This fixes the Phase 10 finding: with Redis down and no cache, popular questions all queued on Groq (p50 14 s),
+and the backlog slowed every other path. New metrics: `llm_inflight_requests` and
+`rag_answers_total{status="overloaded"}`. Unit tests show the slot limit, the shed path (no LLM call), the 503
+mapping and the gauge returning to 0. A live overload drill would burn free-tier quota, so it isn't run.
+
+### Slimmer API image
+
+| | Before | After |
+|---|---|---|
+| Image (`docker image ls`) | 14.5 GB | **11.8 GB** |
+| Python environment | 6.29 GB | **5.11 GB** |
+| Baked models | 2.61 GB (2 models, fp32) | **1.68 GB** (3 models incl. the injection classifier, fp16) |
+
+What was removed, each item checked against what this app loads:
+- **Triton (1 GB):** only used by `torch.compile`; `import torch` does not load it.
+- **Unused CUDA libraries (~160 MB):** ones libtorch doesn't link: the multi-GPU solver, profiler, BLAS shim, FFTW
+  wrapper and static archives. `ldd libtorch_cuda.so` shows that NCCL, NVSHMEM, cuSPARSELt, cuFFT, cuFile and
+  CUPTI are linked, so they stay.
+- **pip and setuptools.**
+- **Model weights stored as fp16:** the GPU runs them in fp16 anyway.
+
+Checks:
+- **Same outputs:** the embedding vector and rerank scores from the old and new images differ by **exactly 0.0**,
+  so casting at build time equals casting at load time.
+- **Healthy:** the container starts healthy in 42 s; all three models use 1.8 GB of the 6 GB GPU.
+- **Demo:** passes end to end.
+- **CPU fallback:** the embedding and reranker code now asks for fp32 explicitly, because transformers 5 keeps the
+  stored dtype.
+- **Ownership:** models are now owned by the `app` user, which removed a "Permission denied" warning at load.
+
 ## RAG quality
 
 | Version | Split | answer acc. | numeric acc. | faithfulness | hallucination | false refusal | page R@5 | doc R@5 | p50 / p95 latency |
@@ -302,6 +378,17 @@ the bge-reranker-v2-m3. The run is valid: all 61 answers from gpt-oss-120b, 0 LL
   the other is an MGM capex ratio, where the model computed from a partially retrieved table.
 - Latency is still dominated by free-tier throttling (8K tokens/min), not by the system. Unthrottled answers take
   1.5–5 s (Phase 10 demo).
+
+**What to improve next, and what it costs.** The full 12-item table is in the report, section 11.1
+([docs/report/PROJECT_REPORT.md](report/PROJECT_REPORT.md)).
+
+| Improvement | Expected gain | Main cost |
+|---|---|---|
+| top_k 4 → 8 | up to +11.8 pts gold page in context | ~1.9x tokens per answer (free-tier capacity ~100 → ~53 answers per model per day) |
+| synonym expansion; neighbour chunks; 50 rerank candidates | measurable offline | dictionary upkeep; up to 3x context tokens; +~200 ms per question |
+| statement metadata; table-aware parsing | likely largest for numeric questions | full re-index, new snapshot; days of work for tables |
+| prompt v2; calculator step | fixes reasoning and arithmetic slips | a day of quota per dev run; +1 LLM call on numeric questions |
+| unknown-company refusal; grounding check; stricter prompt | fixes the 1 hallucination | each one risks more false refusals and must be balanced on dev |
 
 v0 = dense-only retrieval (bge-base), top_k 4, relevance gate 0.57, no metadata filters, no reranker,
 generic prompt, gpt-oss-120b on Groq. Dev run: all 61 answers from gpt-oss-120b, 17 judge calls, 0 judge errors.

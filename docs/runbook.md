@@ -39,7 +39,13 @@ history and rate-limit windows too.
 **Meaning:** more than 5% of `/v1` requests fail with a 5xx for 5 minutes.
 **Check:** "Requests/s by route and status" shows which status. **503** with `rag_answers_total{status="llm_error"}`
 means an LLM outage (next section); with `status="retrieval_error"`, Qdrant is down (see "API is skipping a
-dependency"). **503** "rate limiter unavailable" means Redis is down with fail mode `closed`.
+dependency"). With `status="overloaded"`, the LLM concurrency limit is shedding load: `llm_inflight_requests` sits at
+`LLM_MAX_CONCURRENCY` (default 4). That is deliberate: extra requests wait up to `LLM_QUEUE_TIMEOUT_S` (2 s) and
+then get 503 + `Retry-After: 5` instead of queueing on Groq. Usual causes are a cold cache, Redis down (no cache)
+or a traffic spike. Fix the cause, or raise the limit if the LLM tier allows more throughput. **503** "rate
+limiter unavailable" means Redis is down with fail mode `closed`. `rag_guard_errors_total` rising means the
+injection classifier is failing and questions are passing with only the regex guard (fail-open); check the API
+logs for "injection classifier failed".
 **500** means an unhandled error: search the API's JSON logs for `"level": "ERROR"` and the `request_id`, then open
 the Langfuse trace.
 

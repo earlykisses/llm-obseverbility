@@ -30,7 +30,7 @@ health). The services run in docker compose, and the API uses GPU 0.
 ## Commands (Windows, PowerShell 5.1)
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q                      # 154 tests, no network or keys needed
+.\.venv\Scripts\python.exe -m pytest -q                      # 164 tests, no network or keys needed
 .\.venv\Scripts\pre-commit.exe run --all-files               # ruff, YAML/JSON, large files, secret scan
 docker compose up -d                                         # qdrant, redis, exporter, prometheus, grafana, api
 docker compose -f compose.yaml -f compose.loadtest.yaml up -d api   # load-test config; revert: docker compose up -d api
@@ -74,7 +74,8 @@ Install with `--torch-backend cu132` locally and `cpu` in CI.
 ```
 api (FastAPI, 1 uvicorn worker, GPU 0)
   /v1/chat → limit_ip (Redis Lua sliding window, before auth) → API key → limit_key
-           → pipeline.answer: guardrail → cache lookup (first turns) → retrieve → gate → [router] → LLM → cache store
+           → pipeline.answer: guardrail (regex → DeBERTa) → cache lookup (first turns) → retrieve → gate → [router]
+           → LLM (bulkhead: 4 slots, else 503 overloaded) → cache store
   retrieve: contextualize(question, history) → bge-base embed → dense top-1 gate probe
             → (gate < 0.57: stop) → company/year-filtered search (30) → bge-reranker-v2-m3 → top 4
   LLM: gpt-oss-120b → fallback gpt-oss-20b (Groq, OpenAI-compatible client wrapped by langfuse.openai)

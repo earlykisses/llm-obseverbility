@@ -76,6 +76,8 @@ All settings are read from `.env` or environment variables (upper-case names).
 | API_WARMUP | true | load models at startup |
 | CORS_ORIGINS | — | allowed browser origins |
 | MAX_QUESTION_CHARS | 2000 | input limit |
+| INJECTION_CLASSIFIER / INJECTION_THRESHOLD | "" (compose: local:protectai/deberta-v3-base-prompt-injection-v2) / 0.5 | classifier after the regex guard |
+| LLM_MAX_CONCURRENCY / LLM_QUEUE_TIMEOUT_S | 4 / 2.0 | bulkhead on generations (0 = unlimited) |
 | REDIS_URL / REDIS_PASSWORD / REDIS_TIMEOUT_S | redis://127.0.0.1:6379/0 / — / 0.25 | Redis connection |
 | RATE_LIMIT_ENABLED / KEY_PER_MIN / IP_PER_MIN | true / 20 / 60 | rate limits |
 | RATE_LIMIT_FAIL_MODE | "" (closed in production) | open or closed when Redis is down |
@@ -100,7 +102,7 @@ All settings are read from `.env` or environment variables (upper-case names).
 | http_requests_total | counter | method, route, status | requests by route template |
 | http_request_duration_seconds | histogram | method, route | latency |
 | http_requests_in_progress | gauge | — | in-flight requests |
-| rag_answers_total | counter | status | ok / no_context / blocked / llm_error / retrieval_error |
+| rag_answers_total | counter | status | ok / no_context / blocked / llm_error / retrieval_error / overloaded |
 | rag_abstentions_total | counter | source | gate or model "I don't know" |
 | rag_route_total | counter | tier, model | router decisions |
 | llm_requests_total | counter | role, model, outcome | LLM calls |
@@ -116,6 +118,9 @@ All settings are read from `.env` or environment variables (upper-case names).
 | rag_redis_errors_total | counter | op | failed Redis operations |
 | rag_qdrant_errors_total | counter | op | failed Qdrant calls |
 | rag_dependency_breaker_open | gauge | dependency | 1 while the API skips a dependency |
+| llm_inflight_requests | gauge | — | generations in flight (bulkhead) |
+| rag_guard_classifier_seconds | histogram | backend | injection classifier latency |
+| rag_guard_errors_total | counter | — | classifier failures (served with regex only) |
 
 ## Appendix C: Alert rules
 
@@ -143,7 +148,7 @@ All settings are read from `.env` or environment variables (upper-case names).
 | `evals/` | evaluation tools, datasets, results |
 | `loadtest/` | Locust file, pre-warm, probe |
 | `scripts/` | operational scripts |
-| `tests/` | 154 tests |
+| `tests/` | 164 tests |
 | `docker/` | API Dockerfile, Prometheus and Grafana provisioning |
 | `.github/` | workflows and composite actions |
 | `docs/` | results, runbook, report, handover guide |

@@ -23,7 +23,7 @@ AUTH_ERRORS = {
     503: {"model": ErrorResponse},
 }
 # Pipeline outcomes that are outages: 503 + Retry-After. Groq quota windows are long; a Qdrant restart is quick.
-OUTAGE_RETRY_AFTER_S = {"llm_error": 30, "retrieval_error": 10}
+OUTAGE_RETRY_AFTER_S = {"llm_error": 30, "retrieval_error": 10, "overloaded": 5}
 
 
 @router.post(

@@ -56,7 +56,7 @@ Every step is traced in Langfuse and measured in Prometheus.
 |---|---|---|---|
 | FR-1 | Answer a question about the filings with cited sources (document, 1-based page) | `pipeline.answer`, `ChatResponse.sources` | tests, evals |
 | FR-2 | Answer "I don't know" when the filings do not support an answer | relevance gate + prompt instruction | hallucination rate |
-| FR-3 | Refuse prompt-injection attempts | `safety.detect_injection` (regex v0) | safety eval |
+| FR-3 | Refuse prompt-injection attempts | `safety.detect_injection`: regex, then a DeBERTa-v3 classifier (`core/injection.py`) | safety eval (recall 36.7%, 0/180 real questions blocked) |
 | FR-4 | Support follow-up questions within a session | Redis history + `contextualize()` | tests, live check |
 | FR-5 | Record user feedback on an answer | `POST /v1/feedback` → Langfuse score | tests |
 | FR-6 | Authenticate clients by API key | `security.require_api_key` | tests |
@@ -80,7 +80,7 @@ Every step is traced in Langfuse and measured in Prometheus.
 | NFR-7 | Privacy | No question text in logs or metrics; PII masked in traces | Masker 0.07% false positives, 100% recall |
 | NFR-8 | Security | Keys only in `.env`; ports on localhost; non-root container | Secret scan in CI; history audited |
 | NFR-9 | Reproducibility | Locked dependencies; versioned index; snapshot for CI | uv locks; sha256-checked snapshot |
-| NFR-10 | Maintainability | Tests, lint, CI; documented decisions | 154 tests; 3 workflows; this document |
+| NFR-10 | Maintainability | Tests, lint, CI; documented decisions | 164 tests; 3 workflows; this document |
 | NFR-11 | Resource fit | Run on 6 GB VRAM / 16 GB RAM | 1 worker, fp16; API container capped at 6 GB |
 
 ## 4. Architecture
@@ -136,7 +136,7 @@ The system is a single service, a **modular monolith**, backed by managed infras
 | `query_understanding.py` | `analyze()` (companies from the manifest plus aliases; fiscal years); `contextualize()` for follow-ups |
 | `embeddings.py` | Device selection with CPU fallback; bge-base query embedding (instruction prefix); reranker scoring; BM25 sparse |
 | `vectorstore.py` | Qdrant client, collection creation and payload indexes, alias switching, Qdrant breaker, `guarded()` |
-| `llm.py` | Provider targets (primary → fallback), Langfuse-wrapped OpenAI client, metrics and cost per call |
+| `llm.py` | Provider targets (primary → fallback), Langfuse-wrapped OpenAI client, metrics and cost per call; `llm_slot()` bulkhead |
 | `router.py` | Rule signals (calculation, comparison, judgment, multi-year/company, length) → simple or complex tier |
 | `prompts.py` | Langfuse prompt fetch by label with a code fallback; prompt v1/v2; judge prompt |
 | `cache.py` | Normalisation, corpus version (cached, kept during outages), config fingerprint, key, get/put |
@@ -149,7 +149,8 @@ The system is a single service, a **modular monolith**, backed by managed infras
 | `config.py` | `Settings` (pydantic-settings, `.env`); every tunable in one place |
 | `_env.py` | Process environment defaults set before any library import (caches on D:, HF Xet off) |
 | `observability.py` | Langfuse client (masking, environment, release), trace URLs |
-| `safety.py` | Injection regex guard; PII masker (email, phone, cards with Luhn, Aadhaar with Verhoeff, PAN, keys) |
+| `safety.py` | Injection guard (regex, then the classifier); PII masker (email, phone, cards with Luhn, Aadhaar with Verhoeff, PAN, keys) |
+| `injection.py` | Injection classifier backends: `local:<HF model>` (GPU fp16) or `groq:<model>`; latency metric; warm-up |
 | `breaker.py` | `Breaker`: trip, check, background probe, status, reset; `DependencyUnavailable` |
 | `redis_client.py` | Redis client (short timeouts, 0 retries) behind the Redis breaker |
 | `metrics.py` | LLM, retrieval, cache, rate-limit, Redis, Qdrant and breaker metrics; `init_series()` |
@@ -251,7 +252,7 @@ list is in Appendix A.
 | `GET /ui` | browser | — | Gradio app |
 
 `ChatResponse` fields:
-- `answer` and `status`, which is one of `ok`, `no_context`, `blocked`, `llm_error`, `retrieval_error`;
+- `answer` and `status`, which is one of `ok`, `no_context`, `blocked`, `llm_error`, `retrieval_error`, `overloaded`;
 - `sources[]` (`doc_name`, `page`, `company`, `score`, `snippet`);
 - `model`, `cached`, `trace_id`, `trace_url`, `request_id`, `latency_ms`.
 
@@ -297,6 +298,8 @@ Error body: `{"error": {"code", "message", "request_id", "details?"}}`.
 | Slow or hung Qdrant | 5 s client timeout | as above | as above |
 | Model not loaded | warm-up incomplete | `/ready` 503; container unhealthy | finishes warm-up |
 | Quota exhaustion during evals | budget pre-flight; circuit breaker | refuse to start (exit 3) or stop and mark invalid (exit 2) | next quota window |
+| Too many concurrent generations | all `LLM_MAX_CONCURRENCY` (4) slots busy for 2 s | 503 `overloaded`, `Retry-After: 5`; no LLM call | automatic as slots free up |
+| Injection classifier error | exception in the classifier | question served with only the regex guard; `rag_guard_errors_total` counts it | automatic |
 
 Design rules:
 - An outage is a 503, never a 200 or an unhandled 500.
@@ -311,7 +314,7 @@ Design rules:
 | Network exposure | All ports bound to 127.0.0.1; services talk on the compose network |
 | Authentication | API keys, constant-time comparison, fail-closed when unconfigured |
 | Abuse | Per-IP limit before auth (slows key guessing), per-key limit, question length limit |
-| Prompt injection | Regex guard (v0); refusals are 200 `blocked`, never cached |
+| Prompt injection | Regex guard, then a local DeBERTa-v3 classifier (threshold 0.5, fails open and counted); refusals are 200 `blocked`, never cached |
 | Privacy | No question text in logs or metrics; PII masked before traces leave the machine; history namespaced per key |
 | Container | Non-root user, offline model loading, no `.env` baked into the image, memory limit |
 | Supply chain | Locked dependencies, pinned image tags, CI lock derived from the dev lock |
@@ -344,7 +347,7 @@ The full metric catalogue is in Appendix B.
 
 | Level | What | Where |
 |---|---|---|
-| Unit | 154 tests: API, security, rate limits, cache, history, retrieval, router, evaluators, guards, breakers, metrics, config, containers, CI consistency | `tests/` (no network, fakeredis) |
+| Unit | 164 tests: API, security, rate limits, cache, history, retrieval, router, evaluators, guards, breakers, metrics, config, containers, CI consistency | `tests/` (no network, fakeredis) |
 | Retrieval eval | 9 configs; serving-config gate in CI | `evals/run_retrieval.py`, `eval.yml` |
 | Answer eval | judge + numeric + abstention; dev/test; experiments in Langfuse | `evals/run_experiment.py` |
 | Safety eval | injection recall, PII recall, false positives on real text | `evals/run_safety.py` |

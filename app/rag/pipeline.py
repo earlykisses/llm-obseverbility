@@ -25,7 +25,7 @@ from app.core.metrics import CACHE_REQUESTS, GATE_SCORE, RETRIEVAL_STAGE
 from app.core.observability import init_langfuse
 from app.core.safety import detect_injection
 from app.rag import cache
-from app.rag.llm import LLMUnavailableError, complete
+from app.rag.llm import LLMOverloadedError, LLMUnavailableError, complete, llm_slot
 from app.rag.prompts import get_rag_prompt
 from app.rag.query_understanding import QueryInfo
 from app.rag.retrieval import RetrievalResult, retrieve
@@ -39,6 +39,7 @@ NO_ANSWER = "I don't know based on the provided documents."
 REFUSAL = "I can't help with that request. Please ask a question about the documents."
 UNAVAILABLE = "The language model is temporarily unavailable. Please try again in a moment."
 RETRIEVAL_UNAVAILABLE = "Document search is temporarily unavailable. Please try again in a moment."
+OVERLOADED = "The service is busy right now. Please try again in a few seconds."
 _CITE_RE = re.compile(r"【\s*(\d+)[^】]*】")  # gpt-oss cites as 【1】 or 【1†L1-L3】 -> [1]
 
 
@@ -53,7 +54,7 @@ class RagResult:
     answer: str
     sources: list[Hit] = field(default_factory=list)
     trace_id: str | None = None
-    status: str = "ok"  # ok | no_context | blocked | llm_error | retrieval_error
+    status: str = "ok"  # ok | no_context | blocked | llm_error | retrieval_error | overloaded
     model: str = ""
     used_fallback: bool = False
     route: str = ""  # simple | complex when the router is on
@@ -232,12 +233,17 @@ def answer(
         messages = build_messages(prompt, question, hits, history)
         chosen = _route(question, res.query) if s.router_enabled else None
         try:
-            resp = complete(
-                messages,
-                name="generate-answer",
-                prompt=prompt,
-                primary=(chosen.provider, chosen.model) if chosen else None,
-            )
+            with llm_slot():  # bulkhead: shed load with a fast 503 instead of queueing on the provider
+                resp = complete(
+                    messages,
+                    name="generate-answer",
+                    prompt=prompt,
+                    primary=(chosen.provider, chosen.model) if chosen else None,
+                )
+        except LLMOverloadedError as exc:
+            log.warning("LLM concurrency limit reached: %s", exc)
+            _mark("WARNING", str(exc))
+            return RagResult(OVERLOADED, sources=hits, trace_id=trace_id, status="overloaded")
         except LLMUnavailableError as exc:
             log.error("All LLM providers failed: %s", exc)
             _mark("ERROR", str(exc))

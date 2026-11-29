@@ -7,7 +7,9 @@ which auto-records every call as a Langfuse "generation" (model, tokens, latency
 
 import logging
 import re
+import threading
 import time
+from contextlib import contextmanager
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any
@@ -15,7 +17,7 @@ from typing import Any
 from langfuse.openai import OpenAI
 
 from app.core.config import get_settings
-from app.core.metrics import LLM_COST, LLM_FALLBACKS, LLM_LATENCY, LLM_REQUESTS, LLM_TOKENS
+from app.core.metrics import LLM_COST, LLM_FALLBACKS, LLM_INFLIGHT, LLM_LATENCY, LLM_REQUESTS, LLM_TOKENS
 from app.core.pricing import cost_usd
 
 log = logging.getLogger(__name__)
@@ -32,6 +34,37 @@ _THINK_RE = re.compile(r"<think>.*?</think>", re.S)  # reasoning models (e.g. Qw
 
 class LLMUnavailableError(RuntimeError):
     """Every configured provider failed."""
+
+
+class LLMOverloadedError(RuntimeError):
+    """Every LLM slot stayed busy longer than LLM_QUEUE_TIMEOUT_S."""
+
+
+@lru_cache
+def _slots() -> threading.BoundedSemaphore:
+    return threading.BoundedSemaphore(max(1, get_settings().llm_max_concurrency))
+
+
+@contextmanager
+def llm_slot():
+    """Bulkhead around answer generation: at most LLM_MAX_CONCURRENCY calls in flight.
+
+    Without it, a cold cache or a Redis outage turns every request into an LLM call. They all queue on the
+    provider's rate limit, the thread pool fills up, and even cheap paths slow down: p50 14 s in the Phase 10
+    Redis drill. With it, excess requests wait at most LLM_QUEUE_TIMEOUT_S and then get a fast 503.
+    """
+    s = get_settings()
+    if s.llm_max_concurrency <= 0:  # 0 = unlimited
+        yield
+        return
+    if not _slots().acquire(timeout=s.llm_queue_timeout_s):
+        raise LLMOverloadedError(f"{s.llm_max_concurrency} LLM calls already in flight")
+    LLM_INFLIGHT.inc()
+    try:
+        yield
+    finally:
+        LLM_INFLIGHT.dec()
+        _slots().release()
 
 
 @dataclass

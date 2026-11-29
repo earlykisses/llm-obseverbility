@@ -118,6 +118,8 @@ services:
       REDIS_URL: redis://redis:6379/0
       API_BASE_URL: http://127.0.0.1:8000 # the mounted Gradio UI calls the API inside the same container
       RAG_DATA_DIR: /app/data
+      # Phase 13 safety eval: injection recall 0% -> 36.7% with 0 of 180 real questions blocked (docs/results.md).
+      INJECTION_CLASSIFIER: local:protectai/deberta-v3-base-prompt-injection-v2
     ports:
       - "127.0.0.1:8000:8000"
     deploy:

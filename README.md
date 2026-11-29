@@ -46,10 +46,13 @@ Every number comes from a saved run. Details, configs and the bugs each test fou
 | Off-topic questions | skip search and rerank below the relevance gate: p50 630 → **88 ms** |
 | Failure drills | Qdrant down: was a 500 after 8.1 s; now cached answers keep serving (11–19 ms) and the rest get 503 + `Retry-After` in ~10 ms; recovery **0.6 s** |
 | PII masking | real filing chunks wrongly altered **4.8% → 0.07%** (Luhn/Verhoeff checksums), 100% recall on the synthetic PII set |
+| Prompt-injection guard | regex + local DeBERTa classifier: attack recall **0% → 36.7%**, precision 100%, **0 of 180** real questions blocked, ~30–75 ms; Llama Prompt Guard 2 on Groq measured 16.7% recall at ~0.8 s per call |
+| Resilience under load | LLM concurrency limit: beyond 4 in-flight generations, requests get a fast 503 `overloaded` instead of queueing |
+| Image | API image **14.5 → 11.8 GB** (Triton and unlinked CUDA libraries removed, fp16 weights) with bit-identical outputs |
 | Monitoring | 13 alert rules + runbook; every alert drilled live and fired after its `for:` window |
 | GPU | embedding 211 vs 4.9 chunks/s on CPU (**43x**); CPU and GPU retrieval give identical eval results, so CI runs on CPU |
 | Router (offline) | 23.5% of dev questions routable to the small model → −11.8% generator cost (off until the accuracy A/B) |
-| CI | lint + secret scan + 154 tests on every push; retrieval gate from a Qdrant snapshot (no LLM calls) |
+| CI | lint + secret scan + 164 tests on every push; retrieval gate from a Qdrant snapshot (no LLM calls) |
 
 ## Architecture
 
@@ -413,3 +416,5 @@ compose and in the workflows agree.
 | 10 | Locust load test (0 failures, ~93 req/s), Redis/Qdrant/LLM-key failure drills, circuit breakers, Qdrant outage = 503 | done |
 | 11 | GitHub Actions: lint/tests/config on every push and PR, retrieval gate from a Qdrant snapshot (no LLM), manual LLM eval with budget pre-flight | done (retrieval gate needs the snapshot Release) |
 | 12 | results write-up: results at a glance, architecture, docs/results.md summary | done (eval rows fill in as quota allows) |
+| 13 | DeBERTa injection classifier (vs Prompt Guard 2, measured), LLM concurrency limit (503 overloaded), image 14.5 → 11.8 GB | done |
+| next | accuracy round 2: 12 measured-cost improvements (report §11.1); retrieval experiments first because they need no LLM | planned |

@@ -17,6 +17,7 @@ LLM_LATENCY = Histogram(
 LLM_TOKENS = Counter("llm_tokens_total", "LLM tokens", ["model", "kind"])  # kind: input|cached|output|reasoning
 LLM_COST = Counter("llm_cost_usd_total", "LLM cost in USD at Groq list prices", ["model"])
 LLM_FALLBACKS = Counter("llm_fallbacks_total", "Answers served by a fallback model", ["from_model", "to_model"])
+LLM_INFLIGHT = Gauge("llm_inflight_requests", "Answer generations in flight (bounded by LLM_MAX_CONCURRENCY)")
 
 # --- retrieval (app/rag/pipeline.py) -----------------------------------------------------------
 RETRIEVAL_STAGE = Histogram(
@@ -38,6 +39,13 @@ RATE_LIMIT_BYPASSED = Counter("rate_limit_bypassed_total", "Requests let through
 # Not "redis_errors_total": redis_exporter already publishes that name (Redis server error stats).
 REDIS_ERRORS = Counter("rag_redis_errors_total", "Failed Redis operations in the API", ["op"])
 QDRANT_ERRORS = Counter("rag_qdrant_errors_total", "Failed Qdrant calls in the API", ["op"])
+GUARD_SECONDS = Histogram(
+    "rag_guard_classifier_seconds",
+    "Prompt-injection classifier latency",
+    ["backend"],  # local|groq
+    buckets=(0.005, 0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 5),
+)
+GUARD_ERRORS = Counter("rag_guard_errors_total", "Injection classifier failures (question served without it)")
 BREAKER_OPEN = Gauge("rag_dependency_breaker_open", "1 while the API skips a dependency it saw fail", ["dependency"])
 
 
@@ -55,6 +63,8 @@ def init_series(models: list[str], judge_model: str) -> None:
         REDIS_ERRORS.labels(op)
     for op in ("search", "ready", "corpus_version"):
         QDRANT_ERRORS.labels(op)
+    for backend in ("local", "groq"):
+        GUARD_SECONDS.labels(backend)
     for stage in ("embed", "search", "rerank"):
         RETRIEVAL_STAGE.labels(stage)
     for model in models:

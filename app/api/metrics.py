@@ -14,7 +14,7 @@ HTTP_LATENCY = Histogram(
     buckets=(0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2, 4, 8, 15, 30, 60),
 )
 HTTP_IN_PROGRESS = Gauge("http_requests_in_progress", "Requests being served")
-# status: ok | no_context | blocked | llm_error | retrieval_error
+# status: ok | no_context | blocked | llm_error | retrieval_error | overloaded
 RAG_ANSWERS = Counter("rag_answers_total", "RAG answers by outcome", ["status"])
 RAG_ROUTES = Counter("rag_route_total", "Router decisions (only when ROUTER_ENABLED)", ["tier", "model"])
 RAG_ABSTENTIONS = Counter(
@@ -30,7 +30,7 @@ def init_series() -> None:
     s = get_settings()
     generator = f"{s.generator_model}"
     models = list(dict.fromkeys([generator, s.fallback_model, s.router_simple_model]))
-    for status in ("ok", "no_context", "blocked", "llm_error", "retrieval_error"):
+    for status in ("ok", "no_context", "blocked", "llm_error", "retrieval_error", "overloaded"):
         RAG_ANSWERS.labels(status)
     for source in ("gate", "model"):
         RAG_ABSTENTIONS.labels(source)

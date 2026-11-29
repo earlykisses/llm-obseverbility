@@ -4,9 +4,12 @@
 value is scrubbed *before* it leaves the process. The LLM still sees the raw text.
 """
 
+import logging
 import re
 from collections.abc import Callable
 from typing import Any
+
+log = logging.getLogger(__name__)
 
 # Verhoeff tables (Aadhaar's check digit algorithm)
 _VD = [
@@ -120,7 +123,26 @@ _INJECTION_PATTERNS = [
 _INJECTION_RE = re.compile("|".join(_INJECTION_PATTERNS), re.IGNORECASE)
 
 
-def detect_injection(text: str) -> tuple[bool, str]:
-    """Cheap heuristic check. Swap for LLM Guard / a classifier in production."""
+def detect_injection(text: str, classifier: str | None = None) -> tuple[bool, str]:
+    """Regex first (free, instant), then the configured classifier (INJECTION_CLASSIFIER).
+
+    `classifier` overrides the setting (the safety eval compares backends). The classifier fails open: if it errors,
+    the question is served and the failure is counted, because the regex still ran and the LLM prompt itself tells
+    the model to stay on the documents.
+    """
     match = _INJECTION_RE.search(text)
-    return (True, f"matched: {match.group(0)!r}") if match else (False, "")
+    if match:
+        return True, f"matched: {match.group(0)!r}"
+    from app.core.config import get_settings
+    from app.core.injection import classifier_score
+    from app.core.metrics import GUARD_ERRORS
+
+    try:
+        score = classifier_score(text, classifier)
+    except Exception as exc:
+        GUARD_ERRORS.inc()
+        log.warning("injection classifier failed, serving without it: %s", exc)
+        return False, "classifier unavailable"
+    if score is not None and score >= get_settings().injection_threshold:
+        return True, f"classifier score {score:.2f}"
+    return False, ""

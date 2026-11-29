@@ -325,7 +325,7 @@ docker compose start redis
 ### 9.12 Tests and code quality
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q                 # 154 tests, no network or keys needed
+.\.venv\Scripts\python.exe -m pytest -q                 # 164 tests, no network or keys needed
 .\.venv\Scripts\pre-commit.exe run --all-files          # ruff, YAML/JSON checks, secret scan
 ```
 
