@@ -9,9 +9,9 @@ A question-answering service over 84 SEC filings (FinanceBench). It runs on **fr
 
 Embeddings and reranking run on a laptop GPU (RTX 4050, 6 GB).
 
-> Status: all 12 phases built. Still pending: four answer-quality eval runs that need Groq free-tier quota
-> (200K tokens/day per model): dev v1, the router A/B, prompt v2, and the held-out test split. Their rows in
-> [docs/results.md](docs/results.md) fill in as each one runs. See "Roadmap".
+> Status: all 12 phases built; dev v1 measured (answer accuracy 50.0%). Still pending: three answer-quality eval runs
+> that need Groq free-tier quota (one dev run fits per day): the router A/B, prompt v2, and the held-out test
+> split. Their rows in [docs/results.md](docs/results.md) fill in as each one runs. See "Roadmap".
 
 **One click (Windows):**
 - **`start.bat`**: starts Docker if needed, starts all services, waits until healthy, and opens the chat UI,
@@ -39,7 +39,8 @@ Every number comes from a saved run. Details, configs and the bugs each test fou
 | Area | Result |
 |---|---|
 | Retrieval (dev, 51 questions) | gold evidence page reaches the LLM's context **29.4% → 56.9%** (company/fiscal-year filters + bge-reranker-v2-m3); top-10 49.0% → 70.6%; MRR 0.263 → 0.425 |
-| Grounding (v0 baseline) | 0% hallucination on unanswerable questions, 100% faithfulness; retrieval measured as the bottleneck |
+| Answer accuracy (dev, LLM judge) | **22.6% → 50.0%** from the retrieval fix alone (same model and prompt); false refusals 66.7% → 23.5%; numeric accuracy 15.8% → 57.9% |
+| Grounding | v0: 0% hallucination, 100% faithfulness. v1: 1 of 10 unanswerable questions answered (a company not in the corpus), 94.9% faithfulness; prompt v2 targets it |
 | Load (Locust, laptop) | **0 failures in 9,856 requests**, ~93 req/s at 50 users; cache-hit p95 36 ms at 20 users |
 | Cache | repeat question 2,335 ms → **20 ms** (~117x), 0 LLM tokens |
 | Off-topic questions | skip search and rerank below the relevance gate: p50 630 → **88 ms** |

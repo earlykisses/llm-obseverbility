@@ -71,7 +71,8 @@ sequence diagrams in the report (SSD 1 and SSD 4).
 >
 > I compared nine retrieval configurations without spending any LLM tokens. Company and fiscal-year filters plus
 > the m3 reranker took the right page reaching the LLM from **29% to 57%**. Hybrid BM25, a smaller reranker and
-> chunk headers were measured and rejected.
+> chunk headers were measured and rejected. With the same model and prompt, that alone **more than doubled answer
+> accuracy, from 22.6% to 50%**, judged by an LLM from a different model family.
 >
 > Under load: **0 failures in about 9,900 requests, ~93 requests per second**, with cache hits at 36 ms p95.
 >

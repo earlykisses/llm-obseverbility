@@ -7,13 +7,13 @@ experiments, a Langfuse experiment link inside that file. Tune on **dev**, repor
 
 | Question | Answer | Section |
 |---|---|---|
-| Where does accuracy get lost? | Retrieval. v0 never hallucinated (0%, faithfulness 100%) but refused 2 of 3 answerable questions, because the gold page reached the LLM only 29–35% of the time | RAG quality |
+| Where does accuracy get lost? | Retrieval. v0 never hallucinated (0%, faithfulness 100%) but refused 2 of 3 answerable questions, because the gold page reached the LLM only 29–35% of the time. With the retrieval fix, **answer accuracy went from 22.6% to 50.0%** on dev, and false refusals fell from 66.7% to 23.5%. 15 of the remaining 23 misses still lack the gold page | RAG quality |
 | What fixed retrieval? | Company + fiscal-year filters (+19.6 pts), then the bge-reranker-v2-m3 cross-encoder: 29.4% → **56.9%** gold page in context. Hybrid BM25 and a smaller reranker were measured and rejected | Retrieval experiments |
 | Does it hold up under load? | 0 failures in 9,856 requests, ~93 req/s at 50 users; the GPU query embedding is the bottleneck past 20 users | Load and failure tests |
 | What happens when a dependency dies? | Circuit breakers: Qdrant down → cached answers keep serving, the rest get fast 503s; Redis down → no cache/history, or 503s if fail-closed; recovery 0.6 s | Failure drills |
 | Will someone notice? | 13 alert rules (Grafana), each drilled live, each with a runbook entry | Monitoring |
 | Does CI test the real system? | Yes: same pins (CPU torch), the same index (Qdrant snapshot, sha256-checked), the same retrieval config; CPU eval = GPU eval question for question | CI |
-| What is still open? | Answer quality after the retrieval fix, router A/B, prompt v2, held-out test split (Groq quota); the injection guard (0% recall); an LLM concurrency limit | RAG quality, Safety, Load |
+| What is still open? | Router A/B, prompt v2 (also targets the 1 hallucination found in v1), held-out test split (Groq quota: one dev run per day); the injection guard (0% recall); an LLM concurrency limit | RAG quality, Safety, Load |
 
 ## Ingestion (Phase 2, 2026-11-28, RTX 4050 Laptop 6 GB)
 
@@ -277,7 +277,31 @@ compose and in the workflows differ.
 | Version | Split | answer acc. | numeric acc. | faithfulness | hallucination | false refusal | page R@5 | doc R@5 | p50 / p95 latency |
 |---|---|---|---|---|---|---|---|---|---|
 | v0-baseline | dev (51 + 10) | 22.6% | 15.8% | 100% | 0% | 66.7% | 35.3% | 82.4% | 14.5 s / 18.7 s ⚠️ |
-| v0-baseline | test (99 + 20) | _pending: 2 shards of ~105K tokens, one per daily quota window_ | | | | | | | |
+| **v1-retrieval** | dev (51 + 10) | **50.0%** | **57.9%** | 94.9% | 10% (1/10) | **23.5%** | **58.8%** | **92.2%** | 14.5 s / 20.8 s ⚠️ |
+| best version | test (99 + 20) | _pending: 2 shards of ~105K tokens, one per daily quota window_ | | | | | | | |
+
+**v1-retrieval** (`evals/results/2026-11-29_dev_v1-retrieval.json`, 2026-11-29). Same prompt (v1, Langfuse
+`production`) and the same model as v0. The only change is the shipped retrieval: company + fiscal-year filters and
+the bge-reranker-v2-m3. The run is valid: all 61 answers from gpt-oss-120b, 0 LLM errors, 0 judge errors, 18.1 min,
+~111K of the 180K daily budget.
+
+- **Answer accuracy more than doubled, 22.6% → 50.0%** (23 fully correct, 5 half correct, of 51). False refusals fell
+  from 66.7% to 23.5%: the model now sees the right page far more often (page R@5 35.3% → 58.8%; right filing in
+  the top 5: 92.2%).
+- **Retrieval is still the main loss.** Of the 23 wrong answers, 15 had no gold page in the top 5 and 8 had it.
+  Lifting recall further is worth more than a stronger generator.
+- **By question type** (FinanceBench categories): metrics-generated 10/17, novel-generated 9/17, domain-relevant
+  6.5/17. Domain questions ("what drove…", "is X capital-intensive?") need reasoning over several passages.
+- **New failure: 1 hallucination.** "How many company-operated stores did Starbucks have at the end of fiscal 2022?"
+  There are no Starbucks filings in the corpus. Query understanding found no known company, so no filter applied.
+  Retail text from other filings passed the relevance gate, and the model answered from its own knowledge instead
+  of refusing. v0 refused the same question only because its retrieval returned weaker context. Candidate fixes:
+  the stricter grounding in prompt v2 (measured next), and refusing questions that name a company outside the
+  manifest.
+- **Faithfulness 94.9%:** 2 answers contained figures not in the retrieved context. One is the hallucination above;
+  the other is an MGM capex ratio, where the model computed from a partially retrieved table.
+- Latency is still dominated by free-tier throttling (8K tokens/min), not by the system. Unthrottled answers take
+  1.5–5 s (Phase 10 demo).
 
 v0 = dense-only retrieval (bge-base), top_k 4, relevance gate 0.57, no metadata filters, no reranker,
 generic prompt, gpt-oss-120b on Groq. Dev run: all 61 answers from gpt-oss-120b, 17 judge calls, 0 judge errors.

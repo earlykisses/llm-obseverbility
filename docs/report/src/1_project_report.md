@@ -17,7 +17,8 @@ Headline results (all measured; see Section 6 and `docs/results.md`):
 | Area | Result |
 |---|---|
 | Retrieval quality | Gold evidence page reaching the LLM's context went from **29.4% to 56.9%** on the dev split (1.9x), using rule-based company and fiscal-year filters plus a cross-encoder reranker |
-| Grounding | v0 baseline: 0% hallucination on unanswerable questions, 100% faithfulness. Retrieval was measured to be the bottleneck, not generation |
+| Answer accuracy | **22.6% → 50.0%** on the dev split from the retrieval fix alone (same model and prompt); false refusals 66.7% → 23.5% |
+| Grounding | v0 baseline: 0% hallucination on unanswerable questions, 100% faithfulness; retrieval was measured to be the bottleneck. v1: 1 of 10 unanswerable questions answered from model memory, the next target |
 | Throughput | 0 failures in 9,856 load-test requests; ~93 requests/s at 50 concurrent users |
 | Latency | Response cache: 2,335 ms → 20 ms (~117x). Off-topic questions: 630 ms → 88 ms by skipping search and reranking below the relevance gate |
 | Resilience | Qdrant outage: before the fix, an unhandled 500 after 8.1 s. After: cached answers keep serving in 11–19 ms, everything else gets a 503 with `Retry-After` in ~10 ms, and recovery takes 0.6 s |
@@ -320,13 +321,22 @@ key-shaped string is a test fixture, and none of the real `.env` values appear i
 | Version | Split | Answer acc. | Numeric acc. | Faithfulness | Hallucination | False refusal | Page R@5 | Doc R@5 |
 |---|---|---|---|---|---|---|---|---|
 | v0-baseline | dev (51 + 10) | 22.6% | 15.8% | 100% | 0% | 66.7% | 35.3% | 82.4% |
-| v1-retrieval | dev | pending Groq quota | | | | | | |
+| **v1-retrieval** | dev (51 + 10) | **50.0%** | **57.9%** | 94.9% | 10% (1/10) | **23.5%** | **58.8%** | **92.2%** |
 | v1-router A/B | dev | pending Groq quota | | | | | | |
 | v2-prompt | dev | pending Groq quota | | | | | | |
 | best version | test (99 + 20) | pending: 2 shards of ~105K tokens | | | | | | |
 
 **Reading v0:** the model never invented an answer, but it refused two of three answerable questions because the
 right page was usually not in its context. That is why retrieval was the first thing optimised.
+
+**Reading v1:** the same model and prompt with the shipped retrieval **more than doubled answer accuracy, from
+22.6% to 50.0%**. False refusals fell from 66.7% to 23.5%. Retrieval is still the main loss: 15 of the 23 wrong
+answers had no gold page in the top 5.
+
+One new failure appeared: a question about Starbucks, which has no filings in the corpus, was answered from the
+model's own knowledge. No company filter applied, other retail text passed the relevance gate, and the prompt did
+not stop it. Prompt v2's stricter grounding and a "company not in the manifest" refusal are the two fixes to
+measure next.
 
 **Token profile:** 1,739 tokens per answer, 92.5% of them input (instructions plus four chunks). The visible
 answer averages 30 tokens, with 86 tokens of hidden reasoning.
@@ -486,8 +496,9 @@ Each decision follows a light Architecture Decision Record (ADR) format.
 
 ## 11. Open issues and future work
 
-1. **Answer-quality runs pending quota:** dev v1-retrieval, the router A/B, prompt v2, and the held-out test split
-   in two shards. All of them are scripted and wait only for Groq's daily quota.
+1. **Answer-quality runs pending quota:** dev v1-retrieval is done (50.0% answer accuracy). The router A/B, prompt
+   v2, and the held-out test split in two shards are scripted and wait only for Groq's daily quota: one dev run fits
+   per day.
 2. **Injection guard:** the regex guard catches 0% of the deepset attack set. Next step: a classifier such as
    Llama Prompt Guard 2 (available on Groq), measured with the existing safety eval.
 3. **LLM concurrency limit (bulkhead):** shed load with 503s instead of queueing on Groq when the cache is cold or
