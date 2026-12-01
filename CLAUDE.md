@@ -66,6 +66,8 @@ Install with `--torch-backend cu132` locally and `cpu` in CI.
   `POST /api/admin/provisioning/alerting/reload`, and Prometheus with `POST :9090/-/reload`.
 - **Docker Desktop can hang under memory pressure,** which breaks `host.docker.internal` and the CLI. Restart it,
   with the owner's OK.
+- **Evals on the laptop need free memory.** Stop the api container and any other project's servers first: on 2026-12-01 an MLflow UI plus an API (~4.6 GB) made Docker Desktop restart mid-eval. After such a restart a container can be healthy but unreachable from Windows (dead port forward); `docker compose restart <service>` fixes it (runbook).
+- **Campus Wi-Fi (kiet.edu) intercepts HTTPS and drops DNS** now and then; LLM calls then fail with `getaddrinfo failed` or `CERTIFICATE_VERIFY_FAILED`. Prefer a stable connection for eval runs.
 - **`docker compose up api` also starts `redis` and `qdrant`** (depends_on). For drills that need a dependency
   down, start the api with `--no-deps`.
 

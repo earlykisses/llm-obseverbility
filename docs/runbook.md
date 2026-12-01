@@ -24,6 +24,16 @@ working, and every uncached question gets 503 + `Retry-After: 10` (next-but-one 
 **Check:** `docker compose ps`; `docker compose logs <service>`; for the API, its console or log.
 **Fix:** restart the service. If `docker` commands hang, restart Docker Desktop.
 
+### After a Docker Desktop restart: a container is healthy but unreachable from Windows
+Seen on 2026-12-01. After Docker Desktop crash-restarted under memory pressure, Qdrant answered fine inside the
+compose network (`docker exec llm-observability-prometheus-1 wget -qO- http://qdrant:6333/readyz` returned "all shards
+are ready"). From the laptop, `http://127.0.0.1:6333` dropped every connection ("connection was closed
+unexpectedly", "Server disconnected without sending a response"): `com.docker.backend` still listened on the port,
+but the forward was dead.
+**Fix:** `docker compose restart qdrant` (or whichever service), which rebuilds the port mapping; data stays in its
+volume. **Prevent:** keep memory free before heavy jobs. Stop other projects' servers, and stop the api container
+while running evals on the laptop.
+
 ## Redis down
 **Meaning:** redis-exporter can't reach Redis.
 **Users see:** answers keep working, but uncached and without chat history. Rate limits follow `RATE_LIMIT_FAIL_MODE`

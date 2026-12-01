@@ -98,7 +98,37 @@ routed to 120b (`calculation:intensive`, `judgment:is 3m a`); 120b was over its 
 with 20b. The metric `rag_route_total{tier="complex", model="…gpt-oss-20b"}` makes such fallbacks visible.
 
 Status: **off by default** (`ROUTER_ENABLED=false`). It is switched on only if the dev A/B (router on vs off, same
-retrieval and prompt) keeps answer accuracy within ~2 points. The A/B is pending Groq quota.
+retrieval and prompt) keeps answer accuracy within ~2 points.
+
+**A/B attempts on 2026-12-01, all invalid, so no decision yet.** Each run was stopped or invalidated by the eval's
+own guards rather than reported:
+
+| Attempt | What happened | Groq tokens spent | Fix |
+|---|---|---|---|
+| 1 | Docker Desktop restarted at item 56: Windows ran out of memory commit (another project's MLflow UI + API, ~4.6 GB) | ~88K (120b) | stop other heavy processes before an eval |
+| 2 | Docker restarted while the eval loaded PyTorch | 0 | same |
+| 3 | After the restart, Docker's port forward for 6333 dropped every connection while the container was healthy | 0 | `docker compose restart qdrant` (runbook) |
+| 4 | 56/61 answered; 5 LLM errors and 2 judge errors from network drops (DNS failures, an HTTPS-intercepting campus network) | ~85K (120b) | re-run on a stable connection |
+
+The pre-flight was also wrong for router runs: it charged every answer to gpt-oss-120b and refused a run that fit.
+It now routes the questions up front (the rules are deterministic: 20 of 61 dev questions go to gpt-oss-20b) and
+charges each model's own pool (`tests/test_eval_guards.py`).
+
+**Indicative only** (attempt 4, invalid; `evals/results/2026-12-01_dev_v1-router-attempt4_INVALID.json`):
+
+| | Router off (v1) | Router on |
+|---|---|---|
+| Answer accuracy | 50.0% | 50.0% |
+| Numeric accuracy | 57.9% | 57.9% |
+| Simple-route questions correct | 8.0 / 11 (120b) | 8.5 / 11 (20b) |
+| Complex-route questions correct | 17.0 / 35 | 16.0 / 35 |
+| Hallucination | 10% | 10% |
+| Latency p50 / p95 | 14.5 s / 20.8 s | **2.6 s / 15.0 s** |
+
+The small model matches the big one on plain lookups. Latency drops because the two models throttle on separate
+per-minute pools. 5 question scores changed, which is noise for 51 questions. One LLM error was an **empty answer
+with `finish_reason=length`**: gpt-oss spent all 768 tokens on hidden reasoning, the truncation that roadmap item 9
+predicted. A clean re-run decides whether the router ships.
 
 ## Redis: cache, rate limits, history (Phase 7, live against the compose Redis)
 

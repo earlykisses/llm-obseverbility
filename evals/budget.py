@@ -38,21 +38,24 @@ def used_last_24h() -> dict[str, int]:
     return dict(used)
 
 
-def estimate(n_items: int, n_answerable: int, judge: bool) -> dict[str, int]:
+def estimate(n_items: int, n_answerable: int, judge: bool, simple_items: int = 0) -> dict[str, int]:
+    """simple_items: questions the router sends to ROUTER_SIMPLE_MODEL, which draws on its own daily pool."""
     s = get_settings()
-    need = {s.generator_model: n_items * AVG_ANSWER_TOKENS}
+    need = {s.generator_model: (n_items - simple_items) * AVG_ANSWER_TOKENS}
+    if simple_items:
+        need[s.router_simple_model] = need.get(s.router_simple_model, 0) + simple_items * AVG_ANSWER_TOKENS
     if judge:
         need[s.judge_model] = need.get(s.judge_model, 0) + int(n_answerable * JUDGED_FRACTION * AVG_JUDGE_TOKENS)
     return need
 
 
-def check(n_items: int, n_answerable: int, judge: bool) -> list[str]:
+def check(n_items: int, n_answerable: int, judge: bool, simple_items: int = 0) -> list[str]:
     """Print the budget table; return a list of problems (empty = OK to run)."""
     cap = int(get_settings().groq_daily_token_cap * SAFETY_MARGIN)
     used = used_last_24h()
     problems = []
     print(f"{'model':24} {'used 24h':>10} {'this run':>10} {'total':>10} {'budget':>10}")
-    for model, need in estimate(n_items, n_answerable, judge).items():
+    for model, need in estimate(n_items, n_answerable, judge, simple_items).items():
         total = used.get(model, 0) + need
         print(f"{model:24} {used.get(model, 0):>10,} {need:>10,} {total:>10,} {cap:>10,}")
         if total > cap:

@@ -103,3 +103,17 @@ def test_budget_refuses_a_run_that_cannot_finish(monkeypatch):
     assert problems and s.generator_model in problems[0]
     monkeypatch.setattr(budget, "used_last_24h", lambda: {})
     assert budget.check(n_items=20, n_answerable=15, judge=True) == []
+
+
+def test_budget_charges_routed_questions_to_the_small_model(monkeypatch):
+    """Router on: simple questions draw on the small model's own pool, so a run that fits is not refused."""
+    from app.core.config import get_settings
+
+    s = get_settings()
+    need = budget.estimate(n_items=61, n_answerable=51, judge=False, simple_items=15)
+    assert need[s.generator_model] == 46 * budget.AVG_ANSWER_TOKENS
+    assert need[s.router_simple_model] == 15 * budget.AVG_ANSWER_TOKENS
+    # 88K used on the big model (the 1 Dec situation): all-big refuses, router-aware fits
+    monkeypatch.setattr(budget, "used_last_24h", lambda: {s.generator_model: 88_093})
+    assert budget.check(n_items=61, n_answerable=51, judge=False)
+    assert budget.check(n_items=61, n_answerable=51, judge=False, simple_items=15) == []

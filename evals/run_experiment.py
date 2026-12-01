@@ -194,7 +194,17 @@ def main() -> int:
     n_answerable = sum(_kind(i) == "answerable" for i in items)
     print(f"{len(items)} items ({n_answerable} answerable)" + (f", shard {args.shard}" if args.shard else ""))
 
-    problems = budget.check(len(items), n_answerable, judge=not args.no_judge)
+    # Router on: the rules are deterministic, so count exactly which questions go to the small model (its own
+    # quota pool). Without this the pre-flight charged every answer to the big model and refused a run that fits.
+    simple = 0
+    if get_settings().router_enabled:
+        from app.rag.query_understanding import analyze
+        from app.rag.router import route
+
+        questions = [(i["input"] if isinstance(i, dict) else i.input)["question"] for i in items]
+        simple = sum(route(q, analyze(q)).tier == "simple" for q in questions)
+        print(f"router on: {simple} of {len(items)} questions route to {get_settings().router_simple_model}")
+    problems = budget.check(len(items), n_answerable, judge=not args.no_judge, simple_items=simple)
     if problems and not args.ignore_budget:
         print("NOT STARTING: daily token budget would be exceeded ->", "; ".join(problems))
         print("Wait for the quota window to reset, use --limit, or pass --ignore-budget.")
