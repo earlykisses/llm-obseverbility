@@ -208,7 +208,7 @@ Nine retrieval configurations were compared on the dev split, with no LLM calls 
   gpt-oss-20b.
 - **Offline result on dev:** 23.5% of questions would be routed to the small model, cutting generator cost by
   **11.8%** ($0.313 → $0.276 per 1K answers) and freeing 23.5% of the big model's daily quota.
-- **Status:** off by default, until an accuracy A/B confirms it costs no more than ~2 points.
+- **Status:** on by default since the 2026-12-02 dev A/B. Accuracy was 49.0% vs 50.0% off, within the 2-point bar, and the small model matched the big one on its questions (8.5 vs 8.0 of 12). p50 latency fell from 14.5 s to 2.1 s.
 - **Observability:** each decision is a `route` span in the trace and is counted in `rag_route_total{tier, model}`.
 
 ### Phase 7: Redis features
@@ -350,7 +350,7 @@ key-shaped string is a test fixture, and none of the real `.env` values appear i
 |---|---|---|---|---|---|---|---|---|
 | v0-baseline | dev (51 + 10) | 22.6% | 15.8% | 100% | 0% | 66.7% | 35.3% | 82.4% |
 | **v1-retrieval** | dev (51 + 10) | **50.0%** | **57.9%** | 94.9% | 10% (1/10) | **23.5%** | **58.8%** | **92.2%** |
-| v1-router A/B | dev | pending Groq quota | | | | | | |
+| **v1-router** (router on, shipped) | dev (51 + 10) | 49.0% | 57.9% | 88.6% | 10% (1/10) | 31.4% | 58.8% | 92.2% |
 | v2-prompt | dev | pending Groq quota | | | | | | |
 | best version | test (99 + 20) | pending: 2 shards of ~105K tokens | | | | | | |
 
@@ -474,7 +474,7 @@ Each decision follows a light Architecture Decision Record (ADR) format.
 | D14 | Configurable fail-open / fail-closed for rate limits | Always open; always closed | Development needs availability; production needs protection | `/ready` treats Redis as critical when fail-closed |
 | D15 | Cache key = question + collection + prompt version + config fingerprint | TTL-only cache | A re-index or prompt promotion can never serve stale answers | Cache naturally resets after changes |
 | D16 | No cache for follow-ups and fallback answers | Cache everything | Follow-ups depend on history; degraded answers must not be frozen | Lower hit rate, correct answers |
-| D17 | Model router off by default | On by default | 11.8% cost saving is not worth unmeasured accuracy loss | Waiting on the A/B |
+| D17 | Model router: off until measured, then on (2026-12-02) | On from the start; never | The 11.8% cost saving was not worth an unmeasured accuracy loss. The A/B then showed −1.0 pt (within noise), the small model matching the big one on its questions, and 7x lower p50 latency | Faithfulness and refusal shifts came from gpt-oss-120b run-to-run variation; the test split confirms |
 | D18 | Evals: no fallback, no cache, budget pre-flight, invalid marking | Best-effort runs | A mixed-model or half-quota run gives a misleading baseline | Some runs wait a day |
 | D19 | Tune on dev, report on test, fixed split | One pool | Prevents overfitting thresholds and prompts to the reported set | Test runs are rare and sharded |
 | D20 | LLM judge from a different family | Same model judges itself | Reduces self-preference bias | Judge quota tracked separately |
@@ -1031,7 +1031,8 @@ All settings are read from `.env` or environment variables (upper-case names).
 | FALLBACK_MODEL | openai/gpt-oss-20b | fallback model |
 | JUDGE_MODEL | qwen/qwen3.8-27b | eval judge |
 | TEMPERATURE / MAX_TOKENS / LLM_TIMEOUT_S | 0.2 / 768 / 30 | generation settings |
-| ROUTER_ENABLED / ROUTER_SIMPLE_MODEL | false / gpt-oss-20b | model router |
+| LLM_MAX_RETRIES | 2 (evals: 8) | SDK retries with backoff; evals raise it to ride out network drops |
+| ROUTER_ENABLED / ROUTER_SIMPLE_MODEL | true (since the 2026-12-02 A/B) / gpt-oss-20b | model router |
 | GROQ_DAILY_TOKEN_CAP | 200000 | per-model budget used by evals and the quota panel |
 | API_KEYS | — | comma-separated client keys; empty = `/v1` refuses |
 | API_HOST / API_PORT / API_BASE_URL | 127.0.0.1 / 8000 / http://127.0.0.1:8000 | server and UI target |

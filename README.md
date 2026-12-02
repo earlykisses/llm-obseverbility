@@ -9,9 +9,8 @@ A question-answering service over 84 SEC filings (FinanceBench). It runs on **fr
 
 Embeddings and reranking run on a laptop GPU (RTX 4050, 6 GB).
 
-> Status: all 12 phases built; dev v1 measured (answer accuracy 50.0%). Still pending: three answer-quality eval runs
-> that need Groq free-tier quota (one dev run fits per day): the router A/B, prompt v2, and the held-out test
-> split. Their rows in [docs/results.md](docs/results.md) fill in as each one runs. See "Roadmap".
+> Status: all phases built. Dev measured: v1 answer accuracy 50.0%, and the router A/B (49.0%, within noise), so the
+> router is on. Still pending, one Groq quota day each: prompt v2, then the held-out test split. Their rows in [docs/results.md](docs/results.md) fill in as each one runs. See "Roadmap".
 
 **One click (Windows):**
 - **`start.bat`**: starts Docker if needed, starts all services, waits until healthy, and opens the chat UI,
@@ -51,7 +50,7 @@ Every number comes from a saved run. Details, configs and the bugs each test fou
 | Image | API image **14.5 → 11.8 GB** (Triton and unlinked CUDA libraries removed, fp16 weights) with bit-identical outputs |
 | Monitoring | 13 alert rules + runbook; every alert drilled live and fired after its `for:` window |
 | GPU | embedding 211 vs 4.9 chunks/s on CPU (**43x**); CPU and GPU retrieval give identical eval results, so CI runs on CPU |
-| Router (offline) | 23.5% of dev questions routable to the small model → −11.8% generator cost (off until the accuracy A/B) |
+| Model router (dev A/B) | **on**: 23.5% of answers go to gpt-oss-20b (−11.8% generator cost); accuracy 50.0% → 49.0% (within noise); p50 latency **14.5 s → 2.1 s** on the free tier |
 | CI | lint + secret scan + 164 tests on every push; retrieval gate from a Qdrant snapshot (no LLM calls) |
 
 ## Architecture
@@ -250,14 +249,14 @@ dependency instantly, and a background probe closes the breaker within about 1 s
 a stopped compose service makes every DNS lookup take ~4 s to fail (`rag_dependency_breaker_open`, `/ready`).
 With Qdrant down, cached answers still work and uncached questions get 503 + `Retry-After: 10`.
 
-### Model router (`ROUTER_ENABLED`, off by default)
+### Model router (`ROUTER_ENABLED`, on by default)
 
 Plain lookups go to `ROUTER_SIMPLE_MODEL` (gpt-oss-20b, half the price per token and a separate daily quota pool).
 Questions with calculation, comparison or judgment signals, several years or companies, or more than 40 words go to
 `GENERATOR_MODEL`. Rules only: instant, free and explainable. Each decision is a `route` step in the trace (tier,
 model, reasons) with a `routed_small` score, and is counted in `rag_route_total{tier,model}`. A routed request falls
 back to the other model. On dev it would route 23.5% of questions to the small model, saving ~12% of generator cost
-(`python -m evals.run_router`). It stays off until the accuracy A/B confirms it.
+(`python -m evals.run_router`). The dev A/B (2026-12-02) kept accuracy within the 2-point bar (49.0% vs 50.0%), so it is on.
 
 ## Run
 
@@ -409,7 +408,7 @@ compose and in the workflows agree.
 | 3 | unanswerable set, retrieval + numeric evaluators, safety eval, v0 baseline (test split: 2 shards pending) | done |
 | 4 | FastAPI service (`/v1/chat`, `/v1/feedback`, `/health`, `/ready`, `/metrics`) | done |
 | 5 | company/year filters + m3 reranker shipped (hybrid, base reranker measured and rejected), prompt v2 staged | in progress |
-| 6 | rule-based model router + per-route metrics and eval support; off until the accuracy A/B | done (A/B pending quota) |
+| 6 | rule-based model router + per-route metrics and eval support; switched on after the dev A/B | done |
 | 7 | Redis: sliding-window rate limits (fail open/closed), versioned response cache, server-side history | done |
 | 8 | app metrics (LLM tokens/cost/fallbacks, retrieval, cache, limits), RAG service dashboard, 9 app alert rules, runbook; alerts drilled live | done |
 | 9 | API container: CUDA PyTorch, baked models, offline Hub, non-root, GPU 0 in compose, in-network scraping | done |

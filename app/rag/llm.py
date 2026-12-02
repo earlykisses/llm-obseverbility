@@ -84,8 +84,8 @@ def _client(provider: str) -> OpenAI:
     api_key = getattr(s, key_attr)
     if not api_key:
         raise LLMUnavailableError(f"{key_attr.upper()} is not set")
-    # max_retries uses the SDK's exponential backoff, which covers 429 rate limits.
-    return OpenAI(base_url=base_url, api_key=api_key, max_retries=2, timeout=s.llm_timeout_s)
+    # max_retries uses the SDK's exponential backoff, which covers 429 rate limits and connection errors.
+    return OpenAI(base_url=base_url, api_key=api_key, max_retries=s.llm_max_retries, timeout=s.llm_timeout_s)
 
 
 def _targets(role: str, primary: tuple[str, str] | None = None) -> list[tuple[str, str]]:

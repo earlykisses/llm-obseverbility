@@ -97,10 +97,38 @@ Live check (router on): Nike FY2019 current assets → gpt-oss-20b, correct ($16
 routed to 120b (`calculation:intensive`, `judgment:is 3m a`); 120b was over its daily cap, so the fallback served it
 with 20b. The metric `rag_route_total{tier="complex", model="…gpt-oss-20b"}` makes such fallbacks visible.
 
-Status: **off by default** (`ROUTER_ENABLED=false`). It is switched on only if the dev A/B (router on vs off, same
-retrieval and prompt) keeps answer accuracy within ~2 points.
+Status: **on by default since 2026-12-02** (`ROUTER_ENABLED=true`). The bar was: the dev A/B (router on vs off, same
+retrieval and prompt) keeps answer accuracy within ~2 points. It did.
 
-**A/B attempts on 2026-12-01, all invalid, so no decision yet.** Each run was stopped or invalidated by the eval's
+**Dev A/B result** (`evals/results/2026-12-02_dev_v1-router.json`). The run is valid: 61 answers, 41 from
+gpt-oss-120b and 20 from gpt-oss-20b, 0 LLM and 0 judge errors, 13.2 min. It ran with `LLM_MAX_RETRIES=8` to ride
+out campus-network drops.
+
+| | Router off (v1-retrieval) | **Router on** |
+|---|---|---|
+| Answer accuracy | 50.0% | **49.0%** (−1.0 pt = half a question) |
+| Numeric accuracy | 57.9% | 57.9% |
+| Simple route: 12 questions → gpt-oss-20b | 8.0 correct (120b) | **8.5 correct** (20b) |
+| Complex route: 39 questions → gpt-oss-120b both times | 17.5 | 16.5 |
+| Faithfulness | 94.9% | 88.6% |
+| False refusals | 23.5% | 31.4% |
+| Hallucination | 10% (Starbucks) | 10% (Starbucks) |
+| Latency p50 / p95 | 14.5 s / 20.8 s | **2.1 s / 17.2 s** |
+| Answers on the small model's quota | 0% | 23.5% (−11.8% generator cost, offline estimate) |
+
+Reading it:
+- **The small model held up.** On its 12 questions it scored slightly *better* than gpt-oss-120b did in v1, and it
+  produced **no unfaithful answers**.
+- **The faithfulness drop and the extra refusals come from gpt-oss-120b on complex questions,** the same model as in
+  v1. All 4 unfaithful answers are there, and so are 3 of the 4 extra refusals. Three of the 5 questions whose score
+  changed never touched the small model.
+- **That is run-to-run variation** of one model at temperature 0.2. It sets the noise floor: on 51 questions, ±1–2
+  questions (~2–4 pts) between identical configs.
+- **Latency improves 7x at the median,** because the two models draw on separate per-minute pools on the free tier.
+- **The test split** (99 questions, larger and held out) is run with the router on, as shipped, and will show whether
+  anything changed beyond noise.
+
+**Earlier A/B attempts on 2026-12-01, all invalid.** Each run was stopped or invalidated by the eval's
 own guards rather than reported:
 
 | Attempt | What happened | Groq tokens spent | Fix |
@@ -128,7 +156,7 @@ charges each model's own pool (`tests/test_eval_guards.py`).
 The small model matches the big one on plain lookups. Latency drops because the two models throttle on separate
 per-minute pools. 5 question scores changed, which is noise for 51 questions. One LLM error was an **empty answer
 with `finish_reason=length`**: gpt-oss spent all 768 tokens on hidden reasoning, the truncation that roadmap item 9
-predicted. A clean re-run decides whether the router ships.
+predicted. The clean re-run on 2026-12-02 (above) decided it.
 
 ## Redis: cache, rate limits, history (Phase 7, live against the compose Redis)
 

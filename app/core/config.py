@@ -41,13 +41,18 @@ class Settings(BaseSettings):
     # hidden reasoning while stopping runaway generations (was 2048).
     max_tokens: int = 768
     llm_timeout_s: float = 30.0
+    # SDK retries with exponential backoff (rate limits, connection errors). Serving keeps it low, so users get a fast
+    # 503; eval runs raise it (LLM_MAX_RETRIES=8, ~40 s) because one network drop otherwise invalidates a day of quota.
+    llm_max_retries: int = 2
     # Bulkhead: answer generations in flight at once (0 = unlimited). Groq's free tier serves ~4-5 answers/min,
     # so more concurrent calls only queue; extra requests wait up to llm_queue_timeout_s, then get 503 overloaded.
     llm_max_concurrency: int = 4
     llm_queue_timeout_s: float = 2.0
     # Model router (app/rag/router.py): plain lookups -> small model, reasoning -> generator_model.
-    # Off until the dev A/B experiment shows accuracy holds (docs/results.md).
-    router_enabled: bool = False
+    # On since the 2026-12-02 dev A/B (docs/results.md): accuracy 50.0% -> 49.0% (within the 2-point bar). The
+    # small model matched the big one on its 12 questions (8.5 vs 8.0 correct). 23.5% of answers move to gpt-oss-20b,
+    # p50 latency 14.5 s -> 2.1 s under free-tier throttling.
+    router_enabled: bool = True
     router_simple_provider: str = "groq"
     router_simple_model: str = "openai/gpt-oss-20b"
     groq_daily_token_cap: int = 200_000  # per model, free plan; evals check it before starting

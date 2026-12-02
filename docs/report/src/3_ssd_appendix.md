@@ -69,7 +69,8 @@ All settings are read from `.env` or environment variables (upper-case names).
 | FALLBACK_MODEL | openai/gpt-oss-20b | fallback model |
 | JUDGE_MODEL | qwen/qwen3.8-27b | eval judge |
 | TEMPERATURE / MAX_TOKENS / LLM_TIMEOUT_S | 0.2 / 768 / 30 | generation settings |
-| ROUTER_ENABLED / ROUTER_SIMPLE_MODEL | false / gpt-oss-20b | model router |
+| LLM_MAX_RETRIES | 2 (evals: 8) | SDK retries with backoff; evals raise it to ride out network drops |
+| ROUTER_ENABLED / ROUTER_SIMPLE_MODEL | true (since the 2026-12-02 A/B) / gpt-oss-20b | model router |
 | GROQ_DAILY_TOKEN_CAP | 200000 | per-model budget used by evals and the quota panel |
 | API_KEYS | — | comma-separated client keys; empty = `/v1` refuses |
 | API_HOST / API_PORT / API_BASE_URL | 127.0.0.1 / 8000 / http://127.0.0.1:8000 | server and UI target |
