@@ -30,7 +30,7 @@ $configs = @(
        subtitle = "Project Report · Software Design Document (SDD) · System Sequence Diagrams (SSD)";
        meta = @("**Repository:** <https://github.com/earlykisses/llm-obseverbility>", "**Version:** 1.1 (Phases 0–13, evaluation round 2: router on, prompt v2 in production)", "**Date:** $today",
                 "**Stack:** FastAPI · Qdrant · Redis · Groq · Langfuse · Prometheus · Grafana · Docker · GitHub Actions");
-       baseDir = $report; files = (@($src | ForEach-Object { $_.FullName }) + (Join-Path $root "docs\PROMPTS.md")) },
+       baseDir = $report; files = (@($src | ForEach-Object { $_.FullName }) + (Join-Path $root "docs\PROMPTS.md") + (Join-Path $root "docs\RAG_ARCHITECTURE_OPTIONS.md")) },
     @{ out = (Join-Path $root "docs\HANDOVER.docx"); title = "Handover Guide";
        subtitle = "Running, operating and extending the LLM Observability RAG service";
        meta = @("**Repository:** <https://github.com/earlykisses/llm-obseverbility>", "**Date:** $today", "**Audience:** an engineer taking over or reusing the project");

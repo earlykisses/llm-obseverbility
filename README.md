@@ -28,6 +28,7 @@ The talk track is in [docs/PRESENTATION_SCRIPT.md](docs/PRESENTATION_SCRIPT.md).
 - [Handover guide](docs/HANDOVER.md): run it on a new laptop, step by step.
 - [Measured results](docs/results.md).
 - [Prompt versions](docs/PROMPTS.md): every version, what changed and why, results, rollback.
+- [RAG architecture options](docs/RAG_ARCHITECTURE_OPTIONS.md): this system vs production financial RAG and PageIndex (vectorless), and what ~80% accuracy would take.
 - [Runbook](docs/runbook.md).
 - [CLAUDE.md](CLAUDE.md), for AI coding agents.
 
