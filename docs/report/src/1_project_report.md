@@ -346,7 +346,7 @@ key-shaped string is a test fixture, and none of the real `.env` values appear i
 | v0-baseline | dev (51 + 10) | 22.6% | 15.8% | 100% | 0% | 66.7% | 35.3% | 82.4% |
 | **v1-retrieval** | dev (51 + 10) | **50.0%** | **57.9%** | 94.9% | 10% (1/10) | **23.5%** | **58.8%** | **92.2%** |
 | **v1-router** (router on, shipped) | dev (51 + 10) | 49.0% | 57.9% | 88.6% | 10% (1/10) | 31.4% | 58.8% | 92.2% |
-| v2-prompt | dev | pending Groq quota | | | | | | |
+| **v2-prompt** (router on) | dev (51 + 10) | 47.1% | 57.9% | **94.9%** | **0%** | **23.5%** | 58.8% | 92.2% |
 | best version | test (99 + 20) | pending: 2 shards of ~105K tokens | | | | | | |
 
 **Reading v0:** the model never invented an answer, but it refused two of three answerable questions because the

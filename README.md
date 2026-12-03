@@ -39,7 +39,7 @@ Every number comes from a saved run. Details, configs and the bugs each test fou
 |---|---|
 | Retrieval (dev, 51 questions) | gold evidence page reaches the LLM's context **29.4% → 56.9%** (company/fiscal-year filters + bge-reranker-v2-m3); top-10 49.0% → 70.6%; MRR 0.263 → 0.425 |
 | Answer accuracy (dev, LLM judge) | **22.6% → 50.0%** from the retrieval fix alone (same model and prompt); false refusals 66.7% → 23.5%; numeric accuracy 15.8% → 57.9% |
-| Grounding | v0: 0% hallucination, 100% faithfulness. v1: 1 of 10 unanswerable questions answered (a company not in the corpus), 94.9% faithfulness; prompt v2 targets it |
+| Grounding | v1: 1 of 10 unanswerable questions answered from model memory (a company not in the corpus). **Prompt v2: 0% hallucination, faithfulness 94.9%, fewer refusals (31.4% → 23.5%)**, accuracy within noise |
 | Load (Locust, laptop) | **0 failures in 9,856 requests**, ~93 req/s at 50 users; cache-hit p95 36 ms at 20 users |
 | Cache | repeat question 2,335 ms → **20 ms** (~117x), 0 LLM tokens |
 | Off-topic questions | skip search and rerank below the relevance gate: p50 630 → **88 ms** |
