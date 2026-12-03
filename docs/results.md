@@ -460,10 +460,10 @@ gpt-oss-120b and 20 from gpt-oss-20b, 0 errors, 14.4 min. The only change from v
 improving?", "what drove…") where the judge gives half credit. That is the same spread seen between two identical
 v1 configs.
 
-**Recommendation: promote v2 to `production`.** It meets its bar: the hallucination is fixed, faithfulness is up,
-refusals are down, and accuracy is within noise. Promotion is one Langfuse label move
-(`python -m scripts.seed_prompts --promote 3`), so serving changes with no deploy. The held-out test split then
-measures the promoted setup.
+**Promoted to `production` on 2026-12-03 at 09:40** (owner approved): Langfuse version 3 now carries `production`, and
+version 2 (prompt v1) is kept for rollback. A live trace confirmed the API serves version 3 within ~60 s plus one
+request, with no deploy. The code fallback was switched to v2 too. The held-out test split measures this setup.
+Full prompt history, both texts, and why each rule changed: [PROMPTS.md](PROMPTS.md).
 
 **What to improve next, and what it costs.** The full 12-item table is in the report, section 11.1
 ([docs/report/PROJECT_REPORT.md](report/PROJECT_REPORT.md)).

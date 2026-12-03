@@ -27,6 +27,7 @@ The talk track is in [docs/PRESENTATION_SCRIPT.md](docs/PRESENTATION_SCRIPT.md).
   [PDF](docs/report/LLM_Observability_Project_Report.pdf).
 - [Handover guide](docs/HANDOVER.md): run it on a new laptop, step by step.
 - [Measured results](docs/results.md).
+- [Prompt versions](docs/PROMPTS.md): every version, what changed and why, results, rollback.
 - [Runbook](docs/runbook.md).
 - [CLAUDE.md](CLAUDE.md), for AI coding agents.
 

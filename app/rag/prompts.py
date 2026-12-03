@@ -77,7 +77,9 @@ def get_rag_prompt():
         s.prompt_name,
         label=s.prompt_label,
         type="chat",
-        fallback=RAG_PROMPT_FALLBACK,
+        # Used only when Langfuse is unreachable. It matches the production prompt (Langfuse version 3 = v2 since
+        # 2026-12-03, docs/PROMPTS.md), so an outage never silently reverts to the old prompt.
+        fallback=RAG_PROMPT_V2,
         cache_ttl_seconds=60,
         max_retries=1,
         fetch_timeout_seconds=5,

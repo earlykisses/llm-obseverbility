@@ -41,6 +41,7 @@ python -m evals.run_experiment --split dev --label <name>    # full eval (Groq t
 python -m loadtest.probe                                     # one request per path, use during a failure drill
 python -m scripts.lock_ci                                    # after re-locking requirements/dev.txt
 python -m scripts.qdrant_snapshot                            # after a re-index (then publish the Release)
+powershell -File docs\report\build\build.ps1                 # rebuild report/handover/presentation .docx + .pdf (docx npm package in .cache\node; Word + Edge)
 ```
 
 Dependencies:

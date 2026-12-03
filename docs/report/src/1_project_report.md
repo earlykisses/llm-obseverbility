@@ -316,6 +316,21 @@ Nine retrieval configurations were compared on the dev split, with no LLM calls 
 - **Costed improvement roadmap:** 12 measured next steps, each with its token, latency, memory or effort cost
   (section 11.1).
 
+### Evaluation round 2: router A/B and prompt v2 (1–3 December)
+
+- **Router A/B:** four attempts on 1 December were invalidated and stopped by the eval guards:
+  - memory exhaustion from another project's servers;
+  - a dead Docker port forward after the resulting restart;
+  - campus-network drops.
+
+  Two fixes came out of it: a router-aware budget pre-flight, and `LLM_MAX_RETRIES=8` for evals. The valid run (2
+  December): accuracy 49.0% vs 50.0% with the router off (within the 2-point bar), the small model as good as the
+  big one on its questions, p50 latency 14.5 s → 2.1 s. **The router was switched on.**
+- **Prompt v2:** the valid run (3 December) cut hallucination from 10% to 0% and raised faithfulness from 88.6% to
+  94.9%. False refusals fell from 31.4% to 23.5%, and accuracy moved −1 question (within noise). **Promoted to
+  production** (Langfuse version 3) the same day, and checked on a live trace. The complete prompt history is in
+  the "Prompt versions" section at the end of this report: both texts, every changed rule and why, and the results
+  per version.
 ### Phase 12: Results write-up
 
 The README's "results at a glance", the architecture section, the summary in `docs/results.md`, this report and
@@ -484,6 +499,7 @@ Each decision follows a light Architecture Decision Record (ADR) format.
 | D29 | DeBERTa-v3 injection classifier, local, after the regex | Regex only; Llama Prompt Guard 2 on Groq; an LLM judge | Best measured recall with 0 real questions blocked; ~30–75 ms on the existing GPU; no quota, works offline | +352 MB image; English-centric; fails open if it errors |
 | D30 | Bulkhead on LLM calls (4 slots, 2 s wait, then 503) | Unbounded queueing; a global rate limit only | Protects cheap paths and gives clients an honest, retryable signal | Load beyond the provider's throughput is refused, not delayed |
 | D31 | Slim the image by removing only what libtorch doesn't link, plus fp16 weights | Smaller base image; quantisation; dropping cuDNN | Safe, verifiable savings with identical outputs | Still ~11.8 GB: CUDA PyTorch itself is the floor |
+| D32 | Promote prompt v2 (Langfuse version 3) to production, 2026-12-03 | Keep v1; stricter refusal rules only | Dev eval: hallucination 10% → 0%, faithfulness 88.6% → 94.9%, false refusals 31.4% → 23.5%, accuracy −1 question (within noise) | Label move, no deploy; v1 kept as version 2 for rollback; code fallback switched to v2 (docs/PROMPTS.md) |
 
 ## 9. Techniques used
 

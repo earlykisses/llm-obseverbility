@@ -45,7 +45,7 @@ and every file in the project.
 | Change how company and year are detected, or how follow-ups work | [app/rag/query_understanding.py](app/rag/query_understanding.py) |
 | Change the embedding or reranker model, or the GPU/CPU choice | [app/rag/embeddings.py](app/rag/embeddings.py) + `EMBEDDING_MODEL` / `RERANKER_MODEL` |
 | Change the LLM, the fallback or timeouts | [app/rag/llm.py](app/rag/llm.py) + `GENERATOR_MODEL` / `FALLBACK_MODEL` |
-| Edit the answer prompt | Langfuse → Prompts → `rag-answer`; code fallback in [app/rag/prompts.py](app/rag/prompts.py); seeding in [scripts/seed_prompts.py](scripts/seed_prompts.py) |
+| Edit the answer prompt | Langfuse → Prompts → `rag-answer`; code fallback in [app/rag/prompts.py](app/rag/prompts.py); seeding and promotion in [scripts/seed_prompts.py](scripts/seed_prompts.py); history and process in [docs/PROMPTS.md](docs/PROMPTS.md) |
 | Change the model router rules | [app/rag/router.py](app/rag/router.py) |
 | Change the response cache (key, TTL) | [app/rag/cache.py](app/rag/cache.py) |
 | Change chat history | [app/rag/history.py](app/rag/history.py) |
@@ -257,6 +257,7 @@ llm-observability/
 | `.env.example` | template for `.env` |
 | `.dockerignore`, `.gitignore`, `.gitattributes` | what stays out of images and git; line endings |
 | `docs/results.md` | every measured result |
+| `docs/PROMPTS.md` | prompt version history: texts, changes, reasons, results, rollback |
 | `docs/runbook.md` | one section per alert |
 | `docs/HANDOVER.*` | setup guide for a new owner |
 | `docs/report/*` | report, SDD, SSD (Markdown, Word, PDF), diagrams and build scripts |

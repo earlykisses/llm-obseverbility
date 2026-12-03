@@ -163,7 +163,7 @@ alias `docs`.
 .\.venv\Scripts\python.exe -m evals.eval_data --upload           # datasets financebench-dev and financebench-test
 ```
 
-To stage a new prompt: `python -m scripts.seed_prompts --prompt v2 --label staging`. To promote a version:
+Production runs prompt v2 (Langfuse version 3) since 2026-12-03. Read [PROMPTS.md](PROMPTS.md) for the history and the change process. To stage a new prompt: `python -m scripts.seed_prompts --prompt <vN> --label staging`. To promote a version:
 `python -m scripts.seed_prompts --promote <N>`. The app reads whatever version carries the label in `PROMPT_LABEL`
 (default `production`), with no redeploy.
 
