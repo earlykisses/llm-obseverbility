@@ -94,6 +94,26 @@ def test_merge_refuses_mismatched_or_incomplete_shards():
         merge([_record("1/3", []), _record("2/3", [])])
 
 
+def test_merge_counts_failed_answers_as_wrong_only_when_asked():
+    """2026-12-04 test split: one empty, truncated answer made a shard invalid. The flag accepts exactly that case."""
+    import pytest
+
+    from evals.merge_results import merge
+
+    ok = {"id": "a", "kind": "answerable", "status": "ok", "latency_s": 1.0, "metrics": {"correctness": 1.0}}
+    err = {"id": "b", "kind": "answerable", "status": "llm_error", "latency_s": 1.0, "metrics": {"correctness": 0.0}}
+    bad = {**_record("2/2", [err]), "valid": False, "problems": ["LLM errors/skips: {'llm_error': 1}"]}
+    with pytest.raises(ValueError, match="invalid shard"):
+        merge([_record("1/2", [ok]), bad])
+    merged = merge([_record("1/2", [ok]), bad], count_errors_as_wrong=True)
+    assert merged["valid"] and merged["items"] == 2
+    assert merged["errors_counted_as_wrong"].startswith("1 item(s) ended in llm_error")
+    # An outage (or quota skip, or model swap) is still refused, flag or not.
+    outage = {**bad, "problems": ["LLM errors/skips: {'llm_error': 1}", "retrieval outage"]}
+    with pytest.raises(ValueError, match="invalid shard"):
+        merge([_record("1/2", [ok]), outage], count_errors_as_wrong=True)
+
+
 def test_budget_refuses_a_run_that_cannot_finish(monkeypatch):
     from app.core.config import get_settings
 
