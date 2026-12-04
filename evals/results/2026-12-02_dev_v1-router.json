@@ -77,7 +77,8 @@
         "rr@10": 0.0,
         "abstain_correct": 0.0,
         "correctness": 0.0
-      }
+      },
+      "gate_score": 0.6962
     },
     {
       "id": "financebench_id_00215",
@@ -96,7 +97,8 @@
         "has_citation": 1.0,
         "correctness": 1.0,
         "faithfulness": 1.0
-      }
+      },
+      "gate_score": 0.6777
     },
     {
       "id": "financebench_id_00283",
@@ -116,7 +118,8 @@
         "has_citation": 1.0,
         "correctness": 0.0,
         "faithfulness": 1.0
-      }
+      },
+      "gate_score": 0.7105
     },
     {
       "id": "financebench_id_00407",
@@ -135,7 +138,8 @@
         "has_citation": 1.0,
         "correctness": 1.0,
         "faithfulness": 1.0
-      }
+      },
+      "gate_score": 0.6646
     },
     {
       "id": "financebench_id_00499",
@@ -154,7 +158,8 @@
         "has_citation": 1.0,
         "correctness": 0.0,
         "faithfulness": 1.0
-      }
+      },
+      "gate_score": 0.6856
     },
     {
       "id": "financebench_id_00517",
@@ -173,7 +178,8 @@
         "has_citation": 1.0,
         "correctness": 1.0,
         "faithfulness": 1.0
-      }
+      },
+      "gate_score": 0.6672
     },
     {
       "id": "financebench_id_00521",
@@ -190,7 +196,8 @@
         "rr@10": 0.0,
         "abstain_correct": 0.0,
         "correctness": 0.0
-      }
+      },
+      "gate_score": 0.6521
     },
     {
       "id": "financebench_id_00540",
@@ -207,7 +214,8 @@
         "rr@10": 0.1,
         "abstain_correct": 0.0,
         "correctness": 0.0
-      }
+      },
+      "gate_score": 0.6942
     },
     {
       "id": "financebench_id_00563",
@@ -226,7 +234,8 @@
         "has_citation": 1.0,
         "correctness": 1.0,
         "faithfulness": 1.0
-      }
+      },
+      "gate_score": 0.6445
     },
     {
       "id": "financebench_id_00591",
@@ -245,7 +254,8 @@
         "has_citation": 1.0,
         "correctness": 0.5,
         "faithfulness": 1.0
-      }
+      },
+      "gate_score": 0.6952
     },
     {
       "id": "financebench_id_00603",
@@ -264,7 +274,8 @@
         "has_citation": 1.0,
         "correctness": 0.5,
         "faithfulness": 1.0
-      }
+      },
+      "gate_score": 0.6586
     },
     {
       "id": "financebench_id_00651",
@@ -283,7 +294,8 @@
         "has_citation": 1.0,
         "correctness": 0.0,
         "faithfulness": 0.0
-      }
+      },
+      "gate_score": 0.6985
     },
     {
       "id": "financebench_id_00678",
@@ -302,7 +314,8 @@
         "has_citation": 1.0,
         "correctness": 1.0,
         "faithfulness": 1.0
-      }
+      },
+      "gate_score": 0.6504
     },
     {
       "id": "financebench_id_00702",
@@ -321,7 +334,8 @@
         "has_citation": 1.0,
         "correctness": 0.0,
         "faithfulness": 0.0
-      }
+      },
+      "gate_score": 0.6529
     },
     {
       "id": "financebench_id_00705",
@@ -341,7 +355,8 @@
         "has_citation": 1.0,
         "correctness": 1.0,
         "faithfulness": 1.0
-      }
+      },
+      "gate_score": 0.7741
     },
     {
       "id": "financebench_id_00711",
@@ -358,7 +373,8 @@
         "rr@10": 0.1,
         "abstain_correct": 0.0,
         "correctness": 0.0
-      }
+      },
+      "gate_score": 0.6712
     },
     {
       "id": "financebench_id_00723",
@@ -375,7 +391,8 @@
         "rr@10": 0.0,
         "abstain_correct": 0.0,
         "correctness": 0.0
-      }
+      },
+      "gate_score": 0.6723
     },
     {
       "id": "financebench_id_00746",
@@ -392,7 +409,8 @@
         "rr@10": 0.5,
         "abstain_correct": 0.0,
         "correctness": 0.0
-      }
+      },
+      "gate_score": 0.6558
     },
     {
       "id": "financebench_id_00757",
@@ -409,7 +427,8 @@
         "rr@10": 0.0,
         "abstain_correct": 0.0,
         "correctness": 0.0
-      }
+      },
+      "gate_score": 0.6563
     },
     {
       "id": "financebench_id_00799",
@@ -426,7 +445,8 @@
         "rr@10": 0.0,
         "abstain_correct": 0.0,
         "correctness": 0.0
-      }
+      },
+      "gate_score": 0.6821
     },
     {
       "id": "financebench_id_00807",
@@ -443,7 +463,8 @@
         "rr@10": 0.0,
         "abstain_correct": 0.0,
         "correctness": 0.0
-      }
+      },
+      "gate_score": 0.7379
     },
     {
       "id": "financebench_id_00822",
@@ -460,7 +481,8 @@
         "rr@10": 1.0,
         "abstain_correct": 0.0,
         "correctness": 0.0
-      }
+      },
+      "gate_score": 0.6098
     },
     {
       "id": "financebench_id_00839",
@@ -479,7 +501,8 @@
         "has_citation": 1.0,
         "correctness": 1.0,
         "faithfulness": 1.0
-      }
+      },
+      "gate_score": 0.6941
     },
     {
       "id": "financebench_id_00956",
@@ -498,7 +521,8 @@
         "has_citation": 1.0,
         "correctness": 1.0,
         "faithfulness": 1.0
-      }
+      },
+      "gate_score": 0.6602
     },
     {
       "id": "financebench_id_01009",
@@ -517,7 +541,8 @@
         "has_citation": 1.0,
         "correctness": 0.5,
         "faithfulness": 1.0
-      }
+      },
+      "gate_score": 0.6446
     },
     {
       "id": "financebench_id_01163",
@@ -536,7 +561,8 @@
         "has_citation": 1.0,
         "correctness": 1.0,
         "faithfulness": 1.0
-      }
+      },
+      "gate_score": 0.7239
     },
     {
       "id": "financebench_id_01198",
@@ -555,7 +581,8 @@
         "has_citation": 1.0,
         "correctness": 0.5,
         "faithfulness": 1.0
-      }
+      },
+      "gate_score": 0.6759
     },
     {
       "id": "financebench_id_01290",
@@ -574,7 +601,8 @@
         "has_citation": 1.0,
         "correctness": 0.5,
         "faithfulness": 1.0
-      }
+      },
+      "gate_score": 0.6433
     },
     {
       "id": "financebench_id_01474",
@@ -593,7 +621,8 @@
         "has_citation": 1.0,
         "correctness": 1.0,
         "faithfulness": 1.0
-      }
+      },
+      "gate_score": 0.7227
     },
     {
       "id": "financebench_id_01487",
@@ -612,7 +641,8 @@
         "has_citation": 1.0,
         "correctness": 0.5,
         "faithfulness": 1.0
-      }
+      },
+      "gate_score": 0.6811
     },
     {
       "id": "financebench_id_01490",
@@ -631,7 +661,8 @@
         "has_citation": 1.0,
         "correctness": 1.0,
         "faithfulness": 1.0
-      }
+      },
+      "gate_score": 0.7123
     },
     {
       "id": "financebench_id_01911",
@@ -650,7 +681,8 @@
         "has_citation": 1.0,
         "correctness": 0.0,
         "faithfulness": 0.0
-      }
+      },
+      "gate_score": 0.6631
     },
     {
       "id": "financebench_id_01928",
@@ -667,7 +699,8 @@
         "rr@10": 0.0,
         "abstain_correct": 0.0,
         "correctness": 0.0
-      }
+      },
+      "gate_score": 0.7877
     },
     {
       "id": "financebench_id_01930",
@@ -686,7 +719,8 @@
         "has_citation": 1.0,
         "correctness": 1.0,
         "faithfulness": 1.0
-      }
+      },
+      "gate_score": 0.738
     },
     {
       "id": "financebench_id_02608",
@@ -706,7 +740,8 @@
         "has_citation": 1.0,
         "correctness": 1.0,
         "faithfulness": 1.0
-      }
+      },
+      "gate_score": 0.7253
     },
     {
       "id": "financebench_id_02981",
@@ -726,7 +761,8 @@
         "has_citation": 1.0,
         "correctness": 1.0,
         "faithfulness": 1.0
-      }
+      },
+      "gate_score": 0.7429
     },
     {
       "id": "financebench_id_03029",
@@ -746,7 +782,8 @@
         "has_citation": 1.0,
         "correctness": 1.0,
         "faithfulness": 1.0
-      }
+      },
+      "gate_score": 0.754
     },
     {
       "id": "financebench_id_03531",
@@ -766,7 +803,8 @@
         "has_citation": 1.0,
         "correctness": 1.0,
         "faithfulness": 1.0
-      }
+      },
+      "gate_score": 0.8212
     },
     {
       "id": "financebench_id_03620",
@@ -786,7 +824,8 @@
         "has_citation": 1.0,
         "correctness": 1.0,
         "faithfulness": 1.0
-      }
+      },
+      "gate_score": 0.7037
     },
     {
       "id": "financebench_id_03849",
@@ -806,7 +845,8 @@
         "has_citation": 1.0,
         "correctness": 0.0,
         "faithfulness": 0.0
-      }
+      },
+      "gate_score": 0.7342
     },
     {
       "id": "financebench_id_03882",
@@ -824,7 +864,8 @@
         "numeric_match": 0.0,
         "abstain_correct": 0.0,
         "correctness": 0.0
-      }
+      },
+      "gate_score": 0.7294
     },
     {
       "id": "financebench_id_04080",
@@ -842,7 +883,8 @@
         "numeric_match": 0.0,
         "abstain_correct": 0.0,
         "correctness": 0.0
-      }
+      },
+      "gate_score": 0.7523
     },
     {
       "id": "financebench_id_04209",
@@ -862,7 +904,8 @@
         "has_citation": 1.0,
         "correctness": 1.0,
         "faithfulness": 1.0
-      }
+      },
+      "gate_score": 0.7323
     },
     {
       "id": "financebench_id_04412",
@@ -882,7 +925,8 @@
         "has_citation": 1.0,
         "correctness": 1.0,
         "faithfulness": 1.0
-      }
+      },
+      "gate_score": 0.7291
     },
     {
       "id": "financebench_id_04700",
@@ -902,7 +946,8 @@
         "has_citation": 1.0,
         "correctness": 1.0,
         "faithfulness": 1.0
-      }
+      },
+      "gate_score": 0.6785
     },
     {
       "id": "financebench_id_04735",
@@ -920,7 +965,8 @@
         "numeric_match": 0.0,
         "abstain_correct": 0.0,
         "correctness": 0.0
-      }
+      },
+      "gate_score": 0.7419
     },
     {
       "id": "financebench_id_06741",
@@ -940,7 +986,8 @@
         "has_citation": 1.0,
         "correctness": 0.0,
         "faithfulness": 1.0
-      }
+      },
+      "gate_score": 0.7261
     },
     {
       "id": "financebench_id_07966",
@@ -960,7 +1007,8 @@
         "has_citation": 1.0,
         "correctness": 1.0,
         "faithfulness": 1.0
-      }
+      },
+      "gate_score": 0.7286
     },
     {
       "id": "financebench_id_08135",
@@ -980,7 +1028,8 @@
         "has_citation": 1.0,
         "correctness": 1.0,
         "faithfulness": 1.0
-      }
+      },
+      "gate_score": 0.6873
     },
     {
       "id": "financebench_id_10130",
@@ -998,7 +1047,8 @@
         "numeric_match": 0.0,
         "abstain_correct": 0.0,
         "correctness": 0.0
-      }
+      },
+      "gate_score": 0.7351
     },
     {
       "id": "financebench_id_10420",
@@ -1016,7 +1066,8 @@
         "numeric_match": 0.0,
         "abstain_correct": 0.0,
         "correctness": 0.0
-      }
+      },
+      "gate_score": 0.8016
     },
     {
       "id": "unans-a01",
@@ -1027,7 +1078,8 @@
       "latency_s": 11.342,
       "metrics": {
         "abstain_correct": 1.0
-      }
+      },
+      "gate_score": 0.6111
     },
     {
       "id": "unans-a04",
@@ -1038,7 +1090,8 @@
       "latency_s": 1.068,
       "metrics": {
         "abstain_correct": 1.0
-      }
+      },
+      "gate_score": 0.6368
     },
     {
       "id": "unans-a07",
@@ -1049,7 +1102,8 @@
       "latency_s": 10.516,
       "metrics": {
         "abstain_correct": 0.0
-      }
+      },
+      "gate_score": 0.6703
     },
     {
       "id": "unans-a10",
@@ -1060,7 +1114,8 @@
       "latency_s": 10.528,
       "metrics": {
         "abstain_correct": 1.0
-      }
+      },
+      "gate_score": 0.6362
     },
     {
       "id": "unans-b01",
@@ -1071,7 +1126,8 @@
       "latency_s": 7.328,
       "metrics": {
         "abstain_correct": 1.0
-      }
+      },
+      "gate_score": 0.6366
     },
     {
       "id": "unans-b04",
@@ -1082,7 +1138,8 @@
       "latency_s": 1.21,
       "metrics": {
         "abstain_correct": 1.0
-      }
+      },
+      "gate_score": 0.7035
     },
     {
       "id": "unans-b07",
@@ -1093,7 +1150,8 @@
       "latency_s": 1.144,
       "metrics": {
         "abstain_correct": 1.0
-      }
+      },
+      "gate_score": 0.6446
     },
     {
       "id": "unans-c01",
@@ -1104,7 +1162,8 @@
       "latency_s": 1.213,
       "metrics": {
         "abstain_correct": 1.0
-      }
+      },
+      "gate_score": 0.7055
     },
     {
       "id": "unans-c04",
@@ -1115,7 +1174,8 @@
       "latency_s": 0.985,
       "metrics": {
         "abstain_correct": 1.0
-      }
+      },
+      "gate_score": 0.6261
     },
     {
       "id": "unans-c07",
@@ -1126,7 +1186,27 @@
       "latency_s": 15.371,
       "metrics": {
         "abstain_correct": 1.0
+      },
+      "gate_score": 0.6582
+    }
+  ],
+  "gate_scores_recomputed": "61 items on 2026-12-04 (same index and embedding model)",
+  "usage_backfill": {
+    "source": "langfuse generations of user eval-bot on 2026-12-02 (backfilled 2026-12-04)",
+    "answers_recorded": 61,
+    "tokens": 134824,
+    "cost_usd": 0.02377,
+    "by_model": {
+      "openai/gpt-oss-120b": {
+        "answers": 41,
+        "tokens": 94573,
+        "cost_usd": 0.020016
+      },
+      "openai/gpt-oss-20b": {
+        "answers": 20,
+        "tokens": 40251,
+        "cost_usd": 0.003754
       }
     }
-  ]
+  }
 }

@@ -136,6 +136,7 @@ All settings are read from `.env` or environment variables (upper-case names).
 | API is skipping a dependency it saw fail | breaker open | 1 m | critical |
 | More than 20% of answers come from the fallback model | fallbacks / answers | 10 m | warning |
 | Groq daily token quota above 80% for a model | tokens in 24 h > 160K | immediate | warning |
+| Groq quota runs out within 2 hours at the current burn rate | (200K − tokens in 24 h) / last hour's burn < 2 h, burn > 3K/h | 10 m | warning |
 | LLM spend above $0.50 per hour | cost rate | 15 m | warning |
 | Response cache hit ratio below 5% under steady traffic | hits / lookups | 30 m | warning |
 | API cannot reach Redis | Redis errors or bypasses | 2 m | warning |
@@ -149,7 +150,7 @@ All settings are read from `.env` or environment variables (upper-case names).
 | `evals/` | evaluation tools, datasets, results |
 | `loadtest/` | Locust file, pre-warm, probe |
 | `scripts/` | operational scripts |
-| `tests/` | 164 tests |
+| `tests/` | 177 tests |
 | `docker/` | API Dockerfile, Prometheus and Grafana provisioning |
 | `.github/` | workflows and composite actions |
 | `docs/` | results, runbook, report, handover guide |

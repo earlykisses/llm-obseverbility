@@ -87,6 +87,8 @@ and every file in the project.
 | Change a metric (accuracy, numeric match, recall) | [evals/evaluators.py](evals/evaluators.py) |
 | Check the Groq token budget logic | [evals/budget.py](evals/budget.py) |
 | Merge test-split shards | [evals/merge_results.py](evals/merge_results.py) |
+| Is a difference between two runs real? 95% CIs and significance | [evals/compare.py](evals/compare.py) (method in [evals/stats.py](evals/stats.py)) |
+| Cost per correct answer; relevance-gate sweep | [evals/coverage.py](evals/coverage.py) |
 | Sync eval datasets to Langfuse | [evals/eval_data.py](evals/eval_data.py) |
 | Add an unanswerable question | [evals/datasets/unanswerable.jsonl](evals/datasets/unanswerable.jsonl) |
 | See past eval results | [evals/results/](evals/results/) |
@@ -130,7 +132,7 @@ llm-observability/
 ├── evals/                eval runners, evaluators, datasets, results
 ├── loadtest/             Locust load test, cache pre-warm, failure-drill probe
 ├── scripts/              snapshot/restore, prompts, prices, CI lock, secret scanner, benchmarks
-├── tests/                164 unit tests (no network)
+├── tests/                177 unit tests (no network)
 ├── docker/               API Dockerfile, Prometheus config, Grafana dashboards and alerts
 ├── .github/              CI workflows and shared actions
 ├── docs/                 results, runbook, handover guide, report (Markdown, Word, PDF)
@@ -198,6 +200,8 @@ llm-observability/
 | `evals/evaluators.py` | all metrics |
 | `evals/budget.py` | Groq token budget from Langfuse usage |
 | `evals/merge_results.py` | merge eval shards |
+| `evals/stats.py`, `evals/compare.py` | confidence intervals, paired bootstrap, exact McNemar; compare two runs |
+| `evals/coverage.py` | cost per correct answer; accuracy vs coverage at the relevance gate; backfill of older runs |
 | `evals/eval_data.py` | eval items; Langfuse dataset upload |
 | `evals/datasets/financebench_split.json` | fixed dev/test split |
 | `evals/datasets/unanswerable.jsonl` | 30 questions the bot must refuse |

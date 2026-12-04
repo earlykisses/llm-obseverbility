@@ -11,9 +11,10 @@ experiments, a Langfuse experiment link inside that file. Tune on **dev**, repor
 | What fixed retrieval? | Company + fiscal-year filters (+19.6 pts), then the bge-reranker-v2-m3 cross-encoder: 29.4% → **56.9%** gold page in context. Hybrid BM25 and a smaller reranker were measured and rejected | Retrieval experiments |
 | Does it hold up under load? | 0 failures in 9,856 requests, ~93 req/s at 50 users; the GPU query embedding is the bottleneck past 20 users | Load and failure tests |
 | What happens when a dependency dies? | Circuit breakers: Qdrant down → cached answers keep serving, the rest get fast 503s; Redis down → no cache/history, or 503s if fail-closed; recovery 0.6 s | Failure drills |
-| Will someone notice? | 13 alert rules (Grafana), each drilled live, each with a runbook entry | Monitoring |
+| How sure are the numbers? | Test accuracy 54.5% is 45.5–63.6% at 95%. Of all changes, only the retrieval fix is statistically significant; the router and prompt v2 are within noise. Cost per correct answer: $0.000795 on test; the router cuts it 11% | RAG quality (confidence intervals; cost and coverage) |
+| Will someone notice? | 14 alert rules (Grafana), each with a runbook entry; 13 drilled live, plus a quota forecast (added 2026-12-04) validated against Prometheus | Monitoring |
 | Does CI test the real system? | Yes: same pins (CPU torch), the same index (Qdrant snapshot, sha256-checked), the same retrieval config; CPU eval = GPU eval question for question | CI |
-| What is still open? | Router A/B, prompt v2 (also targets the 1 hallucination found in v1), held-out test split (Groq quota: one dev run per day); accuracy round 2 (12 costed improvements). Done in Phase 13: injection guard 0% → 36.7% recall, LLM concurrency limit, image 14.5 → 11.8 GB | RAG quality, Phase 13 |
+| What is still open? | Nothing required. Optional: accuracy round 2 (12 costed improvements, report §11.1), and the remaining eval and observability items in [EVAL_OBSERVABILITY_ROADMAP.md](EVAL_OBSERVABILITY_ROADMAP.md) (items 1, 6 and 12 done on 2026-12-04) | RAG quality |
 
 ## Ingestion (Phase 2, 2026-11-28, RTX 4050 Laptop 6 GB)
 
@@ -417,6 +418,96 @@ Checks:
 | **v2-final: production setup** (router on, prompt v2) | **test (99 + 20), held out** | **54.5%** | **65.7%** | **97.4%** | **0%** | **21.4%** | 61.6% | 97.0% | 2.0 s / 14.7 s |
 
 **Final held-out result** (`evals/results/2026-12-04_test_v2-final.json`, 2026-12-04): both shards ran on one day thanks to the router (26 of 60 and 28 of 59 answers on gpt-oss-20b). 1 of 119 answers came back empty because gpt-oss-20b spent its 768-token budget on hidden reasoning (`finish_reason=length`); it is **scored as wrong** (`merge_results --count-errors-as-wrong`), since a user would have got a 503. Excluding it: 55.1%. The merge tool also learned that router runs legitimately use two models.
+
+### How sure are these numbers? Confidence intervals and significance (2026-12-04)
+
+`python -m evals.compare <run> [<other run>]` (`evals/stats.py`, no LLM calls). The method:
+- **Binary metrics** (refusals, hallucinations, recall, numeric match): Wilson interval, which stays meaningful at 0%.
+- **Answer accuracy** (the judge gives 1, 0.5 or 0): bootstrap over questions, 10,000 resamples, seeded.
+- **Two runs on the same questions:** paired bootstrap of the change, plus exact McNemar on the questions where only
+  one run was fully right. A change counts as significant only when both agree.
+- **Runs on different questions** (dev vs test, or v0, which saved no per-question rows): Newcombe's unpaired
+  interval.
+
+Final test run, with 95% intervals:
+
+| Metric | n | Value | 95% CI |
+|---|---|---|---|
+| Answer accuracy | 99 | 54.5% | 45.5–63.6% |
+| Numeric accuracy | 35 | 65.7% | 49.2–79.2% |
+| Faithfulness | 77 | 97.4% | 91.0–99.3% |
+| False refusals | 98 | 21.4% | 14.5–30.5% |
+| Hallucination | 20 | 0% | 0–16.1% |
+| Page recall@5 | 99 | 61.6% | 51.8–70.6% |
+| Right filing in top 5 | 99 | 97.0% | 91.5–99.0% |
+
+Every change measured so far, in answer accuracy:
+
+| Change | Answer accuracy | 95% CI of the change | Only A / only B fully right | McNemar p | Significant? |
+|---|---|---|---|---|---|
+| v0 → v1-retrieval (filters + reranker) | 22.6% → 50.0% | +9.6 to +45.3 pts (unpaired) | – | – | **yes** |
+| v1-retrieval → v1-router | 50.0% → 49.0% | −6.9 to +5.9 | 2 / 1 | 1.00 | no |
+| v1-router → v2-prompt | 49.0% → 47.1% | −9.8 to +6.9 | 2 / 2 | 1.00 | no |
+| dev v2-prompt → test v2-final | 47.1% → 54.5% | −9.4 to +24.3 (unpaired, different questions) | – | – | no |
+
+What this changes in how the results read:
+- **The retrieval fix is the only change that is statistically proven.** Its effects on false refusals (66.7% →
+  23.5%, −60.5 to −25.7 pts) and page recall (+4.7 to +42.4 pts) are significant too.
+- **"Within noise" for the router and prompt v2 is now measured.** Neither changed accuracy detectably.
+- **The router's false-refusal rise** (23.5% → 31.4%) has a bootstrap interval that excludes 0, but McNemar gives
+  p = 0.12 on 4 discordant questions. It is suggestive, not proven, which is why the rule requires both tests.
+- **Prompt v2's hallucination fix** (10% → 0%) is 1 question in 10, so it isn't significant either. Prompt v2 was
+  promoted for the documented case it fixes (Starbucks, not in the corpus) at no measurable cost, not for a proven
+  gain.
+- **Test (54.5%) vs dev (47.1%) is not a real gap.** They are different questions, and the intervals overlap widely.
+- **"0% hallucination" on test means 0–16% at 95% confidence.** Twenty unanswerable questions cannot show more.
+- **Sample size is the limit.** One dev run's accuracy is ±14 points and one test run's ±9. Pairing helps: the dev
+  comparisons above are ±7–9 points wide, so on dev only changes of roughly 8–10 points or more can show up as
+  significant. Smaller improvements need more questions or repeated runs (roadmap item 4).
+
+### Cost per correct answer, and accuracy vs coverage at the relevance gate (2026-12-04)
+
+`python -m evals.coverage <run>` (no LLM calls). Runs from now on record each question's gate score, tokens and cost.
+The four earlier runs were backfilled with `--backfill`:
+- **Gate scores:** recomputed locally from the same index and embedding model (deterministic).
+- **Token usage:** read from Langfuse (`eval-bot` generations on each run's date). 61/61, 61/61, 60/61 and 118/119
+  answers were found, and the average per answer is used.
+- **Prices:** Groq list prices, the same table as the Grafana cost metric. Real spend is $0 on the free tier.
+
+| Run | Tokens per LLM answer | Cost per answer | **Cost per correct answer** | Tokens per correct answer |
+|---|---|---|---|---|
+| dev v1-retrieval | 2,202 | $0.000446 | $0.001067 | 5,267 |
+| dev v1-router | 2,210 | $0.000390 | **$0.000951** | 5,393 |
+| dev v2-prompt | 2,332 | $0.000405 | $0.001028 | 5,927 |
+| test v2-final | 2,326 | $0.000361 | **$0.000795** | 5,125 |
+
+The router makes each answer 12.6% cheaper and each correct answer 11% cheaper at the same accuracy. This is the
+case for keeping it on, which accuracy alone couldn't show. Prompt v2 costs ~5% more tokens per answer (formula and
+inputs in the answer). Token counts include cached input, so they are higher than the 1,739 measured on v0.
+
+**The relevance gate (MIN_RELEVANCE = 0.57), swept on the test run.** Raising it turns low-relevance answers into "I
+don't know". Coverage = answerable questions answered:
+
+| Gate | Coverage | Selective accuracy (on answered) | Accuracy (all answerable) | Cost per correct |
+|---|---|---|---|---|
+| **0.57 (current)** | 78.8% | 69.2% | **54.5%** | $0.000795 |
+| 0.65 | 74.7% | 68.9% | 51.5% | $0.000750 |
+| 0.68 | 60.6% | 70.0% | 42.4% | $0.000653 |
+| 0.70 | 45.5% | 81.1% | 36.9% | $0.000544 |
+| 0.72 | 31.3% | 91.9% | 28.8% | $0.000481 |
+
+Gate score by outcome on test: correct answers median 0.724 (min 0.595), wrong or partial 0.687 (min 0.628),
+unanswerable questions 0.661 (0.573–0.773).
+
+- **Keep 0.57.** Up to ~0.66, raising the gate mostly removes good answers: accuracy falls 3 points while selective
+  accuracy rises only 1.6 points. The trade-off only appears above 0.70, and there it halves coverage.
+- **The gate is an off-topic filter, not a quality filter.** Unanswerable questions score in the same range as
+  answerable ones, because they are in-domain (companies in the corpus, facts not in the filings). Hallucination is
+  0% at every threshold, so those refusals come from the prompt, not the gate.
+- **For live monitoring** (roadmap item 7), a quality signal must therefore come from a groundedness judge, not from
+  retrieval scores.
+- **A measured product option:** an "answer only when sure" mode at 0.70–0.72 answers 31–45% of questions with
+  81–92% accuracy. The dev runs show the same shape (`--backfill` output in each result file).
 
 **v1-retrieval** (`evals/results/2026-11-29_dev_v1-retrieval.json`, 2026-11-29). Same prompt (v1, Langfuse
 `production`) and the same model as v0. The only change is the shipped retrieval: company + fiscal-year filters and

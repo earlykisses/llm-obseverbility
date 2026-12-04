@@ -1,6 +1,6 @@
 # Evaluation and observability roadmap: 13 improvements
 
-Status: **proposed, not implemented** (written 2026-12-04, after the final held-out test).
+Status (2026-12-04): **items 1, 6 and 12 are done** (no tokens; results in `docs/results.md`). The others are proposed.
 
 The system already measures answer quality offline (LLM judge, numeric matcher, faithfulness, hallucination, page
 recall) and system health online (Prometheus, Grafana, 13 alerts, Langfuse traces). Two gaps remain:
@@ -15,18 +15,18 @@ what it costs. Groq's free tier allows 200K tokens per model per day on a rollin
 
 | # | Improvement | Question it answers | Today | Groq tokens | Effort |
 |---|---|---|---|---|---|
-| 1 | Confidence intervals + McNemar's test | Is this difference real? | Point estimates only | none | ½ day |
+| 1 | Confidence intervals + McNemar's test | Is this difference real? | **Done**: `evals/compare.py` | none | ½ day |
 | 2 | Validate the judge (human audit, Cohen's kappa) | Can we trust the judge? | Judge trusted as is | none | 1 day |
 | 3 | Error taxonomy | Why are answers wrong? | Done by hand once (v1 dev: 15 of 23 wrong = retrieval) | none or small | ½–1 day |
 | 4 | Noise floor (repeat runs) | How much does a score move by itself? | Unknown | ~107K per dev rerun | 1 day of quota |
 | 5 | Multi-turn and robustness sets | Does it work in real conversations? | Unit tests only for follow-ups | small | ½ day + runs |
-| 6 | Cost per correct answer; accuracy vs coverage | What does a correct answer cost? Is the gate set right? | Cost and accuracy reported separately | none | ½ day |
+| 6 | Cost per correct answer; accuracy vs coverage | What does a correct answer cost? Is the gate set right? | **Done**: `evals/coverage.py` | none | ½ day |
 | 7 | Online evaluation of live answers | Is production quality dropping? | Offline only | ~1.5K judge tokens per sampled answer | 2–3 days |
 | 8 | Golden-question canary | Did a model or prompt change silently? | No | ~20K/day at 4 runs/day | 1 day |
 | 9 | Feedback becomes test cases | Do real failures become regression tests? | Thumbs up/down stored as Langfuse score `user_feedback` | none | 1 day |
 | 10 | SLOs with error-budget (burn-rate) alerts | Are we meeting reliability targets? | Fixed thresholds (5xx > 5%, p95 > 8 s) | none | 1 day |
 | 11 | Link metrics to traces (exemplars) | Which request caused this spike? | Grafana and Langfuse are separate | none | 1 day |
-| 12 | Quota forecast alert | When will the quota run out? | Alert at 80% used | none | ½ day |
+| 12 | Quota forecast alert | When will the quota run out? | **Done**: alert + panel + runbook | none | ½ day |
 | 13 | Structured logs + Loki | What exactly happened in this request? | Plain container logs | none | 1 day (+RAM) |
 
 ## Part 1. Evaluation: are the numbers trustworthy?
@@ -59,6 +59,8 @@ Overlapping intervals are only a rough signal. The paired test is the right chec
 difficulty from the comparison.
 
 **Cost.** No tokens; it uses existing result files. About half a day.
+
+**Status: done (2026-12-04).** `python -m evals.compare <run> [<other run>]`. Test accuracy 54.5% is 45.5–63.6% at 95%. Of all changes measured, only the retrieval fix (v0 → v1, +9.6 to +45.3 points) is significant; the router and prompt v2 are within noise (McNemar p = 1.00). Partial credit (0.5) uses a bootstrap; McNemar counts "fully correct"; a change is significant only when both tests agree. Unpaired comparisons use Newcombe's interval, which stays valid at 0%.
 
 ### 2. Validate the judge
 
@@ -157,6 +159,8 @@ does not ask clarifying questions.
 know", which is why the project tracks hallucination (0%) and false refusals (21.4%) separately.
 
 **Cost.** No tokens (existing per-item scores and token counts). Half a day.
+
+**Status: done (2026-12-04).** `python -m evals.coverage <run> [--backfill]`. Eval runs now record gate score, tokens and cost per question; the four earlier runs were backfilled (gate scores recomputed locally, token usage from Langfuse). Cost per correct answer: $0.000795 on test; the router cuts it 11% at the same accuracy. The gate sweep shows the gate filters off-topic questions but barely separates right from wrong answers (median 0.724 vs 0.687), so 0.57 stays and live quality monitoring needs a judge (item 7).
 
 ## Part 2. Observability: how does it behave in production?
 
@@ -260,6 +264,8 @@ Example: 160K used in the window, burning 20K/hour, so 40K remaining lasts ~2 h.
 **Watch out.** Eval runs burn fast and then stop, so use a short window and a minimum burn rate to avoid noise.
 
 **Cost.** Half a day; no tokens. Quota exhaustion has been the project's most common failure.
+
+**Status: done (2026-12-04).** Grafana rule "Groq quota runs out within 2 hours at the current burn rate" (`for: 10m`, burn > 3K tokens/h), a "hours left" panel on the RAG service dashboard, and a runbook entry. Validated against Prometheus (expression and arithmetic) and evaluated healthy in Grafana; not fired live, because that would spend real quota. Alert rules: 13 → 14.
 
 ### 13. Structured logs + Loki (the third pillar)
 

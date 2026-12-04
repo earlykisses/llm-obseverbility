@@ -76,11 +76,11 @@ Every step is traced in Langfuse and measured in Prometheus.
 | NFR-3 | Latency (uncached answer) | < 8 s p95 (alert threshold) | 2–3 s single request on the free tier |
 | NFR-4 | Throughput | No failures at 50 concurrent users (non-LLM paths) | 0 / 9,856; 93 req/s |
 | NFR-5 | Availability under dependency failure | Degrade, don't crash; 503 + Retry-After for outages | Drills pass; recovery 0.6 s |
-| NFR-6 | Observability | Every request traced; RED metrics; alerts with runbooks | 13 alerts drilled |
+| NFR-6 | Observability | Every request traced; RED metrics; alerts with runbooks | 14 alerts; 13 drilled live |
 | NFR-7 | Privacy | No question text in logs or metrics; PII masked in traces | Masker 0.07% false positives, 100% recall |
 | NFR-8 | Security | Keys only in `.env`; ports on localhost; non-root container | Secret scan in CI; history audited |
 | NFR-9 | Reproducibility | Locked dependencies; versioned index; snapshot for CI | uv locks; sha256-checked snapshot |
-| NFR-10 | Maintainability | Tests, lint, CI; documented decisions | 164 tests; 3 workflows; this document |
+| NFR-10 | Maintainability | Tests, lint, CI; documented decisions | 177 tests; 3 workflows; this document |
 | NFR-11 | Resource fit | Run on 6 GB VRAM / 16 GB RAM | 1 worker, fp16; API container capped at 6 GB |
 
 ## 4. Architecture
@@ -327,7 +327,7 @@ Design rules:
 | LLM quality | Langfuse | traces with spans, token usage and cost, prompt versions, scores, datasets, experiments, sessions, users |
 | System metrics | Prometheus | RED metrics per route; LLM calls, tokens and cost; retrieval stages; gate score; cache; limits; Redis/Qdrant errors; breaker state |
 | Dashboards | Grafana | "RAG service" (22 panels), "Infrastructure: Qdrant & Redis" |
-| Alerting | Grafana unified alerting | 13 rules (Appendix C), each linked to `docs/runbook.md` |
+| Alerting | Grafana unified alerting | 14 rules (Appendix C), each linked to `docs/runbook.md` |
 | Logs | JSON lines | request ID, key fingerprint, status; no question text |
 
 The full metric catalogue is in Appendix B.
@@ -347,7 +347,7 @@ The full metric catalogue is in Appendix B.
 
 | Level | What | Where |
 |---|---|---|
-| Unit | 164 tests: API, security, rate limits, cache, history, retrieval, router, evaluators, guards, breakers, metrics, config, containers, CI consistency | `tests/` (no network, fakeredis) |
+| Unit | 177 tests: API, security, rate limits, cache, history, retrieval, router, evaluators, guards, breakers, eval statistics, metrics, config, containers, CI consistency | `tests/` (no network, fakeredis) |
 | Retrieval eval | 9 configs; serving-config gate in CI | `evals/run_retrieval.py`, `eval.yml` |
 | Answer eval | judge + numeric + abstention; dev/test; experiments in Langfuse | `evals/run_experiment.py` |
 | Safety eval | injection recall, PII recall, false positives on real text | `evals/run_safety.py` |

@@ -59,6 +59,8 @@ class RagResult:
     used_fallback: bool = False
     route: str = ""  # simple | complex when the router is on
     cache_hit: bool = False
+    gate_score: float | None = None  # relevance gate input; evals record it for the accuracy-vs-coverage sweep
+    usage: dict | None = None  # tokens + cost_usd of the answer generation (None: no LLM call)
 
 
 def format_context(hits: list[Hit]) -> str:
@@ -226,7 +228,7 @@ def answer(
         if top < s.min_relevance:
             # Don't pay for an LLM call that can only hallucinate.
             _mark("WARNING", f"low relevance {top:.3f}")
-            result = RagResult(NO_ANSWER, sources=hits, trace_id=trace_id, status="no_context")
+            result = RagResult(NO_ANSWER, sources=hits, trace_id=trace_id, status="no_context", gate_score=top)
             _cache_store(key, result)
             return result
 
@@ -243,11 +245,11 @@ def answer(
         except LLMOverloadedError as exc:
             log.warning("LLM concurrency limit reached: %s", exc)
             _mark("WARNING", str(exc))
-            return RagResult(OVERLOADED, sources=hits, trace_id=trace_id, status="overloaded")
+            return RagResult(OVERLOADED, sources=hits, trace_id=trace_id, status="overloaded", gate_score=top)
         except LLMUnavailableError as exc:
             log.error("All LLM providers failed: %s", exc)
             _mark("ERROR", str(exc))
-            return RagResult(UNAVAILABLE, sources=hits, trace_id=trace_id, status="llm_error")
+            return RagResult(UNAVAILABLE, sources=hits, trace_id=trace_id, status="llm_error", gate_score=top)
 
         if resp.used_fallback:
             _mark("WARNING", f"fallback to {resp.provider}/{resp.model}")
@@ -258,6 +260,8 @@ def answer(
             model=f"{resp.provider}/{resp.model}",
             used_fallback=resp.used_fallback,
             route=chosen.tier if chosen else "",
+            gate_score=top,
+            usage=resp.usage,
         )
         if not resp.used_fallback:  # a degraded (fallback) answer is served, but not frozen into the cache
             _cache_store(key, result)

@@ -85,6 +85,18 @@ other clients share the same quota, so the real headroom may be smaller.
 **Fix:** expect fallbacks soon. Postpone eval runs (they refuse to start when over budget). Consider turning on
 `ROUTER_ENABLED`, which shifts plain lookups to gpt-oss-20b's separate quota pool, or a paid tier.
 
+## Groq quota runs out within 2 hours at the current burn rate
+**Meaning:** at the last hour's token burn, a model's remaining 24 h quota (200K tokens, free tier) lasts under 2
+hours, for 10 minutes. It fires before the 80% alert when traffic is heavy, and stays quiet when burn is under
+3K tokens/h. Added 2026-12-04 (validated against Prometheus; not fired live, which would cost real quota).
+**Pessimistic:** Groq's window is rolling, so tokens used 24 h ago free up as time passes. Like the 80% alert, it
+counts this API process only: an eval running on the laptop burns the same quota unseen, so real headroom can be
+smaller.
+**Check:** "Groq quota: hours left at the last hour's burn rate" and "Tokens/min by model and kind". A spike from one
+user shows in Langfuse → Users; `rate_limited_total` shows whether the limits are holding.
+**Fix:** postpone eval runs. Enable the router (`ROUTER_ENABLED`) to move plain lookups to gpt-oss-20b's separate
+pool. Lower `RATE_LIMIT_KEY_PER_MIN` if one client causes it. Expect fallbacks, then 503s, when it runs out.
+
 ## LLM spend above $0.50 per hour
 **Meaning:** at Groq list prices (`app/core/pricing.py`), spend over $0.50/h for 15 minutes; ~1,600 answers/h at
 ~$0.0003 each.

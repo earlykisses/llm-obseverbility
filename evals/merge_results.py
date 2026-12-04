@@ -45,7 +45,12 @@ def merge(records: list[dict], count_errors_as_wrong: bool = False) -> dict:
         [
             (
                 {"kind": row["kind"]},
-                {"status": row["status"], "latency_s": row["latency_s"], "route": row.get("route")},
+                {
+                    "status": row["status"],
+                    "latency_s": row["latency_s"],
+                    "route": row.get("route"),
+                    "usage": row.get("usage"),
+                },
                 row["metrics"],
             )
             for row in rows

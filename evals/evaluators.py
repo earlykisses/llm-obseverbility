@@ -206,6 +206,18 @@ def summarize(rows: list[tuple[dict, dict, dict[str, float]]]) -> dict[str, floa
             vals = [m["correctness"] for r, m in routed if r == tier and "correctness" in m]
             if vals:
                 out[f"answer_accuracy_{tier}"] = round(statistics.mean(vals), 4)
+    # Cost per correct answer (runs since 2026-12-04 record usage per item): makes a cheaper, weaker setup (router)
+    # comparable with a stronger, pricier one. Generation only; the judge is eval overhead, not serving cost.
+    usages = [o["usage"] for _, o, _ in rows if isinstance(o, dict) and o.get("usage")]
+    if usages:
+        cost = sum(u.get("cost_usd", 0.0) for u in usages)
+        tokens = sum(u.get("input", 0) + u.get("cached", 0) + u.get("output", 0) for u in usages)
+        correct = sum(m.get("correctness", 0.0) for meta, _, m in rows if meta.get("kind") == "answerable")
+        out["cost_usd_total"] = round(cost, 6)
+        out["cost_per_answer_usd"] = round(cost / len(usages), 6)
+        if correct:
+            out["cost_per_correct_usd"] = round(cost / correct, 6)
+            out["tokens_per_correct"] = round(tokens / correct, 1)
     out["judge_errors"] = sum(1 for _, _, m in rows if "judge_error" in m)
     out["llm_errors"] = sum(1 for _, o, _ in rows if isinstance(o, dict) and o.get("status") in ERROR_STATUSES)
     return {k: v for k, v in out.items() if v is not None}

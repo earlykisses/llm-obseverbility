@@ -607,7 +607,7 @@
       "gridPos": {
         "x": 0,
         "y": 32,
-        "w": 8,
+        "w": 6,
         "h": 8
       },
       "targets": [
@@ -631,9 +631,9 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 8,
+        "x": 6,
         "y": 32,
-        "w": 8,
+        "w": 6,
         "h": 8
       },
       "targets": [
@@ -659,9 +659,9 @@
         "uid": "prometheus"
       },
       "gridPos": {
-        "x": 16,
+        "x": 12,
         "y": 32,
-        "w": 8,
+        "w": 6,
         "h": 8
       },
       "targets": [
@@ -699,6 +699,63 @@
         "overrides": []
       },
       "description": "Counted from this API process only (evals and other clients use the same Groq quota). Cached tokens don't count."
+    },
+    {
+      "id": 29,
+      "type": "stat",
+      "title": "Groq quota: hours left at the last hour's burn rate",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 32,
+        "w": 6,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "clamp_min(200000 - sum by (model) (increase(llm_tokens_total{kind!=\"cached\"}[24h])), 0) / (sum by (model) (rate(llm_tokens_total{kind!=\"cached\"}[1h])) * 3600 > 3000)",
+          "legendFormat": "{{model}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "h",
+          "decimals": 1,
+          "noValue": "idle (burn < 3K tokens/h)",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 2
+              },
+              {
+                "color": "green",
+                "value": 6
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none"
+      },
+      "description": "Remaining 24h quota / tokens burned in the last hour, per model. Pessimistic: Groq's window is rolling, so old usage also ages out. This API process only. Alert: 'Groq quota runs out within 2 hours'."
     },
     {
       "id": 22,

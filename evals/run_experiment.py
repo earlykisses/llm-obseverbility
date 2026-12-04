@@ -83,6 +83,10 @@ def make_task(split: str, label: str):
             "latency_s": round(latency, 3),
             "model": result.model,
             "route": result.route,
+            # cost per correct answer and the accuracy-vs-coverage sweep (evals/coverage.py) need these per item
+            "gate_score": round(result.gate_score, 4) if result.gate_score is not None else None,
+            "usage": result.usage,
+            "trace_id": result.trace_id,
         }
 
     return task
@@ -158,6 +162,9 @@ def item_rows(item_results) -> list[dict]:
                 "model": out.get("model"),
                 "route": out.get("route") or None,
                 "latency_s": out.get("latency_s"),
+                "gate_score": out.get("gate_score"),
+                "usage": out.get("usage"),
+                "trace_id": out.get("trace_id"),
                 "metrics": {e.name: e.value for e in r.evaluations},
             }
         )

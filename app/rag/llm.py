@@ -73,6 +73,8 @@ class LLMResponse:
     provider: str
     model: str
     used_fallback: bool
+    # input (uncached), cached, output (incl. reasoning), reasoning tokens + cost_usd; evals record it per answer
+    usage: dict | None = None
 
 
 @lru_cache
@@ -134,7 +136,7 @@ def complete(
             text = _THINK_RE.sub("", resp.choices[0].message.content or "").strip()
             if not text:
                 raise ValueError(f"empty completion (finish_reason={resp.choices[0].finish_reason})")
-            _record_success(role, model, time.perf_counter() - started, getattr(resp, "usage", None))
+            usage = _record_success(role, model, time.perf_counter() - started, getattr(resp, "usage", None))
             if i > 0:
                 LLM_FALLBACKS.labels(attempts[0][1], model).inc()
             return LLMResponse(
@@ -142,6 +144,7 @@ def complete(
                 provider=provider,
                 model=model,
                 used_fallback=i > 0,
+                usage=usage,
             )
         except Exception as exc:  # provider down, bad key, rate limited after retries...
             LLM_REQUESTS.labels(role, model, "error").inc()
@@ -151,11 +154,11 @@ def complete(
     raise LLMUnavailableError(" | ".join(errors))
 
 
-def _record_success(role: str, model: str, seconds: float, usage) -> None:
+def _record_success(role: str, model: str, seconds: float, usage) -> dict | None:
     LLM_REQUESTS.labels(role, model, "ok").inc()
     LLM_LATENCY.labels(role, model).observe(seconds)
     if usage is None:
-        return
+        return None
     prompt = getattr(usage, "prompt_tokens", 0) or 0
     completion = getattr(usage, "completion_tokens", 0) or 0  # includes hidden reasoning (billed as output)
     cached = getattr(getattr(usage, "prompt_tokens_details", None), "cached_tokens", 0) or 0
@@ -168,4 +171,6 @@ def _record_success(role: str, model: str, seconds: float, usage) -> None:
     ):
         if n > 0:
             LLM_TOKENS.labels(model, kind).inc(n)
-    LLM_COST.labels(model).inc(cost_usd(model, prompt - cached, cached, completion))
+    cost = cost_usd(model, prompt - cached, cached, completion)
+    LLM_COST.labels(model).inc(cost)
+    return {"input": prompt - cached, "cached": cached, "output": completion, "reasoning": reasoning, "cost_usd": cost}

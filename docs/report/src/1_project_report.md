@@ -23,7 +23,7 @@ Headline results (all measured; see Section 6 and `docs/results.md`):
 | Latency | Response cache: 2,335 ms → 20 ms (~117x). Off-topic questions: 630 ms → 88 ms by skipping search and reranking below the relevance gate |
 | Resilience | Qdrant outage: before the fix, an unhandled 500 after 8.1 s. After: cached answers keep serving in 11–19 ms, everything else gets a 503 with `Retry-After` in ~10 ms, and recovery takes 0.6 s |
 | Privacy | PII masker false positives on real filing text cut from 4.8% to 0.07% of chunks, with 100% recall on synthetic PII |
-| Operations | 13 alert rules, each drilled live, each with a runbook entry. Two Grafana dashboards, provisioned as code |
+| Operations | 14 alert rules (13 drilled live, plus a quota forecast), each with a runbook entry. Two Grafana dashboards, provisioned as code |
 | Engineering | 164 automated tests and three GitHub Actions workflows; CPU-based CI gives retrieval metrics identical to the GPU, question for question |
 
 ## 2. Problem statement and goals
@@ -236,9 +236,9 @@ Nine retrieval configurations were compared on the dev split, with no LLM calls 
   - Answers by status, abstentions, cache lookups, rate limiting, Redis errors.
   - Every known label combination is created at 0 at startup, so `rate()` sees the first events.
 - **"RAG service" dashboard:** 22 panels, plus an infrastructure dashboard for Qdrant and Redis.
-- **Alert rules** (now 13), each with a section in `docs/runbook.md`:
+- **Alert rules** (now 14), each with a section in `docs/runbook.md`:
   - 5xx rate, p95 latency, every LLM unavailable, fallback ratio;
-  - Groq daily quota at 80%, spend per hour, cache hit ratio;
+  - Groq daily quota at 80%, quota forecast (runs out within 2 h; added 2026-12-04), spend per hour, cache hit ratio;
   - Redis reachability, question drift, dependency breaker open;
   - and the infrastructure rules.
 - **Drills:** every alert was triggered on purpose and fired right after its `for:` window.
@@ -363,6 +363,13 @@ key-shaped string is a test fixture, and none of the real `.env` values appear i
 | **v1-router** (router on, shipped) | dev (51 + 10) | 49.0% | 57.9% | 88.6% | 10% (1/10) | 31.4% | 58.8% | 92.2% |
 | **v2-prompt** (router on) | dev (51 + 10) | 47.1% | 57.9% | **94.9%** | **0%** | **23.5%** | 58.8% | 92.2% |
 | **v2-final (production)** | **test (99 + 20), held out** | **54.5%** | **65.7%** | **97.4%** | **0%** | **21.4%** | 61.6% | 97.0% |
+
+**How sure are these numbers** (`evals/compare.py`, added 2026-12-04)? Test accuracy 54.5% is 45.5–63.6% at 95%,
+and "0% hallucination" on 20 unanswerable questions means 0–16%. Of all the changes, only the retrieval fix (v0 → v1)
+is statistically significant (+9.6 to +45.3 points). The router and prompt v2 are within noise (paired bootstrap
+and exact McNemar, p = 1.00). Cost per correct answer on test is $0.000795 at Groq list prices; the router cuts it
+11%. The relevance-gate sweep shows the gate filters off-topic questions but cannot separate good answers from
+bad ones, so 0.57 stays. Details: `docs/results.md`.
 
 **Reading v0:** the model never invented an answer, but it refused two of three answerable questions because the
 right page was usually not in its context. That is why retrieval was the first thing optimised.
@@ -603,27 +610,27 @@ Dev has 51 answerable questions (1 question = ~2 points), so differences under ~
 
 ### 11.2 Evaluation and observability roadmap
 
-Two gaps remain on the project's main focus. The eval numbers have no error bars (test 54.5% is ±10 points at 95%,
-dev runs ±14), and production monitors health but not answer quality. Thirteen proposed items close them; the full
-analysis, with pitfalls and costs, is in `docs/EVAL_OBSERVABILITY_ROADMAP.md`.
+Two gaps remained on the project's main focus after the test split: the eval numbers had no error bars, and
+production monitors health but not answer quality. Thirteen items close them; the full analysis, with pitfalls and
+costs, is in `docs/EVAL_OBSERVABILITY_ROADMAP.md`. Items 1, 6 and 12 were built on 2026-12-04 (no tokens).
 
-| # | Improvement | Today | Groq tokens |
+| # | Improvement | Status | Groq tokens |
 |---|---|---|---|
-| 1 | Confidence intervals and McNemar's test on paired runs | point estimates only | none |
-| 2 | Validate the judge: ~40 human labels, Cohen's kappa | judge trusted as is | none |
-| 3 | Error taxonomy of every wrong answer | done by hand once | none |
-| 4 | Noise floor: repeat a run unchanged | unknown | ~107K per rerun |
-| 5 | Multi-turn and robustness eval sets | unit tests only | small |
-| 6 | Cost per correct answer; accuracy vs coverage | reported separately | none |
-| 7 | Online evaluation: sampled live answers judged for groundedness, exported to Prometheus | offline only | ~1.5K per sampled answer |
-| 8 | Golden-question canary (FinanceBench questions, cache bypassed) | none | ~27K/day |
-| 9 | Thumbs-down feedback becomes regression tests | feedback stored only | none |
-| 10 | SLOs with burn-rate alerts | fixed thresholds | none |
-| 11 | Prometheus exemplars linking Grafana to Langfuse traces | separate tools | none |
-| 12 | Quota forecast alert (rolling 24 h window) | alert at 80% used | none |
-| 13 | Structured JSON logs in Loki | plain container logs | none |
+| 1 | Confidence intervals and McNemar's test on paired runs | **done**: `evals/compare.py`; test 54.5% = 45.5–63.6% | none |
+| 2 | Validate the judge: ~40 human labels, Cohen's kappa | proposed | none |
+| 3 | Error taxonomy of every wrong answer | proposed (done by hand once) | none |
+| 4 | Noise floor: repeat a run unchanged | proposed | ~107K per rerun |
+| 5 | Multi-turn and robustness eval sets | proposed | small |
+| 6 | Cost per correct answer; accuracy vs coverage | **done**: `evals/coverage.py`; $0.000795 per correct answer; gate stays 0.57 | none |
+| 7 | Online evaluation: sampled live answers judged for groundedness, exported to Prometheus | proposed | ~1.5K per sampled answer |
+| 8 | Golden-question canary (FinanceBench questions, cache bypassed) | proposed | ~27K/day |
+| 9 | Thumbs-down feedback becomes regression tests | proposed | none |
+| 10 | SLOs with burn-rate alerts | proposed | none |
+| 11 | Prometheus exemplars linking Grafana to Langfuse traces | proposed | none |
+| 12 | Quota forecast alert (rolling 24 h window) | **done**: alert, dashboard panel, runbook entry | none |
+| 13 | Structured JSON logs in Loki | proposed | none |
 
-Order: items 1–3 first (free, and they make the published numbers defensible), then 7 and 11, then 12 and 10.
+Order for the rest: items 2 and 3 (free, need the owner's labelling), then 10 and 11, then 7.
 
 ## 12. Lessons learned
 

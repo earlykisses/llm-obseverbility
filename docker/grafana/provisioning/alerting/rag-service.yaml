@@ -131,6 +131,33 @@ groups:
             datasourceUid: __expr__
             model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [160000] } }] }
 
+      # Forecast (added 2026-12-04): the 80% rule above says "nearly full"; this one says "full by when". The daily
+      # quota is this project's tightest limit (one dev eval = ~107K of 200K tokens; a quota-exhausted run once silently
+      # mixed two models). Remaining 24 h quota / last hour's burn; burns under 3K tokens/h (~1 answer/h) are ignored
+      # so a quiet laptop stays quiet.
+      # Pessimistic on purpose: Groq's window is rolling, so usage from 24 h ago also frees up quota.
+      - uid: rag-groq-quota-forecast
+        title: Groq quota runs out within 2 hours at the current burn rate
+        condition: C
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: warning, team: rag }
+        annotations:
+          summary: "{{ $$labels.model }} runs out of its 200K daily tokens in ~{{ humanize $$values.A.Value }} h at the last hour's burn rate (this process only)"
+          runbook: "docs/runbook.md#groq-quota-runs-out-within-2-hours-at-the-current-burn-rate"
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 86400, to: 0 }
+            model:
+              refId: A
+              instant: true
+              expr: 'clamp_min(200000 - sum by (model) (increase(llm_tokens_total{kind!="cached"}[24h])), 0) / (sum by (model) (rate(llm_tokens_total{kind!="cached"}[1h])) * 3600 > 3000)'
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: lt, params: [2] } }] }
+
       - uid: rag-cost-per-hour
         title: LLM spend above $$0.50 per hour
         condition: C
