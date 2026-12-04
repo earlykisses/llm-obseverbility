@@ -11,10 +11,10 @@ experiments, a Langfuse experiment link inside that file. Tune on **dev**, repor
 | What fixed retrieval? | Company + fiscal-year filters (+19.6 pts), then the bge-reranker-v2-m3 cross-encoder: 29.4% → **56.9%** gold page in context. Hybrid BM25 and a smaller reranker were measured and rejected | Retrieval experiments |
 | Does it hold up under load? | 0 failures in 9,856 requests, ~93 req/s at 50 users; the GPU query embedding is the bottleneck past 20 users | Load and failure tests |
 | What happens when a dependency dies? | Circuit breakers: Qdrant down → cached answers keep serving, the rest get fast 503s; Redis down → no cache/history, or 503s if fail-closed; recovery 0.6 s | Failure drills |
-| How sure are the numbers? | Test accuracy 54.5% is 45.5–63.6% at 95%. Of all changes, only the retrieval fix is statistically significant; the router and prompt v2 are within noise. Cost per correct answer: $0.000795 on test; the router cuts it 11% | RAG quality (confidence intervals; cost and coverage) |
+| How sure are the numbers? | The LLM judge agrees with blind human labels (Cohen's kappa 0.72, weighted 0.80; errors cancel, so 54.5% stands). Test accuracy 54.5% is 45.5–63.6% at 95%. Of all changes, only the retrieval fix is statistically significant; the router and prompt v2 are within noise. Cost per correct answer: $0.000795 on test; the router cuts it 11% | RAG quality (confidence intervals; cost and coverage) |
 | Will someone notice? | 16 alert rules (Grafana), each with a runbook entry. Since 2026-12-04: SLO burn-rate alerts (availability 99%, latency 95% < 8 s) instead of fixed thresholds, a quota forecast, and latency exemplars that open the Langfuse trace | Monitoring; SLOs and trace links |
 | Does CI test the real system? | Yes: same pins (CPU torch), the same index (Qdrant snapshot, sha256-checked), the same retrieval config; CPU eval = GPU eval question for question | CI |
-| What is still open? | Nothing required. Optional: accuracy round 2 (12 costed improvements, report §11.1), and the remaining eval and observability items in [EVAL_OBSERVABILITY_ROADMAP.md](EVAL_OBSERVABILITY_ROADMAP.md) (items 1, 6, 10, 11 and 12 done on 2026-12-04) | RAG quality |
+| What is still open? | Nothing required. Optional: accuracy round 2 (12 costed improvements, report §11.1), and the remaining eval and observability items in [EVAL_OBSERVABILITY_ROADMAP.md](EVAL_OBSERVABILITY_ROADMAP.md) (items 1, 2, 3, 6, 10, 11 and 12 done on 2026-12-04) | RAG quality |
 
 ## Ingestion (Phase 2, 2026-11-28, RTX 4050 Laptop 6 GB)
 
@@ -555,6 +555,80 @@ unanswerable questions 0.661 (0.573–0.773).
   retrieval scores.
 - **A measured product option:** an "answer only when sure" mode at 0.70–0.72 answers 31–45% of questions with
   81–92% accuracy. The dev runs show the same shape (`--backfill` output in each result file).
+
+### Is the judge right, and why are answers wrong? Human audit of the test run (2026-12-04)
+
+`python -m evals.audit prepare | score` (`evals/audit.py`, no LLM calls); result:
+`evals/results/2026-12-04_test_v2-final_judge-audit.json`.
+
+**How it was done:**
+- Every test answer the judge graded (77) was pulled back from Langfuse with its context sources and the judge's
+  verdict.
+- The owner graded 76 of them **blind** (1 / 0.5 / 0, the judge's scale) against the FinanceBench gold answer. One
+  trace was lost by Langfuse ingestion, so that answer had no text to grade.
+- Each answer below 1 also got a cause.
+- Refusals and failed answers, which the judge never grades, were classified automatically.
+
+**1. The judge (qwen3.8-27b, a different model family from the answering model) is validated:**
+
+| Agreement, 76 answers | Value |
+|---|---|
+| Same grade | 84.2% (64 of 76) |
+| Cohen's kappa, fully correct vs not | **0.72** (95% CI 0.55–0.87): substantial |
+| Weighted kappa on 1 / 0.5 / 0 | **0.80** (95% CI 0.67–0.90) |
+| Mean score: judge vs human | 71.1% vs 71.1% |
+| Judge more lenient / stricter | 6 / 6 |
+| Unit-aware numeric matcher vs human (numeric questions) | **29 of 29 agree** |
+
+- **Every disagreement is one step apart** (correct ↔ partial, or partial ↔ wrong). The judge never called a wrong
+  answer correct, or a correct one wrong.
+- **The judge's errors are systematic, not random:**
+  - **Too lenient on incomplete answers:** 4 of the 6 lenient cases. It gave full marks for the right direction when
+    part of the question was missed (requested products omitted, the wrong years used, a requested approximation not
+    given).
+  - **Too strict on calculated metrics:** 3 of the 6 stricter cases. It gave half marks for rounding or presentation
+    differences in an answer the owner judged correct.
+- **The errors cancel exactly,** so the human-corrected test accuracy is the same 54.5%. The published numbers stand.
+- **Agreement by question type:** metrics 24/27, novel 20/23, domain 20/26. "Judgment" questions are where judges
+  and humans disagree most, as expected.
+- **What would improve the judge:** a rubric line that "missing a requested part = 0.5" and a rounding tolerance for
+  computed metrics. Re-check against these 76 labels before switching.
+
+**2. Why the 53 not-fully-correct test answers failed (human labels + automatic classes):**
+
+| Cause | n |
+|---|---|
+| Refused: gold page never reached the model | 18 |
+| Incomplete: only part of the question answered | 9 |
+| Misread: wrong row, year or line item | 6 |
+| Arithmetic | 5 |
+| Retrieval: needed figures not in the passages | 5 (4 labelled + 1 automatic) |
+| Reasoning | 3 |
+| Other (a wrong figure the owner described in notes) | 3 |
+| Refused although the gold page was in context | 3 |
+| Answer failed (empty, truncated) | 1 |
+| *Not a system error: judge marked down an answer that was right* | *4* |
+
+**Root cause: whether the gold page reached the model.**
+
+| Gold page in the 4 passages? | Graded answers | Fully correct (human) | Mean human score |
+|---|---|---|---|
+| Yes | 50 | 39 (78%) | 0.84 |
+| No | 26 | 7 (27%) | 0.46 |
+
+Counting refusals too, **38 of the 53 failures (72%) happened when the gold page never reached the model.** Many
+of those were labelled "incomplete" or "misread": the symptom a reader sees when the model works from neighbouring
+pages. When the page does arrive (15 failures), the largest groups are arithmetic (4) and refusals despite the
+evidence (3).
+
+**What this decides:**
+1. **Retrieval is still the lever.** Table-aware parsing and in-filing navigation (`docs/RAG_ARCHITECTURE_OPTIONS.md`)
+   come first.
+2. **Then a calculator step for arithmetic.**
+3. **Then a judge rubric fix for partial answers.**
+
+The LLM judge can keep being used for every eval. Its agreement with a human is substantial (kappa 0.72), it never
+confuses right with wrong, and its errors cancel in the aggregate.
 
 **v1-retrieval** (`evals/results/2026-11-29_dev_v1-retrieval.json`, 2026-11-29). Same prompt (v1, Langfuse
 `production`) and the same model as v0. The only change is the shipped retrieval: company + fiscal-year filters and

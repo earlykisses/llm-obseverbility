@@ -89,6 +89,7 @@ and every file in the project.
 | Merge test-split shards | [evals/merge_results.py](evals/merge_results.py) |
 | Is a difference between two runs real? 95% CIs and significance | [evals/compare.py](evals/compare.py) (method in [evals/stats.py](evals/stats.py)) |
 | Cost per correct answer; relevance-gate sweep | [evals/coverage.py](evals/coverage.py) |
+| Check the LLM judge against human labels; why answers fail | [evals/audit.py](evals/audit.py), labelling guide [evals/audits/README.md](evals/audits/README.md) |
 | Sync eval datasets to Langfuse | [evals/eval_data.py](evals/eval_data.py) |
 | Add an unanswerable question | [evals/datasets/unanswerable.jsonl](evals/datasets/unanswerable.jsonl) |
 | See past eval results | [evals/results/](evals/results/) |
@@ -132,7 +133,7 @@ llm-observability/
 ├── evals/                eval runners, evaluators, datasets, results
 ├── loadtest/             Locust load test, cache pre-warm, failure-drill probe
 ├── scripts/              snapshot/restore, prompts, prices, CI lock, secret scanner, benchmarks
-├── tests/                182 unit tests (no network)
+├── tests/                188 unit tests (no network)
 ├── docker/               API Dockerfile, Prometheus config, Grafana dashboards and alerts
 ├── .github/              CI workflows and shared actions
 ├── docs/                 results, runbook, handover guide, report (Markdown, Word, PDF)
@@ -202,6 +203,7 @@ llm-observability/
 | `evals/merge_results.py` | merge eval shards |
 | `evals/stats.py`, `evals/compare.py` | confidence intervals, paired bootstrap, exact McNemar; compare two runs |
 | `evals/coverage.py` | cost per correct answer; accuracy vs coverage at the relevance gate; backfill of older runs |
+| `evals/audit.py`, `evals/audits/` | judge validation (Cohen's kappa) and error taxonomy from a blind labelling sheet; the 2026-12-04 labels |
 | `evals/eval_data.py` | eval items; Langfuse dataset upload |
 | `evals/datasets/financebench_split.json` | fixed dev/test split |
 | `evals/datasets/unanswerable.jsonl` | 30 questions the bot must refuse |

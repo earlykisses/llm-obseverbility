@@ -371,7 +371,7 @@ and "0% hallucination" on 20 unanswerable questions means 0–16%. Of all the ch
 is statistically significant (+9.6 to +45.3 points). The router and prompt v2 are within noise (paired bootstrap
 and exact McNemar, p = 1.00). Cost per correct answer on test is $0.000795 at Groq list prices; the router cuts it
 11%. The relevance-gate sweep shows the gate filters off-topic questions but cannot separate good answers from
-bad ones, so 0.57 stays. Details: `docs/results.md`.
+bad ones, so 0.57 stays. A blind human audit of 76 test answers validates the judge (Cohen's kappa 0.72, weighted 0.80; its 6 lenient and 6 strict calls cancel), and shows 72% of failures happened when the gold page never reached the model. Details: `docs/results.md`.
 
 **Reading v0:** the model never invented an answer, but it refused two of three answerable questions because the
 right page was usually not in its context. That is why retrieval was the first thing optimised.
@@ -614,13 +614,13 @@ Dev has 51 answerable questions (1 question = ~2 points), so differences under ~
 
 Two gaps remained on the project's main focus after the test split: the eval numbers had no error bars, and
 production monitors health but not answer quality. Thirteen items close them; the full analysis, with pitfalls and
-costs, is in `docs/EVAL_OBSERVABILITY_ROADMAP.md`. Items 1, 6, 10, 11 and 12 were built on 2026-12-04 (no tokens).
+costs, is in `docs/EVAL_OBSERVABILITY_ROADMAP.md`. Items 1, 2, 3, 6, 10, 11 and 12 were built on 2026-12-04 (no tokens).
 
 | # | Improvement | Status | Groq tokens |
 |---|---|---|---|
 | 1 | Confidence intervals and McNemar's test on paired runs | **done**: `evals/compare.py`; test 54.5% = 45.5–63.6% | none |
-| 2 | Validate the judge: ~40 human labels, Cohen's kappa | proposed | none |
-| 3 | Error taxonomy of every wrong answer | proposed (done by hand once) | none |
+| 2 | Validate the judge: ~40 human labels, Cohen's kappa | **done**: 76 blind labels, kappa 0.72 (weighted 0.80); errors cancel | none |
+| 3 | Error taxonomy of every wrong answer | **done**: 72% of failures lacked the gold page | none |
 | 4 | Noise floor: repeat a run unchanged | proposed | ~107K per rerun |
 | 5 | Multi-turn and robustness eval sets | proposed | small |
 | 6 | Cost per correct answer; accuracy vs coverage | **done**: `evals/coverage.py`; $0.000795 per correct answer; gate stays 0.57 | none |
@@ -632,7 +632,7 @@ costs, is in `docs/EVAL_OBSERVABILITY_ROADMAP.md`. Items 1, 6, 10, 11 and 12 wer
 | 12 | Quota forecast alert (rolling 24 h window) | **done**: alert, dashboard panel, runbook entry | none |
 | 13 | Structured JSON logs in Loki | proposed | none |
 
-Order for the rest: items 2 and 3 (free, need the owner's labelling), then 7 (online evaluation).
+Order for the rest: 7 (online evaluation), then 9 (feedback becomes regression tests).
 
 ## 12. Lessons learned
 

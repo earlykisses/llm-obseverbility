@@ -1,6 +1,6 @@
 # Evaluation and observability roadmap: 13 improvements
 
-Status (2026-12-04): **items 1, 6, 10, 11 and 12 are done** (no tokens; results in `docs/results.md`). The others are proposed.
+Status (2026-12-04): **items 1, 2, 3, 6, 10, 11 and 12 are done** (no tokens; results in `docs/results.md`). The others are proposed.
 
 The system already measures answer quality offline (LLM judge, numeric matcher, faithfulness, hallucination, page
 recall) and system health online (Prometheus, Grafana, 13 alerts, Langfuse traces). Two gaps remain:
@@ -16,8 +16,8 @@ what it costs. Groq's free tier allows 200K tokens per model per day on a rollin
 | # | Improvement | Question it answers | Today | Groq tokens | Effort |
 |---|---|---|---|---|---|
 | 1 | Confidence intervals + McNemar's test | Is this difference real? | **Done**: `evals/compare.py` | none | ½ day |
-| 2 | Validate the judge (human audit, Cohen's kappa) | Can we trust the judge? | Judge trusted as is | none | 1 day |
-| 3 | Error taxonomy | Why are answers wrong? | Done by hand once (v1 dev: 15 of 23 wrong = retrieval) | none or small | ½–1 day |
+| 2 | Validate the judge (human audit, Cohen's kappa) | Can we trust the judge? | **Done**: kappa 0.72 on 76 blind labels | none | 1 day |
+| 3 | Error taxonomy | Why are answers wrong? | **Done**: 72% of test failures lacked the gold page | none or small | ½–1 day |
 | 4 | Noise floor (repeat runs) | How much does a score move by itself? | Unknown | ~107K per dev rerun | 1 day of quota |
 | 5 | Multi-turn and robustness sets | Does it work in real conversations? | Unit tests only for follow-ups | small | ½ day + runs |
 | 6 | Cost per correct answer; accuracy vs coverage | What does a correct answer cost? Is the gate set right? | **Done**: `evals/coverage.py` | none | ½ day |
@@ -87,6 +87,8 @@ between bands. The judge grades against a gold answer here, which is easier than
 
 **Cost.** No tokens (verdicts already exist). About one day, mostly labelling.
 
+**Status: done (2026-12-04).** `python -m evals.audit prepare | score` (`evals/audit.py`, `evals/audits/`). The owner graded 76 test answers blind. Cohen's kappa 0.72 (95% CI 0.55–0.87) for correct vs not, weighted 0.80; 84% same grade; every disagreement one step apart; 6 lenient and 6 strict cases, which cancel (human-corrected accuracy is also 54.5%). The judge is too lenient on incomplete answers and too strict on rounding in calculated metrics. The numeric matcher agreed with the human on 29 of 29.
+
 ### 3. Error taxonomy
 
 **What.** Classify every wrong answer by its cause, not just count it.
@@ -109,6 +111,8 @@ table-aware parsing is the top accuracy item in `docs/RAG_ARCHITECTURE_OPTIONS.m
 45 wrong test answers once and on dev after every change.
 
 **Cost.** No tokens (an LLM pre-labeller would cost a little). Half a day to a day.
+
+**Status: done (2026-12-04),** in the same labelling pass as item 2. 53 of 99 answerable test questions were not fully correct. Refused without the gold page 18, incomplete 9, misread 6, arithmetic 5, retrieval 5, reasoning 3, other 3, refused despite the gold page 3, failed 1. Root cause: 38 of 53 (72%) happened when the gold page never reached the model. With the page in context, 78% of answers are fully correct; without it, 27%.
 
 ### 4. Noise floor
 

@@ -1,0 +1,511 @@
+{
+  "date": "2026-12-04",
+  "result_file": "2026-12-04_test_v2-final.json",
+  "labelled": 76,
+  "gradable": 77,
+  "agreement": {
+    "n": 76,
+    "raw_agreement": 0.8421052631578947,
+    "kappa_binary": 0.7214076246334311,
+    "kappa_binary_ci": [
+      0.5525024533856724,
+      0.8665730337078652
+    ],
+    "kappa_3class_linear": 0.8,
+    "kappa_3class_linear_ci": [
+      0.6730848013109381,
+      0.899736147757256
+    ],
+    "judge_accuracy_on_labelled": 0.7105263157894737,
+    "human_accuracy_on_labelled": 0.7105263157894737,
+    "confusion_judge_vs_human": {
+      "judge correct / human correct": 42,
+      "judge correct / human partial": 6,
+      "judge partial / human correct": 4,
+      "judge partial / human partial": 8,
+      "judge wrong / human partial": 2,
+      "judge wrong / human wrong": 14
+    },
+    "judge_more_lenient": [
+      "financebench_id_00288",
+      "financebench_id_00566",
+      "financebench_id_00685",
+      "financebench_id_00995",
+      "financebench_id_01346",
+      "financebench_id_01935"
+    ],
+    "judge_stricter": [
+      "financebench_id_00216",
+      "financebench_id_01279",
+      "financebench_id_01484",
+      "financebench_id_04980",
+      "financebench_id_06247",
+      "financebench_id_06655"
+    ]
+  },
+  "numeric_matcher_vs_human": {
+    "n": 29,
+    "agreement": 1.0
+  },
+  "accuracy": {
+    "judge_only": 0.5454545454545454,
+    "human_corrected": 0.5454545454545454,
+    "n": 99
+  },
+  "taxonomy": {
+    "counts": {
+      "refused: gold page not retrieved": 18,
+      "incomplete": 9,
+      "misread": 6,
+      "arithmetic": 5,
+      "retrieval": 4,
+      "judge error: answer was right": 4,
+      "other": 3,
+      "reasoning": 3,
+      "refused: gold page in context": 3,
+      "answer failed (llm_error, e.g. truncated)": 1,
+      "retrieval (auto: gold page not in context)": 1
+    },
+    "per_case": {
+      "financebench_id_00005": "refused: gold page not retrieved",
+      "financebench_id_00080": "other",
+      "financebench_id_00216": "incomplete",
+      "financebench_id_00222": "refused: gold page not retrieved",
+      "financebench_id_00288": "incomplete",
+      "financebench_id_00299": "refused: gold page not retrieved",
+      "financebench_id_00302": "refused: gold page not retrieved",
+      "financebench_id_00394": "refused: gold page not retrieved",
+      "financebench_id_00460": "misread",
+      "financebench_id_00476": "misread",
+      "financebench_id_00552": "refused: gold page not retrieved",
+      "financebench_id_00566": "other",
+      "financebench_id_00585": "reasoning",
+      "financebench_id_00601": "misread",
+      "financebench_id_00605": "refused: gold page not retrieved",
+      "financebench_id_00606": "reasoning",
+      "financebench_id_00669": "retrieval",
+      "financebench_id_00684": "retrieval",
+      "financebench_id_00685": "incomplete",
+      "financebench_id_00720": "refused: gold page not retrieved",
+      "financebench_id_00724": "misread",
+      "financebench_id_00735": "refused: gold page not retrieved",
+      "financebench_id_00790": "refused: gold page not retrieved",
+      "financebench_id_00941": "other",
+      "financebench_id_00995": "incomplete",
+      "financebench_id_01028": "incomplete",
+      "financebench_id_01079": "incomplete",
+      "financebench_id_01107": "incomplete",
+      "financebench_id_01226": "incomplete",
+      "financebench_id_01275": "refused: gold page not retrieved",
+      "financebench_id_01279": "judge error: answer was right",
+      "financebench_id_01346": "arithmetic",
+      "financebench_id_01484": "misread",
+      "financebench_id_01865": "refused: gold page not retrieved",
+      "financebench_id_01902": "answer failed (llm_error, e.g. truncated)",
+      "financebench_id_01935": "incomplete",
+      "financebench_id_01936": "refused: gold page not retrieved",
+      "financebench_id_01964": "refused: gold page not retrieved",
+      "financebench_id_01981": "refused: gold page not retrieved",
+      "financebench_id_02024": "misread",
+      "financebench_id_02119": "arithmetic",
+      "financebench_id_02416": "refused: gold page not retrieved",
+      "financebench_id_02419": "reasoning",
+      "financebench_id_03069": "retrieval",
+      "financebench_id_03473": "refused: gold page not retrieved",
+      "financebench_id_03838": "arithmetic",
+      "financebench_id_03856": "refused: gold page in context",
+      "financebench_id_04103": "refused: gold page in context",
+      "financebench_id_04302": "refused: gold page not retrieved",
+      "financebench_id_04481": "retrieval (auto: gold page not in context)",
+      "financebench_id_04660": "arithmetic",
+      "financebench_id_04980": "judge error: answer was right",
+      "financebench_id_05718": "refused: gold page in context",
+      "financebench_id_05915": "arithmetic",
+      "financebench_id_06247": "judge error: answer was right",
+      "financebench_id_06655": "judge error: answer was right",
+      "financebench_id_10499": "retrieval"
+    }
+  },
+  "labels": {
+    "financebench_id_00941": {
+      "human_score": 0.5,
+      "error_category": "other",
+      "notes": "All three securities/tickers match, but adds an extra Chicago Stock Exchange listing not in the gold answer."
+    },
+    "financebench_id_02024": {
+      "human_score": 0.0,
+      "error_category": "misread",
+      "notes": "Confuses expected retiree benefit payments with required pension contributions; omits $1,097m pension and $862m health/life benefits."
+    },
+    "financebench_id_01148": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_07507": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_01484": {
+      "human_score": 0.5,
+      "error_category": "misread",
+      "notes": "U.S. increase is close, but international decline is stated as 11.5% instead of the gold 0.6%; key comparison is materially wrong."
+    },
+    "financebench_id_01077": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_00070": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_00685": {
+      "human_score": 0.5,
+      "error_category": "incomplete",
+      "notes": "Correctly says margins are consistent and relevant, but uses FY2015\u2013FY2019 data instead of the FY2022\u2013FY2023 comparison in the gold answer."
+    },
+    "financebench_id_01028": {
+      "human_score": 0.5,
+      "error_category": "incomplete",
+      "notes": "Lists individual countries but does not provide the requested primary regional groupings: United States, EMEA, APAC and LACC."
+    },
+    "financebench_id_01935": {
+      "human_score": 0.5,
+      "error_category": "incomplete",
+      "notes": "Identifies the supplemental indentures and notes, but omits the issuer substitution/assumption of covenants that defines the agenda."
+    },
+    "financebench_id_04660": {
+      "human_score": 0.0,
+      "error_category": "arithmetic",
+      "notes": "Reports 0.76 rather than the gold ratio of 1.73."
+    },
+    "financebench_id_04417": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_01858": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_07661": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_02987": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_00566": {
+      "human_score": 0.5,
+      "error_category": "other",
+      "notes": "Direction is correct, but the stated total-debt comparison implies about $300m decrease, not the gold $229m."
+    },
+    "financebench_id_00606": {
+      "human_score": 0.0,
+      "error_category": "reasoning",
+      "notes": "States SG&A share decreased, while the gold answer says wages expense as a percentage of sales increased."
+    },
+    "financebench_id_04458": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_04171": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_01319": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_00080": {
+      "human_score": 0.5,
+      "error_category": "other",
+      "notes": "Correctly identifies positive working capital, but gives $12.416bn rather than the gold $1.6bn."
+    },
+    "financebench_id_01226": {
+      "human_score": 0.5,
+      "error_category": "incomplete",
+      "notes": "Identifies the decline and several cost pressures, but does not accurately reproduce the listed primary drivers (gross-margin decline and specified one-off charges)."
+    },
+    "financebench_id_10499": {
+      "human_score": 0.0,
+      "error_category": "retrieval",
+      "notes": "Does not provide the requested 6.25 ratio; says the FY2018 inventory figure is unavailable."
+    },
+    "financebench_id_00995": {
+      "human_score": 0.5,
+      "error_category": "incomplete",
+      "notes": "Covers CPUs, GPUs, DPUs, FPGAs and SoCs, but omits several specifically requested product categories and detailed market/product scope such as embedded products and chipsets."
+    },
+    "financebench_id_00724": {
+      "human_score": 0.0,
+      "error_category": "misread",
+      "notes": "Uses Inlyta product revenue and a broad International region rather than identifying Developed Rest of the World as the geographic region."
+    },
+    "financebench_id_01912": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_01279": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_01254": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_00917": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_01244": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_01482": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_09724": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_04854": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_10285": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_03718": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_01328": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_08286": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_04672": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_00859": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_00476": {
+      "human_score": 0.0,
+      "error_category": "misread",
+      "notes": "Contradicts the gold answer that there are no such registered debt securities."
+    },
+    "financebench_id_04254": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_00216": {
+      "human_score": 0.5,
+      "error_category": "incomplete",
+      "notes": "Explains that it cannot calculate the ratio, but fails to give the gold conclusion: quick ratio about 0.54 and liquidity profile not healthy."
+    },
+    "financebench_id_03069": {
+      "human_score": 0.0,
+      "error_category": "retrieval",
+      "notes": "Uses acquired-intangible amortization rather than cash-flow-statement D&A and does not provide the requested 4.2% margin."
+    },
+    "financebench_id_02119": {
+      "human_score": 0.0,
+      "error_category": "arithmetic",
+      "notes": "Calculates $60.44 per share instead of the gold $66.56."
+    },
+    "financebench_id_01079": {
+      "human_score": 0.5,
+      "error_category": "incomplete",
+      "notes": "Mentions the Shanghai medical-device packaging acquisition but says it was only an agreement and omits the Czech Republic and New Zealand acquisitions."
+    },
+    "financebench_id_02419": {
+      "human_score": 0.0,
+      "error_category": "reasoning",
+      "notes": "Answers no, while the gold answer says Pfizer was spinning off Upjohn."
+    },
+    "financebench_id_03471": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_03838": {
+      "human_score": 0.0,
+      "error_category": "arithmetic",
+      "notes": "Reports 785.2% growth rather than the gold value 1.015; underlying revenue figures/calculation do not match."
+    },
+    "financebench_id_01476": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_10136": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_01488": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_00669": {
+      "human_score": 0.0,
+      "error_category": "retrieval",
+      "notes": "Does not identify the listed FY2022 gross-margin drivers and instead says the change cannot be assessed."
+    },
+    "financebench_id_06272": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_01351": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_03282": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_00288": {
+      "human_score": 0.5,
+      "error_category": "incomplete",
+      "notes": "Correctly identifies the cash decline and amounts, but does not state the requested approximately 42% decline."
+    },
+    "financebench_id_04784": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_01346": {
+      "human_score": 0.5,
+      "error_category": "arithmetic",
+      "notes": "Direction is correct, but reports a 2.7 percentage-point change versus the gold 3 percentage-point change."
+    },
+    "financebench_id_00438": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_00684": {
+      "human_score": 0.0,
+      "error_category": "retrieval",
+      "notes": "Does not give the gold conclusion that gross margins declined by 0.8%; says the trend cannot be evaluated."
+    },
+    "financebench_id_06247": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_01091": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_05915": {
+      "human_score": 0.0,
+      "error_category": "arithmetic",
+      "notes": "Reports 14.37 rather than the gold fixed-asset turnover ratio of 17.98."
+    },
+    "financebench_id_00585": {
+      "human_score": 0.5,
+      "error_category": "reasoning",
+      "notes": "FY2022 rate is approximately right, but reverses the sign of FY2021's -14.76% rate and therefore misstates the comparison."
+    },
+    "financebench_id_00382": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_01107": {
+      "human_score": 0.5,
+      "error_category": "incomplete",
+      "notes": "Identifies opioid litigation but omits the other key disputes (usual-and-customary pricing and PBM litigation/investigations) and does not fully match the requested multi-year scope."
+    },
+    "financebench_id_04980": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_00464": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_02049": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_00601": {
+      "human_score": 0.0,
+      "error_category": "misread",
+      "notes": "Attributes the reduction to exchange rates, while the gold answer identifies lower marketing expenses and incentive-compensation leverage from higher sales."
+    },
+    "financebench_id_06655": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_00494": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_00460": {
+      "human_score": 0.5,
+      "error_category": "misread",
+      "notes": "Correctly identifies a decline, but both store counts are wrong (930/907 rather than 982/969) and the requested percentage change is not matched."
+    },
+    "financebench_id_03031": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_00882": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    },
+    "financebench_id_01491": {
+      "human_score": 1.0,
+      "error_category": "",
+      "notes": ""
+    }
+  }
+}

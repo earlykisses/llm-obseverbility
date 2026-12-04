@@ -29,7 +29,7 @@ The talk track is in [docs/PRESENTATION_SCRIPT.md](docs/PRESENTATION_SCRIPT.md).
 - [Measured results](docs/results.md).
 - [Prompt versions](docs/PROMPTS.md): every version, what changed and why, results, rollback.
 - [RAG architecture options](docs/RAG_ARCHITECTURE_OPTIONS.md): this system vs production financial RAG and PageIndex (vectorless), and what ~80% accuracy would take.
-- [Evaluation and observability roadmap](docs/EVAL_OBSERVABILITY_ROADMAP.md): 13 improvements, each with its cost; done so far: confidence intervals and significance tests, cost per correct answer with a relevance-gate sweep, a quota forecast alert, SLO burn-rate alerts, and Grafana-to-Langfuse trace links.
+- [Evaluation and observability roadmap](docs/EVAL_OBSERVABILITY_ROADMAP.md): 13 improvements, each with its cost; done so far: LLM judge validated against blind human labels (Cohen's kappa 0.72), error taxonomy, confidence intervals and significance tests, cost per correct answer with a relevance-gate sweep, a quota forecast alert, SLO burn-rate alerts, and Grafana-to-Langfuse trace links.
 - [Runbook](docs/runbook.md).
 - [CLAUDE.md](CLAUDE.md), for AI coding agents.
 
@@ -41,7 +41,7 @@ Every number comes from a saved run. Details, configs and the bugs each test fou
 | Area | Result |
 |---|---|
 | Retrieval (dev, 51 questions) | gold evidence page reaches the LLM's context **29.4% → 56.9%** (company/fiscal-year filters + bge-reranker-v2-m3); top-10 49.0% → 70.6%; MRR 0.263 → 0.425 |
-| **Final held-out test** (119 questions, never tuned on) | **answer accuracy 54.5%** (95% CI 45.5–63.6%), numeric 65.7%, faithfulness 97.4%, **hallucination 0%** (0–16%), p50 2.0 s, $0.000795 per correct answer at list prices |
+| **Final held-out test** (119 questions, never tuned on) | **answer accuracy 54.5%** (95% CI 45.5–63.6%), numeric 65.7%, faithfulness 97.4%, **hallucination 0%** (0–16%), p50 2.0 s, $0.000795 per correct answer at list prices; LLM judge validated against blind human labels (kappa 0.72) |
 | Answer accuracy (dev, LLM judge) | **22.6% → 50.0%** from the retrieval fix alone (same model and prompt); false refusals 66.7% → 23.5%; numeric accuracy 15.8% → 57.9% |
 | Grounding | v1: 1 of 10 unanswerable questions answered from model memory (a company not in the corpus). **Prompt v2: 0% hallucination, faithfulness 94.9%, fewer refusals (31.4% → 23.5%)**, accuracy within noise |
 | Load (Locust, laptop) | **0 failures in 9,856 requests**, ~93 req/s at 50 users; cache-hit p95 36 ms at 20 users |
@@ -55,7 +55,7 @@ Every number comes from a saved run. Details, configs and the bugs each test fou
 | Monitoring | 16 alert rules + runbook: SLO burn-rate alerts (availability 99%, latency 95% < 8 s), quota forecast, dependency and quality signals; Grafana latency dots open the Langfuse trace (exemplars) |
 | GPU | embedding 211 vs 4.9 chunks/s on CPU (**43x**); CPU and GPU retrieval give identical eval results, so CI runs on CPU |
 | Model router (dev A/B) | **on**: 23.5% of answers go to gpt-oss-20b (−11.8% generator cost); accuracy 50.0% → 49.0% (within noise); p50 latency **14.5 s → 2.1 s** on the free tier |
-| CI | lint + secret scan + 182 tests on every push; retrieval gate from a Qdrant snapshot (no LLM calls) |
+| CI | lint + secret scan + 188 tests on every push; retrieval gate from a Qdrant snapshot (no LLM calls) |
 
 ## Architecture
 

@@ -63,6 +63,48 @@ def mcnemar_exact(only_a: int, only_b: int) -> float:
     return min(1.0, 2 * tail)
 
 
+def cohen_kappa(a: list, b: list, weights: str | None = None) -> float:
+    """Agreement between two raters beyond chance. weights="linear" for ordered grades (0 < 0.5 < 1): a 0.5-vs-1
+    disagreement then costs half as much as 0-vs-1. 1 = perfect, 0 = chance level, < 0 = worse than chance."""
+    if len(a) != len(b) or not a:
+        raise ValueError("need two equally long, non-empty label lists")
+    cats = sorted(set(a) | set(b))
+    k, n = len(cats), len(a)
+    idx = {c: i for i, c in enumerate(cats)}
+
+    def w(i: int, j: int) -> float:  # disagreement weight
+        if weights == "linear" and k > 1:
+            return abs(i - j) / (k - 1)
+        return 0.0 if i == j else 1.0
+
+    observed = sum(w(idx[x], idx[y]) for x, y in zip(a, b, strict=True)) / n
+    pa = [sum(x == c for x in a) / n for c in cats]
+    pb = [sum(y == c for y in b) / n for c in cats]
+    expected = sum(pa[i] * pb[j] * w(i, j) for i in range(k) for j in range(k))
+    return 1.0 if expected == 0 else 1 - observed / expected
+
+
+def kappa_ci(
+    a: list, b: list, weights: str | None = None, n_boot: int = 5_000, seed: int = 0, level: float = 0.95
+) -> tuple[float, float]:
+    """Percentile bootstrap CI for Cohen's kappa (resampling the rated items). With ~40-80 items it is wide."""
+    rng = random.Random(seed)
+    pairs = list(zip(a, b, strict=True))
+    values = []
+    for _ in range(n_boot):
+        sample = rng.choices(pairs, k=len(pairs))
+        xs, ys = [x for x, _ in sample], [y for _, y in sample]
+        if len(set(xs) | set(ys)) > 1:  # a resample with one category has no defined kappa
+            values.append(cohen_kappa(xs, ys, weights))
+    values.sort()
+    if not values:
+        return (1.0, 1.0)
+    return (
+        values[int((1 - level) / 2 * len(values))],
+        values[min(len(values) - 1, int((1 + level) / 2 * len(values)))],
+    )
+
+
 def unpaired_diff_ci(p1: float, n1: int, p2: float, n2: int) -> tuple[float, float, float]:
     """Difference p2 - p1 of two independent proportions, Newcombe's hybrid score interval (built from the two
     Wilson intervals). Unlike the plain normal approximation it does not collapse to "+0 to +0" at 0% or 100%.
