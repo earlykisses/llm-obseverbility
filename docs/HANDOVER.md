@@ -100,6 +100,7 @@ Fill in:
 | `GROQ_API_KEY` | your Groq key (`gsk_…`) |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY` | your Langfuse keys (`pk-lf-…`, `sk-lf-…`) |
 | `LANGFUSE_BASE_URL` | `https://cloud.langfuse.com` (EU) or `https://us.cloud.langfuse.com` (US) |
+| `LANGFUSE_PROJECT_ID` | the id in your Langfuse project URL (`…/project/<id>/…`); not a secret. Grafana uses it to open a trace from a latency dot |
 | `QDRANT_API_KEY`, `REDIS_PASSWORD`, `GRAFANA_ADMIN_PASSWORD` | random strings (command below) |
 | `API_KEYS` | one or more random strings, comma-separated; clients send one in `X-API-Key` |
 
@@ -272,7 +273,7 @@ At <http://127.0.0.1:9090>:
 ### 9.8 Grafana (dashboards and alerts)
 
 - <http://127.0.0.1:3000> → Dashboards: **RAG service** and **Infrastructure: Qdrant & Redis**.
-- Alerting → Alert rules: 14 rules. Each annotation links to a section of `docs/runbook.md`.
+- Alerting → Alert rules: 16 rules. Each annotation links to a section of `docs/runbook.md`.
 - Everything is provisioned from `docker/grafana/`. Edit those files, not the UI.
 - After changing alert files:
 
@@ -325,7 +326,7 @@ docker compose start redis
 ### 9.12 Tests and code quality
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q                 # 177 tests, no network or keys needed
+.\.venv\Scripts\python.exe -m pytest -q                 # 182 tests, no network or keys needed
 .\.venv\Scripts\pre-commit.exe run --all-files          # ruff, YAML/JSON checks, secret scan
 ```
 

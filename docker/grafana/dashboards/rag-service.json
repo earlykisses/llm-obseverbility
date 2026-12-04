@@ -363,7 +363,8 @@
         {
           "refId": "B",
           "expr": "histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job=\"api\",route=\"/v1/chat\"}[$__rate_interval])))",
-          "legendFormat": "p95"
+          "legendFormat": "p95",
+          "exemplar": true
         },
         {
           "refId": "C",
@@ -376,7 +377,8 @@
           "unit": "s"
         },
         "overrides": []
-      }
+      },
+      "description": "Exemplar dots carry the request's Langfuse trace id: click one, then 'Open trace in Langfuse' to see the exact slow request."
     },
     {
       "id": 10,
@@ -925,6 +927,294 @@
         "defaults": {},
         "overrides": []
       }
+    },
+    {
+      "id": 30,
+      "type": "row",
+      "title": "SLOs and error budget (30 days; alerts burn at 14.4x / 6x)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 58,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 31,
+      "type": "stat",
+      "title": "Availability, 30 d (SLO 99%)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 59,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "1 - (sum(increase(http_requests_total{job=\"api\",route=\"/v1/chat\",status=~\"5..\"}[30d])) or vector(0)) / sum(increase(http_requests_total{job=\"api\",route=\"/v1/chat\"}[30d]))",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 2,
+          "noValue": "no /v1/chat traffic",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 0.99
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none"
+      },
+      "description": "Share of /v1/chat requests that were not 5xx. 503 outages count as bad; 'I don't know', blocked injections and 429s are good."
+    },
+    {
+      "id": 32,
+      "type": "stat",
+      "title": "Availability error budget left",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 59,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "1 - ((sum(increase(http_requests_total{job=\"api\",route=\"/v1/chat\",status=~\"5..\"}[30d])) or vector(0)) / sum(increase(http_requests_total{job=\"api\",route=\"/v1/chat\"}[30d]))) / 0.01",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 2,
+          "noValue": "no /v1/chat traffic",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0
+              },
+              {
+                "color": "green",
+                "value": 0.25
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none"
+      },
+      "description": "1% of requests may fail in 30 days. 100% = untouched, 0% = SLO missed."
+    },
+    {
+      "id": 33,
+      "type": "stat",
+      "title": "Latency SLI, 30 d (SLO 95% within 8 s)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 59,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(http_request_duration_seconds_bucket{job=\"api\",route=\"/v1/chat\",le=~\"8(\\\\.0)?\"}[30d])) / sum(increase(http_request_duration_seconds_count{job=\"api\",route=\"/v1/chat\"}[30d]))",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 2,
+          "noValue": "no /v1/chat traffic",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "green",
+                "value": 0.95
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none"
+      },
+      "description": "Share of /v1/chat requests that finished within 8 s."
+    },
+    {
+      "id": 34,
+      "type": "stat",
+      "title": "Latency error budget left",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 59,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "1 - (1 - sum(increase(http_request_duration_seconds_bucket{job=\"api\",route=\"/v1/chat\",le=~\"8(\\\\.0)?\"}[30d])) / sum(increase(http_request_duration_seconds_count{job=\"api\",route=\"/v1/chat\"}[30d]))) / 0.05",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 2,
+          "noValue": "no /v1/chat traffic",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0
+              },
+              {
+                "color": "green",
+                "value": 0.25
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none"
+      },
+      "description": "5% of requests may take longer than 8 s in 30 days."
+    },
+    {
+      "id": 35,
+      "type": "timeseries",
+      "title": "Burn rate, 1 h window (1x = budget lasts exactly 30 days)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 64,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(sum(rate(http_requests_total{job=\"api\",route=\"/v1/chat\",status=~\"5..\"}[1h])) or vector(0)) / sum(rate(http_requests_total{job=\"api\",route=\"/v1/chat\"}[1h])) / 0.01",
+          "legendFormat": "availability"
+        },
+        {
+          "refId": "B",
+          "expr": "(1 - sum(rate(http_request_duration_seconds_bucket{job=\"api\",route=\"/v1/chat\",le=~\"8(\\\\.0)?\"}[1h])) / sum(rate(http_request_duration_seconds_count{job=\"api\",route=\"/v1/chat\"}[1h]))) / 0.05",
+          "legendFormat": "latency"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 6
+              },
+              {
+                "color": "red",
+                "value": 14.4
+              }
+            ]
+          },
+          "custom": {
+            "thresholdsStyle": {
+              "mode": "line"
+            }
+          }
+        },
+        "overrides": []
+      },
+      "description": "Fast-burn alerts fire above 14.4x (1 h, confirmed over 5 min); slow-burn above 6x (6 h, confirmed over 30 min)."
     }
   ]
 }

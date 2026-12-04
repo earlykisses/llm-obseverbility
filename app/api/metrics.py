@@ -4,7 +4,8 @@ Labels are low-cardinality on purpose: the route TEMPLATE (never the raw path), 
 Never put user_id / session_id / question text in a Prometheus label.
 """
 
-from prometheus_client import CONTENT_TYPE_LATEST, Counter, Gauge, Histogram, generate_latest
+from prometheus_client import CONTENT_TYPE_LATEST, REGISTRY, Counter, Gauge, Histogram, generate_latest
+from prometheus_client.exposition import choose_encoder
 
 HTTP_REQUESTS = Counter("http_requests_total", "HTTP requests", ["method", "route", "status"])
 HTTP_LATENCY = Histogram(
@@ -34,6 +35,11 @@ def init_series() -> None:
         RAG_ANSWERS.labels(status)
     for source in ("gate", "model"):
         RAG_ABSTENTIONS.labels(source)
+    # The SLO burn rates use rate() over /v1/chat: without a 0 sample, the first requests after a restart are lost
+    # (seen 2026-12-04: three requests, burn rate NaN). 200 = served (answers, "I don't know", blocked); 503 = outage.
+    HTTP_LATENCY.labels("POST", "/v1/chat")
+    for code in ("200", "503"):
+        HTTP_REQUESTS.labels("POST", "/v1/chat", code)
     if s.router_enabled:
         for tier in ("simple", "complex"):
             for model in models:
@@ -41,5 +47,10 @@ def init_series() -> None:
     init_core(models, s.judge_model)
 
 
-def render() -> tuple[bytes, str]:
+def render(accept: str | None = None) -> tuple[bytes, str]:
+    """Text format by default; OpenMetrics when the scraper asks for it (Prometheus does). Only OpenMetrics carries
+    exemplars: the Langfuse trace id on http_request_duration_seconds that Grafana turns into a trace link."""
+    if accept and "application/openmetrics-text" in accept:
+        encoder, content_type = choose_encoder(accept)
+        return encoder(REGISTRY), content_type
     return generate_latest(), CONTENT_TYPE_LATEST

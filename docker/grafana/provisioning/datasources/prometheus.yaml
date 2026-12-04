@@ -9,3 +9,10 @@ datasources:
     editable: false
     jsonData:
       timeInterval: 15s
+      # Exemplars (roadmap item 11): the API attaches each request's Langfuse trace id to its latency sample, so a
+      # slow dot on a latency panel opens the exact trace. $VAR comes from the grafana service environment
+      # (compose.yaml); $$ keeps Grafana's own ${__value.raw} from being expanded at provisioning time.
+      exemplarTraceIdDestinations:
+        - name: trace_id
+          url: "$LANGFUSE_BASE_URL/project/$LANGFUSE_PROJECT_ID/traces/$${__value.raw}"
+          urlDisplayLabel: Open trace in Langfuse

@@ -116,6 +116,6 @@ def ready(response: Response) -> dict:
 
 
 @router.get("/metrics", include_in_schema=False)
-def metrics() -> Response:
-    body, content_type = render()
+def metrics(request: Request) -> Response:
+    body, content_type = render(request.headers.get("accept"))
     return Response(body, media_type=content_type)

@@ -1,7 +1,8 @@
 """Request context middleware (pure ASGI, so it also wraps the mounted Gradio app and streaming responses).
 
 Per request: accept or create an X-Request-ID, echo it on the response, time the request, record Prometheus
-metrics by route template, and write one JSON access-log line (metadata only, no bodies).
+metrics by route template (latency with the Langfuse trace id as an exemplar), and write one JSON access-log line
+(metadata only, no bodies).
 """
 
 import logging
@@ -64,7 +65,10 @@ class RequestContextMiddleware:
             route = _route_template(scope)
             method = scope.get("method", "")
             HTTP_REQUESTS.labels(method, route, str(status)).inc()
-            HTTP_LATENCY.labels(method, route).observe(duration)
+            # Exemplar: a slow dot on the Grafana latency panel links to this request's Langfuse trace (roadmap item
+            # 11). It is not a label, so it adds no series: Prometheus keeps a small ring buffer of them.
+            exemplar = {"trace_id": trace_id} if trace_id and REQUEST_ID_RE.match(trace_id) else None
+            HTTP_LATENCY.labels(method, route).observe(duration, exemplar=exemplar)
             path = scope.get("path", "")
             level = logging.DEBUG if path in QUIET_PATHS or (route == "/ui" and status < 400) else logging.INFO
             log.log(

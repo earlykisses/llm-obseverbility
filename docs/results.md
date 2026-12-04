@@ -12,9 +12,9 @@ experiments, a Langfuse experiment link inside that file. Tune on **dev**, repor
 | Does it hold up under load? | 0 failures in 9,856 requests, ~93 req/s at 50 users; the GPU query embedding is the bottleneck past 20 users | Load and failure tests |
 | What happens when a dependency dies? | Circuit breakers: Qdrant down → cached answers keep serving, the rest get fast 503s; Redis down → no cache/history, or 503s if fail-closed; recovery 0.6 s | Failure drills |
 | How sure are the numbers? | Test accuracy 54.5% is 45.5–63.6% at 95%. Of all changes, only the retrieval fix is statistically significant; the router and prompt v2 are within noise. Cost per correct answer: $0.000795 on test; the router cuts it 11% | RAG quality (confidence intervals; cost and coverage) |
-| Will someone notice? | 14 alert rules (Grafana), each with a runbook entry; 13 drilled live, plus a quota forecast (added 2026-12-04) validated against Prometheus | Monitoring |
+| Will someone notice? | 16 alert rules (Grafana), each with a runbook entry. Since 2026-12-04: SLO burn-rate alerts (availability 99%, latency 95% < 8 s) instead of fixed thresholds, a quota forecast, and latency exemplars that open the Langfuse trace | Monitoring; SLOs and trace links |
 | Does CI test the real system? | Yes: same pins (CPU torch), the same index (Qdrant snapshot, sha256-checked), the same retrieval config; CPU eval = GPU eval question for question | CI |
-| What is still open? | Nothing required. Optional: accuracy round 2 (12 costed improvements, report §11.1), and the remaining eval and observability items in [EVAL_OBSERVABILITY_ROADMAP.md](EVAL_OBSERVABILITY_ROADMAP.md) (items 1, 6 and 12 done on 2026-12-04) | RAG quality |
+| What is still open? | Nothing required. Optional: accuracy round 2 (12 costed improvements, report §11.1), and the remaining eval and observability items in [EVAL_OBSERVABILITY_ROADMAP.md](EVAL_OBSERVABILITY_ROADMAP.md) (items 1, 6, 10, 11 and 12 done on 2026-12-04) | RAG quality |
 
 ## Ingestion (Phase 2, 2026-11-28, RTX 4050 Laptop 6 GB)
 
@@ -203,6 +203,53 @@ Bugs found while wiring this up:
 - **Grafana `$` expansion:** a rule title "$0.50" rendered as ".50". Fixed with `$$`.
 - **Docker Desktop's backend had hung under memory pressure.** That broke `host.docker.internal`, so Prometheus could
   not scrape the API until Docker Desktop was restarted.
+
+### SLOs and trace links (2026-12-04, roadmap items 10 and 11)
+
+**SLOs instead of fixed thresholds.** The rules "5xx > 5% for 5 min" and "p95 > 8 s for 10 min", drilled above,
+fired on any blip whatever the user impact. They were replaced by two 30-day SLOs on `/v1/chat`:
+
+| SLO | Target | Error budget | Bad event |
+|---|---|---|---|
+| Availability | 99% | 1% of requests | 5xx, including 503 outages. "I don't know", blocked injections and 429s are correct behaviour |
+| Latency | 95% within 8 s | 5% of requests | slower than 8 s (normal answers 1.5–5 s, cache hits ~20 ms) |
+
+Each SLO has two multiwindow burn-rate alerts (Google SRE workbook):
+- **Fast** (critical): 14.4x the allowed rate over 1 h, confirmed over 5 min. That spends ~2% of the month's budget per
+  hour.
+- **Slow** (warning): 6x over 6 h, confirmed over 30 min, ~5% per 6 h.
+
+The short window ends the alert soon after the problem stops. Fewer than 20 requests in the long window never fire,
+so a quiet laptop stays quiet. Rule count: 14 → 16. Prometheus retention went from 15 to 30 days to cover the budget
+window.
+
+The dashboard gains a row "SLOs and error budget": SLI, budget left and 1 h burn rate for both SLOs.
+
+**Exemplars: from a Grafana latency dot to the Langfuse trace.**
+- The request middleware attaches each request's Langfuse trace id to its `http_request_duration_seconds` sample.
+  It is an exemplar, not a label, so it adds no series.
+- `/metrics` serves OpenMetrics when Prometheus asks for it, which is the only format that carries exemplars. curl
+  still gets the plain text format.
+- Prometheus runs with `--enable-feature=exemplar-storage`.
+- The Grafana datasource turns `trace_id` into an "Open trace in Langfuse" link (`LANGFUSE_PROJECT_ID` in `.env`, not
+  a secret).
+
+**Verified live, with zero tokens.** Six off-topic questions were stopped by the relevance gate before any LLM call,
+but each still got a Langfuse trace:
+- `/metrics` showed the exemplars (`# {trace_id="…"} 0.125`), and Prometheus' exemplar API returned the same trace
+  ids.
+- Grafana resolved the link to `…/project/<id>/traces/${__value.raw}`.
+- All 4 SLO rules evaluate healthy, and both 1 h burn rates computed 0.
+
+**Bugs found on the way:**
+- **Removed rules stayed live.** Grafana showed 18 rules instead of 16, because provisioning never deletes a rule
+  that is removed from the file. Fixed with an explicit `deleteRules` entry, which also cleans up existing installs.
+- **Burn rate NaN after a restart.** The `/v1/chat` HTTP series appeared only on the first request, so `rate()`
+  missed it. Fixed like the other metrics: the series are created at 0 at startup.
+- **The availability budget reads −354%.** That is correct. Over the last 30 days, `/v1/chat` served 15,432 requests,
+  most of them from the load test. 701 were 5xx: 699 deliberate 503s from the failure drills and 1 500. That is 4.5%
+  against a 1% budget. The number recovers as the drills age out of the window. On a real service, drills run
+  against staging so they don't spend production's budget.
 
 ## API container (Phase 9, `docker compose up -d`)
 

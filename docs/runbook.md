@@ -45,8 +45,15 @@ while running evals on the laptop.
 history and rate-limit windows too.
 **Fix:** raise `--maxmemory` in `compose.yaml`, or shorten `CACHE_TTL_S`.
 
-## API 5xx error rate above 5%
-**Meaning:** more than 5% of `/v1` requests fail with a 5xx for 5 minutes.
+## Availability SLO burning error budget
+Two rules: **fast** (critical: burn rate above 14.4x over 1 h, confirmed over 5 min) and **slow** (warning: above 6x
+over 6 h, confirmed over 30 min). They replaced "API 5xx error rate above 5%" on 2026-12-04.
+**Meaning:** the SLO is 99% of `/v1/chat` requests not 5xx over 30 days, so 1% may fail (the error budget). A burn
+rate of 14.4x spends ~2% of the month's budget per hour; 6x spends ~5% per 6 hours. `503` outages count as bad;
+"I don't know", blocked injections and `429` rate limits are correct behaviour and count as good. Fewer than 20
+requests in the long window never fire.
+**Users see:** errors on a share of their questions (the alert summary gives the burn rate). The dashboard row
+"SLOs and error budget" shows how much of the 30-day budget is left.
 **Check:** "Requests/s by route and status" shows which status. **503** with `rag_answers_total{status="llm_error"}`
 means an LLM outage (next section); with `status="retrieval_error"`, Qdrant is down (see "API is skipping a
 dependency"). With `status="overloaded"`, the LLM concurrency limit is shedding load: `llm_inflight_requests` sits at
@@ -59,8 +66,15 @@ logs for "injection classifier failed".
 **500** means an unhandled error: search the API's JSON logs for `"level": "ERROR"` and the `request_id`, then open
 the Langfuse trace.
 
-## /v1/chat p95 latency above 8 s
-**Meaning:** slow answers for 10 minutes (normal: ~1–3 s; ~20 ms for cache hits).
+## Latency SLO burning error budget
+Two rules, fast (critical, 14.4x over 1 h and 5 min) and slow (warning, 6x over 6 h and 30 min). They replaced
+"/v1/chat p95 latency above 8 s" on 2026-12-04.
+**Meaning:** the SLO is 95% of `/v1/chat` requests within 8 s over 30 days, so 5% may be slower. Fast burn means
+more than 72% of the last hour's requests took over 8 s; slow burn, more than 30% over 6 hours. Normal: ~1–3 s,
+~20 ms for cache hits.
+**Find the slow request:** on "/v1/chat latency (p50 / p95 / p99)", the exemplar dots carry each request's Langfuse
+trace id. Click a high dot, then "Open trace in Langfuse" to see which span (guardrail, retrieval, generation) was
+slow.
 **Check:** "LLM latency p95 by model" first. A jump there usually means Groq 429 retries (free tier: 8K tokens/min,
 ~4 answers/min). "Retrieval stage latency": `rerank` above ~1 s means the GPU is busy or the reranker fell back to CPU
 (`/ready` → `embeddings.device`).

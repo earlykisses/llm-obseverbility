@@ -29,7 +29,7 @@ The talk track is in [docs/PRESENTATION_SCRIPT.md](docs/PRESENTATION_SCRIPT.md).
 - [Measured results](docs/results.md).
 - [Prompt versions](docs/PROMPTS.md): every version, what changed and why, results, rollback.
 - [RAG architecture options](docs/RAG_ARCHITECTURE_OPTIONS.md): this system vs production financial RAG and PageIndex (vectorless), and what ~80% accuracy would take.
-- [Evaluation and observability roadmap](docs/EVAL_OBSERVABILITY_ROADMAP.md): 13 improvements, each with its cost; done so far: confidence intervals and significance tests, cost per correct answer with a relevance-gate sweep, and a quota forecast alert.
+- [Evaluation and observability roadmap](docs/EVAL_OBSERVABILITY_ROADMAP.md): 13 improvements, each with its cost; done so far: confidence intervals and significance tests, cost per correct answer with a relevance-gate sweep, a quota forecast alert, SLO burn-rate alerts, and Grafana-to-Langfuse trace links.
 - [Runbook](docs/runbook.md).
 - [CLAUDE.md](CLAUDE.md), for AI coding agents.
 
@@ -52,10 +52,10 @@ Every number comes from a saved run. Details, configs and the bugs each test fou
 | Prompt-injection guard | regex + local DeBERTa classifier: attack recall **0% → 36.7%**, precision 100%, **0 of 180** real questions blocked, ~30–75 ms; Llama Prompt Guard 2 on Groq measured 16.7% recall at ~0.8 s per call |
 | Resilience under load | LLM concurrency limit: beyond 4 in-flight generations, requests get a fast 503 `overloaded` instead of queueing |
 | Image | API image **14.5 → 11.8 GB** (Triton and unlinked CUDA libraries removed, fp16 weights) with bit-identical outputs |
-| Monitoring | 14 alert rules + runbook; 13 drilled live and fired after their `for:` window, plus a quota forecast validated against Prometheus |
+| Monitoring | 16 alert rules + runbook: SLO burn-rate alerts (availability 99%, latency 95% < 8 s), quota forecast, dependency and quality signals; Grafana latency dots open the Langfuse trace (exemplars) |
 | GPU | embedding 211 vs 4.9 chunks/s on CPU (**43x**); CPU and GPU retrieval give identical eval results, so CI runs on CPU |
 | Model router (dev A/B) | **on**: 23.5% of answers go to gpt-oss-20b (−11.8% generator cost); accuracy 50.0% → 49.0% (within noise); p50 latency **14.5 s → 2.1 s** on the free tier |
-| CI | lint + secret scan + 177 tests on every push; retrieval gate from a Qdrant snapshot (no LLM calls) |
+| CI | lint + secret scan + 182 tests on every push; retrieval gate from a Qdrant snapshot (no LLM calls) |
 
 ## Architecture
 
@@ -67,7 +67,7 @@ client / Gradio UI ──► api :8000 (FastAPI, GPU 0) ── /v1/chat /v1/feed
                          ├──► redis  :6379   rate limits · response cache · chat history  (circuit breaker)
                          ├──► Groq           gpt-oss-120b → fallback gpt-oss-20b   (judge: qwen3.8-27b)
                          └──► Langfuse Cloud traces · scores · cost · prompt versions · eval experiments
-                       prometheus :9090 ── scrapes api, qdrant, redis-exporter ──► grafana :3000 (dashboards, 14 alerts)
+                       prometheus :9090 ── scrapes api, qdrant, redis-exporter ──► grafana :3000 (dashboards, 16 alerts)
 LAPTOP: ingestion CLI (PDF → chunks → GPU embeddings → new collection version → alias switch)
 GITHUB ACTIONS: lint/tests/config · retrieval gate on a Qdrant snapshot · manual LLM eval with token budget
 ```
@@ -170,13 +170,13 @@ App metrics (`GET /metrics`, scraped every 10 s), all low-cardinality:
 
 Cost uses the same price table as Langfuse (`app/core/pricing.py`), so the two cannot disagree.
 
-**Alert rules (14)**, each with a section in [docs/runbook.md](docs/runbook.md):
+**Alert rules (16)**, each with a section in [docs/runbook.md](docs/runbook.md):
 
 | Group | Rules |
 |---|---|
 | Infrastructure | scrape target down, Redis down, Redis memory > 90% |
-| Availability | 5xx rate > 5%, every LLM unavailable, API can't reach Redis, dependency circuit breaker open |
-| Performance | /v1/chat p95 > 8 s |
+| SLOs (30 days) | availability 99% and latency 95% within 8 s, each with a fast (14.4x over 1 h) and a slow (6x over 6 h) burn-rate alert |
+| Availability | every LLM unavailable, API can't reach Redis, dependency circuit breaker open |
 | LLM & cost | fallback share > 20%, Groq daily quota > 80%, quota runs out within 2 h (forecast), spend > $0.50/h |
 | Quality signals | cache hit ratio < 5% under traffic, questions drifting off the corpus |
 

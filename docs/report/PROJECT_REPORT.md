@@ -28,7 +28,7 @@ Headline results (all measured; see Section 6 and `docs/results.md`):
 | Latency | Response cache: 2,335 ms → 20 ms (~117x). Off-topic questions: 630 ms → 88 ms by skipping search and reranking below the relevance gate |
 | Resilience | Qdrant outage: before the fix, an unhandled 500 after 8.1 s. After: cached answers keep serving in 11–19 ms, everything else gets a 503 with `Retry-After` in ~10 ms, and recovery takes 0.6 s |
 | Privacy | PII masker false positives on real filing text cut from 4.8% to 0.07% of chunks, with 100% recall on synthetic PII |
-| Operations | 14 alert rules (13 drilled live, plus a quota forecast), each with a runbook entry. Two Grafana dashboards, provisioned as code |
+| Operations | 16 alert rules, including SLO burn-rate alerts and a quota forecast, each with a runbook entry; latency exemplars link Grafana to Langfuse traces. Two Grafana dashboards, provisioned as code |
 | Engineering | 164 automated tests and three GitHub Actions workflows; CPU-based CI gives retrieval metrics identical to the GPU, question for question |
 
 ## 2. Problem statement and goals
@@ -241,9 +241,11 @@ Nine retrieval configurations were compared on the dev split, with no LLM calls 
   - Answers by status, abstentions, cache lookups, rate limiting, Redis errors.
   - Every known label combination is created at 0 at startup, so `rate()` sees the first events.
 - **"RAG service" dashboard:** 22 panels, plus an infrastructure dashboard for Qdrant and Redis.
-- **Alert rules** (now 14), each with a section in `docs/runbook.md`:
+- **Alert rules** (now 16), each with a section in `docs/runbook.md`:
   - 5xx rate, p95 latency, every LLM unavailable, fallback ratio;
   - Groq daily quota at 80%, quota forecast (runs out within 2 h; added 2026-12-04), spend per hour, cache hit ratio;
+  - since 2026-12-04, the 5xx and p95 rules are replaced by SLO burn-rate alerts (availability 99%, latency 95%
+    within 8 s; fast and slow), and latency exemplars link Grafana dots to Langfuse traces;
   - Redis reachability, question drift, dependency breaker open;
   - and the infrastructure rules.
 - **Drills:** every alert was triggered on purpose and fired right after its `for:` window.
@@ -617,7 +619,7 @@ Dev has 51 answerable questions (1 question = ~2 points), so differences under ~
 
 Two gaps remained on the project's main focus after the test split: the eval numbers had no error bars, and
 production monitors health but not answer quality. Thirteen items close them; the full analysis, with pitfalls and
-costs, is in `docs/EVAL_OBSERVABILITY_ROADMAP.md`. Items 1, 6 and 12 were built on 2026-12-04 (no tokens).
+costs, is in `docs/EVAL_OBSERVABILITY_ROADMAP.md`. Items 1, 6, 10, 11 and 12 were built on 2026-12-04 (no tokens).
 
 | # | Improvement | Status | Groq tokens |
 |---|---|---|---|
@@ -630,12 +632,12 @@ costs, is in `docs/EVAL_OBSERVABILITY_ROADMAP.md`. Items 1, 6 and 12 were built 
 | 7 | Online evaluation: sampled live answers judged for groundedness, exported to Prometheus | proposed | ~1.5K per sampled answer |
 | 8 | Golden-question canary (FinanceBench questions, cache bypassed) | proposed | ~27K/day |
 | 9 | Thumbs-down feedback becomes regression tests | proposed | none |
-| 10 | SLOs with burn-rate alerts | proposed | none |
-| 11 | Prometheus exemplars linking Grafana to Langfuse traces | proposed | none |
+| 10 | SLOs with burn-rate alerts | **done**: availability 99%, latency 95% < 8 s; fast and slow burn alerts | none |
+| 11 | Prometheus exemplars linking Grafana to Langfuse traces | **done**: latency dots open the trace | none |
 | 12 | Quota forecast alert (rolling 24 h window) | **done**: alert, dashboard panel, runbook entry | none |
 | 13 | Structured JSON logs in Loki | proposed | none |
 
-Order for the rest: items 2 and 3 (free, need the owner's labelling), then 10 and 11, then 7.
+Order for the rest: items 2 and 3 (free, need the owner's labelling), then 7 (online evaluation).
 
 ## 12. Lessons learned
 
@@ -726,11 +728,11 @@ Every step is traced in Langfuse and measured in Prometheus.
 | NFR-3 | Latency (uncached answer) | < 8 s p95 (alert threshold) | 2–3 s single request on the free tier |
 | NFR-4 | Throughput | No failures at 50 concurrent users (non-LLM paths) | 0 / 9,856; 93 req/s |
 | NFR-5 | Availability under dependency failure | Degrade, don't crash; 503 + Retry-After for outages | Drills pass; recovery 0.6 s |
-| NFR-6 | Observability | Every request traced; RED metrics; alerts with runbooks | 14 alerts; 13 drilled live |
+| NFR-6 | Observability | Every request traced; RED metrics; alerts with runbooks | 16 alerts (SLO burn rates); trace links from metrics |
 | NFR-7 | Privacy | No question text in logs or metrics; PII masked in traces | Masker 0.07% false positives, 100% recall |
 | NFR-8 | Security | Keys only in `.env`; ports on localhost; non-root container | Secret scan in CI; history audited |
 | NFR-9 | Reproducibility | Locked dependencies; versioned index; snapshot for CI | uv locks; sha256-checked snapshot |
-| NFR-10 | Maintainability | Tests, lint, CI; documented decisions | 177 tests; 3 workflows; this document |
+| NFR-10 | Maintainability | Tests, lint, CI; documented decisions | 182 tests; 3 workflows; this document |
 | NFR-11 | Resource fit | Run on 6 GB VRAM / 16 GB RAM | 1 worker, fp16; API container capped at 6 GB |
 
 ## 4. Architecture
@@ -977,7 +979,7 @@ Design rules:
 | LLM quality | Langfuse | traces with spans, token usage and cost, prompt versions, scores, datasets, experiments, sessions, users |
 | System metrics | Prometheus | RED metrics per route; LLM calls, tokens and cost; retrieval stages; gate score; cache; limits; Redis/Qdrant errors; breaker state |
 | Dashboards | Grafana | "RAG service" (22 panels), "Infrastructure: Qdrant & Redis" |
-| Alerting | Grafana unified alerting | 14 rules (Appendix C), each linked to `docs/runbook.md` |
+| Alerting | Grafana unified alerting | 16 rules (Appendix C), each linked to `docs/runbook.md` |
 | Logs | JSON lines | request ID, key fingerprint, status; no question text |
 
 The full metric catalogue is in Appendix B.
@@ -997,7 +999,7 @@ The full metric catalogue is in Appendix B.
 
 | Level | What | Where |
 |---|---|---|
-| Unit | 177 tests: API, security, rate limits, cache, history, retrieval, router, evaluators, guards, breakers, eval statistics, metrics, config, containers, CI consistency | `tests/` (no network, fakeredis) |
+| Unit | 182 tests: API, security, rate limits, cache, history, retrieval, router, evaluators, guards, breakers, eval statistics, metrics, config, containers, CI consistency | `tests/` (no network, fakeredis) |
 | Retrieval eval | 9 configs; serving-config gate in CI | `evals/run_retrieval.py`, `eval.yml` |
 | Answer eval | judge + numeric + abstention; dev/test; experiments in Langfuse | `evals/run_experiment.py` |
 | Safety eval | injection recall, PII recall, false positives on real text | `evals/run_safety.py` |
@@ -1138,8 +1140,10 @@ All settings are read from `.env` or environment variables (upper-case names).
 | Scrape target down | `up == 0` | 2 m | critical |
 | Redis down | exporter cannot reach Redis | 1 m | critical |
 | Redis memory above 90% of maxmemory | used / max > 0.9 | 5 m | warning |
-| API 5xx error rate above 5% | 5xx / all on `/v1` | 5 m | critical |
-| /v1/chat p95 latency above 8 s | histogram p95 | 10 m | warning |
+| Availability SLO burning error budget fast (14.4x) | `/v1/chat` 5xx ratio / 1% budget > 14.4 over 1 h and 5 m, ≥ 20 requests | 2 m | critical |
+| Availability SLO burning error budget (6x over 6 h) | same, > 6 over 6 h and 30 m | 15 m | warning |
+| Latency SLO burning error budget fast (14.4x) | share of `/v1/chat` slower than 8 s / 5% budget > 14.4 over 1 h and 5 m | 2 m | critical |
+| Latency SLO burning error budget (6x over 6 h) | same, > 6 over 6 h and 30 m | 15 m | warning |
 | Answers failing because every LLM is unavailable | `llm_error` answers > 0 | 5 m | critical |
 | API is skipping a dependency it saw fail | breaker open | 1 m | critical |
 | More than 20% of answers come from the fallback model | fallbacks / answers | 10 m | warning |
@@ -1158,7 +1162,7 @@ All settings are read from `.env` or environment variables (upper-case names).
 | `evals/` | evaluation tools, datasets, results |
 | `loadtest/` | Locust file, pre-warm, probe |
 | `scripts/` | operational scripts |
-| `tests/` | 177 tests |
+| `tests/` | 182 tests |
 | `docker/` | API Dockerfile, Prometheus and Grafana provisioning |
 | `.github/` | workflows and composite actions |
 | `docs/` | results, runbook, report, handover guide |

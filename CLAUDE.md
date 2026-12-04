@@ -30,7 +30,7 @@ health). The services run in docker compose, and the API uses GPU 0.
 ## Commands (Windows, PowerShell 5.1)
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q                      # 177 tests, no network or keys needed
+.\.venv\Scripts\python.exe -m pytest -q                      # 182 tests, no network or keys needed
 .\.venv\Scripts\pre-commit.exe run --all-files               # ruff, YAML/JSON, large files, secret scan
 docker compose up -d                                         # qdrant, redis, exporter, prometheus, grafana, api
 docker compose -f compose.yaml -f compose.loadtest.yaml up -d api   # load-test config; revert: docker compose up -d api
@@ -85,7 +85,7 @@ api (FastAPI, 1 uvicorn worker, GPU 0)
             → (gate < 0.57: stop) → company/year-filtered search (30) → bge-reranker-v2-m3 → top 4
   LLM: gpt-oss-120b → fallback gpt-oss-20b (Groq, OpenAI-compatible client wrapped by langfuse.openai)
 qdrant (alias "docs" → financebench_bge-base-en-v1.5_v1), redis (cache, history, rate limits)
-prometheus → grafana (2 dashboards, 14 alert rules as code); Langfuse Cloud (traces, scores, prompts, datasets)
+prometheus → grafana (2 dashboards, 16 alert rules as code: SLO burn rates; latency exemplars link to Langfuse traces); Langfuse Cloud (traces, scores, prompts, datasets)
 ```
 
 Key modules:

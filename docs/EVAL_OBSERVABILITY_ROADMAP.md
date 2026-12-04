@@ -1,6 +1,6 @@
 # Evaluation and observability roadmap: 13 improvements
 
-Status (2026-12-04): **items 1, 6 and 12 are done** (no tokens; results in `docs/results.md`). The others are proposed.
+Status (2026-12-04): **items 1, 6, 10, 11 and 12 are done** (no tokens; results in `docs/results.md`). The others are proposed.
 
 The system already measures answer quality offline (LLM judge, numeric matcher, faithfulness, hallucination, page
 recall) and system health online (Prometheus, Grafana, 13 alerts, Langfuse traces). Two gaps remain:
@@ -24,8 +24,8 @@ what it costs. Groq's free tier allows 200K tokens per model per day on a rollin
 | 7 | Online evaluation of live answers | Is production quality dropping? | Offline only | ~1.5K judge tokens per sampled answer | 2–3 days |
 | 8 | Golden-question canary | Did a model or prompt change silently? | No | ~20K/day at 4 runs/day | 1 day |
 | 9 | Feedback becomes test cases | Do real failures become regression tests? | Thumbs up/down stored as Langfuse score `user_feedback` | none | 1 day |
-| 10 | SLOs with error-budget (burn-rate) alerts | Are we meeting reliability targets? | Fixed thresholds (5xx > 5%, p95 > 8 s) | none | 1 day |
-| 11 | Link metrics to traces (exemplars) | Which request caused this spike? | Grafana and Langfuse are separate | none | 1 day |
+| 10 | SLOs with error-budget (burn-rate) alerts | Are we meeting reliability targets? | **Done**: 4 burn-rate rules + budget panels | none | 1 day |
+| 11 | Link metrics to traces (exemplars) | Which request caused this spike? | **Done**: latency dots open the Langfuse trace | none | 1 day |
 | 12 | Quota forecast alert | When will the quota run out? | **Done**: alert + panel + runbook | none | ½ day |
 | 13 | Structured logs + Loki | What exactly happened in this request? | Plain container logs | none | 1 day (+RAM) |
 
@@ -236,6 +236,8 @@ thresholds (5xx > 5%, p95 > 8 s) with alerts tied to user impact.
 
 **Cost.** One day; Prometheus recording and alert rules only.
 
+**Status: done (2026-12-04).** Availability 99% and latency 95% within 8 s on `/v1/chat` over 30 days, each with a fast (14.4x over 1 h, confirmed over 5 min) and a slow (6x over 6 h, confirmed over 30 min) burn-rate alert, and a 20-request traffic floor. They replace the fixed 5xx and p95 rules (removed with `deleteRules`); 16 rules in total. Dashboard row "SLOs and error budget"; Prometheus retention 30 days. The availability budget currently reads −354% because the failure drills' 699 deliberate 503s are still in the 30-day window.
+
 ### 11. Link metrics to traces
 
 **What.** Click a slow request on a Grafana latency panel and open its Langfuse trace.
@@ -250,6 +252,8 @@ thresholds (5xx > 5%, p95 > 8 s) with alerts tied to user impact.
 Langfuse trace shows the guardrail, retrieval and generation spans; Redis/Qdrant detail would need extra spans.
 
 **Cost.** One day; no tokens. A strong live demo.
+
+**Status: done (2026-12-04).** The middleware attaches the trace id to `http_request_duration_seconds`; `/metrics` negotiates OpenMetrics; Prometheus runs with exemplar storage; the Grafana datasource links `trace_id` to `LANGFUSE_BASE_URL/project/LANGFUSE_PROJECT_ID/traces/<id>`. Verified live with off-topic questions (relevance gate, no LLM call): the exemplars reached Prometheus with the same trace ids as the API responses.
 
 ### 12. Quota forecast alert
 

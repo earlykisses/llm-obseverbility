@@ -130,8 +130,10 @@ All settings are read from `.env` or environment variables (upper-case names).
 | Scrape target down | `up == 0` | 2 m | critical |
 | Redis down | exporter cannot reach Redis | 1 m | critical |
 | Redis memory above 90% of maxmemory | used / max > 0.9 | 5 m | warning |
-| API 5xx error rate above 5% | 5xx / all on `/v1` | 5 m | critical |
-| /v1/chat p95 latency above 8 s | histogram p95 | 10 m | warning |
+| Availability SLO burning error budget fast (14.4x) | `/v1/chat` 5xx ratio / 1% budget > 14.4 over 1 h and 5 m, ≥ 20 requests | 2 m | critical |
+| Availability SLO burning error budget (6x over 6 h) | same, > 6 over 6 h and 30 m | 15 m | warning |
+| Latency SLO burning error budget fast (14.4x) | share of `/v1/chat` slower than 8 s / 5% budget > 14.4 over 1 h and 5 m | 2 m | critical |
+| Latency SLO burning error budget (6x over 6 h) | same, > 6 over 6 h and 30 m | 15 m | warning |
 | Answers failing because every LLM is unavailable | `llm_error` answers > 0 | 5 m | critical |
 | API is skipping a dependency it saw fail | breaker open | 1 m | critical |
 | More than 20% of answers come from the fallback model | fallbacks / answers | 10 m | warning |
@@ -150,7 +152,7 @@ All settings are read from `.env` or environment variables (upper-case names).
 | `evals/` | evaluation tools, datasets, results |
 | `loadtest/` | Locust file, pre-warm, probe |
 | `scripts/` | operational scripts |
-| `tests/` | 177 tests |
+| `tests/` | 182 tests |
 | `docker/` | API Dockerfile, Prometheus and Grafana provisioning |
 | `.github/` | workflows and composite actions |
 | `docs/` | results, runbook, report, handover guide |

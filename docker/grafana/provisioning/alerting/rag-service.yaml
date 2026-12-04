@@ -2,55 +2,136 @@
 # Every rule has a runbook entry in docs/runbook.md. "$$" = literal "$" (Grafana expands $VARS in provisioning).
 # Rules that need traffic return no data when idle (noDataState: OK) so a quiet laptop never pages anyone.
 apiVersion: 1
+# Rules removed from this file stay in Grafana's database unless deleted explicitly (seen 2026-12-04: 18 rules
+# instead of 16). These two were replaced by the SLO burn-rate rules below.
+deleteRules:
+  - orgId: 1
+    uid: rag-5xx-rate
+  - orgId: 1
+    uid: rag-latency-p95
 groups:
   - orgId: 1
     name: rag-service
     folder: LLM Observability
     interval: 1m
     rules:
-      - uid: rag-5xx-rate
-        title: API 5xx error rate above 5%
+      # SLOs (roadmap item 10, 2026-12-04). They replace the fixed "5xx > 5%" and "p95 > 8 s" rules, which fired on
+      # any blip regardless of how much reliability was actually lost. Two SLOs on /v1/chat over 30 days:
+      #   availability: 99% of requests are not 5xx (503 outages included; "I don't know", blocked injections and 429
+      #                 rate limits are correct behaviour, so they count as good). Error budget: 1% of requests.
+      #   latency:      95% of requests finish within 8 s (normal answers 1.5-5 s, cache hits ~20 ms). Budget: 5%.
+      # Burn rate = observed bad ratio / budget ratio. Multiwindow alerts (Google SRE workbook): fast = 14.4x over 1 h,
+      # confirmed over 5 min (2% of the 30-day budget gone in an hour: page); slow = 6x over 6 h, confirmed over
+      # 30 min (5% in 6 h: ticket). The short window makes the alert stop soon after the problem stops. Fewer than 20
+      # requests in the long window = no data = OK: one failure out of three demo requests is not an SLO breach.
+      - uid: rag-slo-availability-fast-burn
+        title: Availability SLO burning error budget fast (14.4x)
         condition: C
-        for: 5m
+        for: 2m
         noDataState: OK
         execErrState: Error
-        labels: { severity: critical, team: rag }
+        labels: { severity: critical, team: rag, slo: availability }
         annotations:
-          summary: "{{ humanizePercentage $$values.A.Value }} of /v1 requests fail with 5xx"
-          runbook: "docs/runbook.md#api-5xx-error-rate-above-5"
+          summary: "/v1/chat 5xx are using the 99% SLO's error budget {{ humanize $$values.A.Value }}x too fast (1 h, confirmed over 5 min): ~2% of the 30-day budget per hour"
+          runbook: "docs/runbook.md#availability-slo-burning-error-budget"
         data:
           - refId: A
             datasourceUid: prometheus
-            relativeTimeRange: { from: 600, to: 0 }
+            relativeTimeRange: { from: 3600, to: 0 }
             model:
               refId: A
               instant: true
-              expr: '(sum(rate(http_requests_total{job="api",status=~"5.."}[5m])) or vector(0)) / sum(rate(http_requests_total{job="api",route=~"/v1/.*"}[5m]))'
+              expr: >-
+                (sum(rate(http_requests_total{job="api",route="/v1/chat",status=~"5.."}[1h])) or vector(0))
+                / sum(rate(http_requests_total{job="api",route="/v1/chat"}[1h])) / 0.01
+                and on() ((sum(rate(http_requests_total{job="api",route="/v1/chat",status=~"5.."}[5m])) or vector(0))
+                / sum(rate(http_requests_total{job="api",route="/v1/chat"}[5m])) / 0.01 > 14.4)
+                and on() (sum(increase(http_requests_total{job="api",route="/v1/chat"}[1h])) >= 20)
           - refId: C
             datasourceUid: __expr__
-            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [0.05] } }] }
+            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [14.4] } }] }
 
-      - uid: rag-latency-p95
-        title: /v1/chat p95 latency above 8 s
+      - uid: rag-slo-availability-slow-burn
+        title: Availability SLO burning error budget (6x over 6 h)
         condition: C
-        for: 10m
+        for: 15m
         noDataState: OK
         execErrState: Error
-        labels: { severity: warning, team: rag }
+        labels: { severity: warning, team: rag, slo: availability }
         annotations:
-          summary: "p95 /v1/chat latency is {{ humanizeDuration $$values.A.Value }}"
-          runbook: "docs/runbook.md#v1chat-p95-latency-above-8-s"
+          summary: "/v1/chat 5xx are using the 99% SLO's error budget {{ humanize $$values.A.Value }}x too fast (6 h, confirmed over 30 min): ~5% of the 30-day budget per 6 h"
+          runbook: "docs/runbook.md#availability-slo-burning-error-budget"
         data:
           - refId: A
             datasourceUid: prometheus
-            relativeTimeRange: { from: 600, to: 0 }
+            relativeTimeRange: { from: 21600, to: 0 }
             model:
               refId: A
               instant: true
-              expr: 'histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{job="api",route="/v1/chat"}[10m])))'
+              expr: >-
+                (sum(rate(http_requests_total{job="api",route="/v1/chat",status=~"5.."}[6h])) or vector(0))
+                / sum(rate(http_requests_total{job="api",route="/v1/chat"}[6h])) / 0.01
+                and on() ((sum(rate(http_requests_total{job="api",route="/v1/chat",status=~"5.."}[30m])) or vector(0))
+                / sum(rate(http_requests_total{job="api",route="/v1/chat"}[30m])) / 0.01 > 6)
+                and on() (sum(increase(http_requests_total{job="api",route="/v1/chat"}[6h])) >= 20)
           - refId: C
             datasourceUid: __expr__
-            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [8] } }] }
+            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [6] } }] }
+
+      # le=~"8(\\.0)?": the client writes the bucket bound as "8.0"; the regex also matches "8" if a scraper normalizes it.
+      - uid: rag-slo-latency-fast-burn
+        title: Latency SLO burning error budget fast (14.4x)
+        condition: C
+        for: 2m
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: critical, team: rag, slo: latency }
+        annotations:
+          summary: "/v1/chat answers slower than 8 s are using the 95% SLO's budget {{ humanize $$values.A.Value }}x too fast (1 h, confirmed over 5 min)"
+          runbook: "docs/runbook.md#latency-slo-burning-error-budget"
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 3600, to: 0 }
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                (1 - sum(rate(http_request_duration_seconds_bucket{job="api",route="/v1/chat",le=~"8(\\.0)?"}[1h]))
+                / sum(rate(http_request_duration_seconds_count{job="api",route="/v1/chat"}[1h]))) / 0.05
+                and on() ((1 - sum(rate(http_request_duration_seconds_bucket{job="api",route="/v1/chat",le=~"8(\\.0)?"}[5m]))
+                / sum(rate(http_request_duration_seconds_count{job="api",route="/v1/chat"}[5m]))) / 0.05 > 14.4)
+                and on() (sum(increase(http_request_duration_seconds_count{job="api",route="/v1/chat"}[1h])) >= 20)
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [14.4] } }] }
+
+      - uid: rag-slo-latency-slow-burn
+        title: Latency SLO burning error budget (6x over 6 h)
+        condition: C
+        for: 15m
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: warning, team: rag, slo: latency }
+        annotations:
+          summary: "/v1/chat answers slower than 8 s are using the 95% SLO's budget {{ humanize $$values.A.Value }}x too fast (6 h, confirmed over 30 min)"
+          runbook: "docs/runbook.md#latency-slo-burning-error-budget"
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 21600, to: 0 }
+            model:
+              refId: A
+              instant: true
+              expr: >-
+                (1 - sum(rate(http_request_duration_seconds_bucket{job="api",route="/v1/chat",le=~"8(\\.0)?"}[6h]))
+                / sum(rate(http_request_duration_seconds_count{job="api",route="/v1/chat"}[6h]))) / 0.05
+                and on() ((1 - sum(rate(http_request_duration_seconds_bucket{job="api",route="/v1/chat",le=~"8(\\.0)?"}[30m]))
+                / sum(rate(http_request_duration_seconds_count{job="api",route="/v1/chat"}[30m]))) / 0.05 > 6)
+                and on() (sum(increase(http_request_duration_seconds_count{job="api",route="/v1/chat"}[6h])) >= 20)
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [6] } }] }
 
       - uid: rag-llm-outage
         title: Answers failing because every LLM is unavailable

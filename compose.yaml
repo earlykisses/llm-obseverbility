@@ -61,8 +61,9 @@ services:
     restart: unless-stopped
     command:
       - --config.file=/etc/prometheus/prometheus.yml
-      - --storage.tsdb.retention.time=15d
+      - --storage.tsdb.retention.time=30d # the SLO error budgets are measured over 30 days
       - --web.enable-lifecycle # POST /-/reload after editing prometheus.yml
+      - --enable-feature=exemplar-storage # Langfuse trace ids on latency samples (Grafana -> trace links)
     volumes:
       - ./docker/prometheus:/etc/prometheus:ro
       - prometheus_data:/prometheus
@@ -89,6 +90,9 @@ services:
       GF_USERS_ALLOW_SIGN_UP: "false"
       GF_ANALYTICS_REPORTING_ENABLED: "false"
       GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      # Exemplar links: a latency sample in Grafana opens its Langfuse trace (datasources/prometheus.yaml)
+      LANGFUSE_BASE_URL: ${LANGFUSE_BASE_URL:-https://cloud.langfuse.com}
+      LANGFUSE_PROJECT_ID: ${LANGFUSE_PROJECT_ID:-set-LANGFUSE_PROJECT_ID-in-.env}
     volumes:
       - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro # datasources, dashboards, alert rules as code
       - ./docker/grafana/dashboards:/var/lib/grafana/dashboards:ro
