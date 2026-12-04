@@ -367,7 +367,7 @@ key-shaped string is a test fixture, and none of the real `.env` values appear i
 | **v1-retrieval** | dev (51 + 10) | **50.0%** | **57.9%** | 94.9% | 10% (1/10) | **23.5%** | **58.8%** | **92.2%** |
 | **v1-router** (router on, shipped) | dev (51 + 10) | 49.0% | 57.9% | 88.6% | 10% (1/10) | 31.4% | 58.8% | 92.2% |
 | **v2-prompt** (router on) | dev (51 + 10) | 47.1% | 57.9% | **94.9%** | **0%** | **23.5%** | 58.8% | 92.2% |
-| best version | test (99 + 20) | pending: 2 shards of ~105K tokens | | | | | | |
+| **v2-final (production)** | **test (99 + 20), held out** | **54.5%** | **65.7%** | **97.4%** | **0%** | **21.4%** | 61.6% | 97.0% |
 
 **Reading v0:** the model never invented an answer, but it refused two of three answerable questions because the
 right page was usually not in its context. That is why retrieval was the first thing optimised.

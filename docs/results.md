@@ -414,7 +414,9 @@ Checks:
 | **v1-retrieval** | dev (51 + 10) | **50.0%** | **57.9%** | 94.9% | 10% (1/10) | **23.5%** | **58.8%** | **92.2%** | 14.5 s / 20.8 s ⚠️ |
 | v1-router (router on) | dev (51 + 10) | 49.0% | 57.9% | 88.6% | 10% (1/10) | 31.4% | 58.8% | 92.2% | 2.1 s / 17.2 s |
 | **v2-prompt** (router on) | dev (51 + 10) | 47.1% | 57.9% | **94.9%** | **0%** | **23.5%** | 58.8% | 92.2% | 2.0 s / 13.4 s |
-| best version | test (99 + 20) | _pending: 2 shards of ~105K tokens, one per daily quota window_ | | | | | | | |
+| **v2-final: production setup** (router on, prompt v2) | **test (99 + 20), held out** | **54.5%** | **65.7%** | **97.4%** | **0%** | **21.4%** | 61.6% | 97.0% | 2.0 s / 14.7 s |
+
+**Final held-out result** (`evals/results/2026-12-04_test_v2-final.json`, 2026-12-04): both shards ran on one day thanks to the router (26 of 60 and 28 of 59 answers on gpt-oss-20b). 1 of 119 answers came back empty because gpt-oss-20b spent its 768-token budget on hidden reasoning (`finish_reason=length`); it is **scored as wrong** (`merge_results --count-errors-as-wrong`), since a user would have got a 503. Excluding it: 55.1%. The merge tool also learned that router runs legitimately use two models.
 
 **v1-retrieval** (`evals/results/2026-11-29_dev_v1-retrieval.json`, 2026-11-29). Same prompt (v1, Langfuse
 `production`) and the same model as v0. The only change is the shipped retrieval: company + fiscal-year filters and

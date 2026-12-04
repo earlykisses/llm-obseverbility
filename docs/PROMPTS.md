@@ -45,6 +45,7 @@ doesn't silently revert to the old prompt.
 | v0-baseline (2026-11-28) | v1 (2) | dense only / off | 22.6% | 15.8% | 100% | 0% | 66.7% | 14.5 / 18.7 s |
 | v1-retrieval (2026-11-29) | v1 (2) | filters + m3 / off | 50.0% | 57.9% | 94.9% | 10% | 23.5% | 14.5 / 20.8 s |
 | v1-router (2026-12-02) | v1 (2) | filters + m3 / on | 49.0% | 57.9% | 88.6% | 10% | 31.4% | 2.1 / 17.2 s |
+| **v2-final, TEST split (2026-12-04)** | **v2 (3)** | filters + m3 / on | **54.5%** | 65.7% | 97.4% | **0%** | 21.4% | 2.0 / 14.7 s |
 | **v2-prompt (2026-12-03)** | **v2 (3)** | filters + m3 / on | 47.1% | 57.9% | **94.9%** | **0%** | **23.5%** | 2.0 / 13.4 s |
 
 Result files: `evals/results/2026-11-28_dev_v0-baseline.json`, `2026-11-29_dev_v1-retrieval.json`,
