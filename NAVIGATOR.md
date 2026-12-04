@@ -259,6 +259,7 @@ llm-observability/
 | `docs/results.md` | every measured result |
 | `docs/PROMPTS.md` | prompt version history: texts, changes, reasons, results, rollback |
 | `docs/RAG_ARCHITECTURE_OPTIONS.md` | retrieval architecture analysis: bi- vs cross-encoder, dense vs hybrid, production financial RAG, PageIndex, path to ~80% |
+| `docs/EVAL_OBSERVABILITY_ROADMAP.md` | 13 proposed eval and observability improvements: what each answers, how it fits the code, pitfalls, token cost |
 | `docs/runbook.md` | one section per alert |
 | `docs/HANDOVER.*` | setup guide for a new owner |
 | `docs/report/*` | report, SDD, SSD (Markdown, Word, PDF), diagrams and build scripts |

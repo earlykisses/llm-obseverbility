@@ -560,9 +560,8 @@ Each decision follows a light Architecture Decision Record (ADR) format.
 
 ## 11. Open issues and future work
 
-1. **Answer-quality runs pending quota:** dev v1-retrieval is done (50.0% answer accuracy). The router A/B, prompt
-   v2, and the held-out test split in two shards are scripted and wait only for Groq's daily quota: one dev run fits
-   per day.
+1. **Answer-quality runs (done):** dev v1-retrieval 50.0%, router A/B 49.0%, prompt v2 47.1% (0% hallucination),
+   and the held-out test split 54.5% (§6.2). Next for evaluation and observability: §11.2.
 2. **Injection guard (done in Phase 13):** recall 0% → 36.7% with a DeBERTa classifier. What it still misses is
    mostly role-play and off-task prompts, which the relevance gate answers with "I don't know". Next: a
    multilingual classifier for non-English attacks.
@@ -606,6 +605,30 @@ How to spend the budget:
   split on the best version.
 
 Dev has 51 answerable questions (1 question = ~2 points), so differences under ~6 points are noise.
+
+### 11.2 Evaluation and observability roadmap
+
+Two gaps remain on the project's main focus. The eval numbers have no error bars (test 54.5% is ±10 points at 95%,
+dev runs ±14), and production monitors health but not answer quality. Thirteen proposed items close them; the full
+analysis, with pitfalls and costs, is in `docs/EVAL_OBSERVABILITY_ROADMAP.md`.
+
+| # | Improvement | Today | Groq tokens |
+|---|---|---|---|
+| 1 | Confidence intervals and McNemar's test on paired runs | point estimates only | none |
+| 2 | Validate the judge: ~40 human labels, Cohen's kappa | judge trusted as is | none |
+| 3 | Error taxonomy of every wrong answer | done by hand once | none |
+| 4 | Noise floor: repeat a run unchanged | unknown | ~107K per rerun |
+| 5 | Multi-turn and robustness eval sets | unit tests only | small |
+| 6 | Cost per correct answer; accuracy vs coverage | reported separately | none |
+| 7 | Online evaluation: sampled live answers judged for groundedness, exported to Prometheus | offline only | ~1.5K per sampled answer |
+| 8 | Golden-question canary (FinanceBench questions, cache bypassed) | none | ~27K/day |
+| 9 | Thumbs-down feedback becomes regression tests | feedback stored only | none |
+| 10 | SLOs with burn-rate alerts | fixed thresholds | none |
+| 11 | Prometheus exemplars linking Grafana to Langfuse traces | separate tools | none |
+| 12 | Quota forecast alert (rolling 24 h window) | alert at 80% used | none |
+| 13 | Structured JSON logs in Loki | plain container logs | none |
+
+Order: items 1–3 first (free, and they make the published numbers defensible), then 7 and 11, then 12 and 10.
 
 ## 12. Lessons learned
 

@@ -1,0 +1,292 @@
+# Evaluation and observability roadmap: 13 improvements
+
+Status: **proposed, not implemented** (written 2026-12-04, after the final held-out test).
+
+The system already measures answer quality offline (LLM judge, numeric matcher, faithfulness, hallucination, page
+recall) and system health online (Prometheus, Grafana, 13 alerts, Langfuse traces). Two gaps remain:
+
+- **The eval numbers have no error bars,** so "within noise" is a judgement, not a measurement.
+- **Production watches health, not quality.** Nothing tells you when live answers get worse.
+
+These 13 items close those gaps. Each one lists what it answers, how it fits this codebase, what to watch out for and
+what it costs. Groq's free tier allows 200K tokens per model per day on a rolling 24 h, so the token cost matters.
+
+## Summary
+
+| # | Improvement | Question it answers | Today | Groq tokens | Effort |
+|---|---|---|---|---|---|
+| 1 | Confidence intervals + McNemar's test | Is this difference real? | Point estimates only | none | ½ day |
+| 2 | Validate the judge (human audit, Cohen's kappa) | Can we trust the judge? | Judge trusted as is | none | 1 day |
+| 3 | Error taxonomy | Why are answers wrong? | Done by hand once (v1 dev: 15 of 23 wrong = retrieval) | none or small | ½–1 day |
+| 4 | Noise floor (repeat runs) | How much does a score move by itself? | Unknown | ~107K per dev rerun | 1 day of quota |
+| 5 | Multi-turn and robustness sets | Does it work in real conversations? | Unit tests only for follow-ups | small | ½ day + runs |
+| 6 | Cost per correct answer; accuracy vs coverage | What does a correct answer cost? Is the gate set right? | Cost and accuracy reported separately | none | ½ day |
+| 7 | Online evaluation of live answers | Is production quality dropping? | Offline only | ~1.5K judge tokens per sampled answer | 2–3 days |
+| 8 | Golden-question canary | Did a model or prompt change silently? | No | ~20K/day at 4 runs/day | 1 day |
+| 9 | Feedback becomes test cases | Do real failures become regression tests? | Thumbs up/down stored as Langfuse score `user_feedback` | none | 1 day |
+| 10 | SLOs with error-budget (burn-rate) alerts | Are we meeting reliability targets? | Fixed thresholds (5xx > 5%, p95 > 8 s) | none | 1 day |
+| 11 | Link metrics to traces (exemplars) | Which request caused this spike? | Grafana and Langfuse are separate | none | 1 day |
+| 12 | Quota forecast alert | When will the quota run out? | Alert at 80% used | none | ½ day |
+| 13 | Structured logs + Loki | What exactly happened in this request? | Plain container logs | none | 1 day (+RAM) |
+
+## Part 1. Evaluation: are the numbers trustworthy?
+
+### 1. Confidence intervals and significance tests
+
+**What.** Report every accuracy with a 95% confidence interval. Compare two configurations run on the same questions
+with McNemar's test.
+
+**Why here.** The samples are small:
+
+| Run | Questions | Accuracy | Approx. 95% CI |
+|---|---|---|---|
+| Final test (v2-final) | 99 answerable | 54.5% | ±10 points (≈ 45–64%) |
+| Dev runs (v1-retrieval 50.0%, v1-router 49.0%, v2-prompt 47.1%) | 51 answerable | | ±14 points |
+
+All three dev results lie inside each other's intervals. Test and dev are different question sets, so comparing test
+54.5% with dev 47.1% is not an A/B test at all.
+
+**McNemar's test** uses only the questions on which two runs disagree. Example: A gets 60 right and B gets 65. If B
+fixes 15 of A's errors but breaks 10 of A's correct answers, the test looks at 15 vs 10 and gives p ≈ 0.42, which is
+not significant. The 5-point gain could easily be chance.
+
+**How.** Add a script `evals/compare.py` that reads `item_rows` from two result files:
+- bootstrap CI per metric (resample questions 10,000 times);
+- exact McNemar p-value on paired correctness;
+- a "significant / not significant" line for `docs/results.md`.
+
+Overlapping intervals are only a rough signal. The paired test is the right check, because it removes question
+difficulty from the comparison.
+
+**Cost.** No tokens; it uses existing result files. About half a day.
+
+### 2. Validate the judge
+
+**What.** Check the LLM judge (qwen3.8-27b, a different family from the answering model) against human labels.
+
+**How.**
+1. Pick ~40 answers from dev results: a mix of judged-correct, judged-wrong and borderline (rounding, units, partial
+   answers).
+2. The owner labels them by hand against the FinanceBench gold answer, without seeing the judge's verdict.
+3. Compute Cohen's kappa (agreement beyond chance) and the confusion matrix (judge too lenient or too strict?).
+4. Free extra check: list every question where the judge and the unit-aware numeric matcher disagree.
+
+| Kappa | Agreement |
+|---|---|
+| < 0 | worse than chance |
+| 0–0.20 | slight |
+| 0.21–0.40 | fair |
+| 0.41–0.60 | moderate |
+| 0.61–0.80 | substantial |
+| 0.81–1.00 | almost perfect |
+
+**Watch out.** With 40 items, kappa itself has a wide interval: report it with a CI, and add items if it lands
+between bands. The judge grades against a gold answer here, which is easier than open-ended grading.
+
+**Cost.** No tokens (verdicts already exist). About one day, mostly labelling.
+
+### 3. Error taxonomy
+
+**What.** Classify every wrong answer by its cause, not just count it.
+
+| Category | How it is detected in this system |
+|---|---|
+| Retrieval failure | Automatic: the gold page is not in the 4 chunks sent to the LLM (already logged per item) |
+| Gold page present, misread | Manual: wrong row, wrong year, wrong line item |
+| Reasoning failure | Manual: right numbers, wrong conclusion |
+| Arithmetic error | Manual or calculator check: right inputs, wrong result |
+| Unit or scale error | Manual: millions vs billions, % vs points (common in FinanceBench) |
+| Incorrect refusal | Automatic: "I don't know" on an answerable question; split into gate refusal (no LLM call) and LLM refusal |
+| Truncated / empty answer | Automatic: `finish_reason = length` (the one test-split failure) |
+| Judge error | From item 2: the answer was actually right |
+
+**Why.** It decides what to build next. On v1 dev, 15 of 23 wrong answers were retrieval misses, which is why
+table-aware parsing is the top accuracy item in `docs/RAG_ARCHITECTURE_OPTIONS.md`.
+
+**How.** A script pre-fills the automatic categories from `item_rows`; the owner tags the rest in a CSV. Run it on the
+45 wrong test answers once and on dev after every change.
+
+**Cost.** No tokens (an LLM pre-labeller would cost a little). Half a day to a day.
+
+### 4. Noise floor
+
+**What.** Run the same configuration twice and measure how much the score moves with nothing changed.
+
+**Two sources, measured separately:**
+- **Answer noise:** regenerate the answers (gpt-oss reasoning is not deterministic). Costs a full dev run.
+- **Judge noise:** re-judge the same saved answers. Cheaper: judge tokens only.
+
+**Why.** Item 1 covers "which questions were sampled". This covers "same questions, different randomness". A claimed
+improvement must beat both.
+
+**Cost.** ~107K gpt-oss-120b tokens per dev rerun (one day of quota). Judge-only rerun ~60K judge tokens.
+
+### 5. Multi-turn and robustness sets
+
+**What.** New small eval sets alongside FinanceBench:
+
+| Set | Example (companies must be in the 84-filing corpus) | Checks |
+|---|---|---|
+| Follow-ups | "What was Nike's FY2022 revenue?" → "And the year before?" | company and year carry-over (`query_understanding.py`) |
+| Topic switch | … → "What about Adobe?" | the old company is dropped |
+| Aliases | "Alphabet" vs "Google", "Meta" vs "Facebook" | company detection |
+| Paraphrase and typos | "capex", "capital expenditure", "captial expenditures" | same answer for the same question (consistency) |
+| Ambiguous | "What was revenue?" (no company) | asks or refuses instead of guessing |
+
+**Why.** Follow-up carry-over is a feature with only unit tests today. A real bug was found there once ("I don't know"
+on a follow-up).
+
+**How.** Store them as Langfuse datasets with a `turns` field; `run_experiment` replays the history. Keep them out of
+the test split.
+
+**Cost.** ~20–40 items, a few thousand tokens per run.
+
+### 6. Cost per correct answer; accuracy vs coverage
+
+**What.**
+- **Cost per correct answer** = total tokens (or $ at list price) ÷ correct answers. It makes a cheaper but weaker
+  configuration (the router) comparable with a stronger, pricier one.
+- **Coverage** = answered ÷ total; **selective accuracy** = correct ÷ answered. Plot one against the other while
+  sweeping a threshold.
+
+**In this system.** The 0.57 gate is a *retrieval relevance* score (dense top-1 cosine), not a confidence that the
+answer is right. Sweep it, and the reranker score, offline to see the trade-off. The system says "I don't know"; it
+does not ask clarifying questions.
+
+**Which is better** depends on the cost of a wrong answer. In finance a confident wrong number is worse than "I don't
+know", which is why the project tracks hallucination (0%) and false refusals (21.4%) separately.
+
+**Cost.** No tokens (existing per-item scores and token counts). Half a day.
+
+## Part 2. Observability: how does it behave in production?
+
+### 7. Online evaluation
+
+**What.** Score a sample of live answers automatically after they are served.
+
+```
+question → answer (served immediately) → Langfuse trace
+         → sampler (10–20%, daily cap) → async judge: groundedness, relevance
+         → Langfuse score + Prometheus metric rag_online_groundedness → Grafana panel + alert
+```
+
+**Groundedness** = every claim in the answer is supported by the retrieved chunks. No gold answer is needed, which is
+why it works on live traffic. It is not factual correctness: a grounded answer can still be wrong if retrieval found
+the wrong page.
+
+**Watch out.**
+- Run the judge off the request path, so users never wait for it.
+- Cap it: ~1.5K judge tokens per sampled answer means ≤ ~130 judged answers per day on the free tier.
+- Skip cache hits and refusals (nothing new to judge).
+
+**Cost.** 2–3 days. Judge tokens as above. It is the most important missing piece.
+
+### 8. Golden-question canary
+
+**What.** Every few hours, ask a few questions with known answers and alert if an answer changes.
+
+**Watch out.**
+- **Generic questions do not work here.** "What is 2 + 2?" or "capital of France?" would be stopped by the relevance
+  gate ("I don't know"). Use 3–5 FinanceBench dev questions with numeric gold answers, checked by the numeric matcher
+  (no judge tokens).
+- Bypass the response cache, or the canary will keep seeing the old answer.
+- Check the model id and prompt version on the trace as well.
+
+**Catches:** Groq changing a model behind the same name, the wrong prompt label in production, a broken re-index.
+
+**Cost.** ~1.7K tokens per question: 4 questions × 4 runs per day ≈ 27K gpt-oss-120b tokens (~14% of the daily
+quota). One day of work.
+
+### 9. Feedback becomes test cases
+
+**What.** A thumbs-down becomes a reviewed regression test.
+
+```
+thumbs down → Langfuse score user_feedback = 0 (exists today) → weekly review queue
+            → owner writes the correct answer → Langfuse dataset "regression" → runs in every dev eval
+```
+
+**Watch out.**
+- Mask PII before a question enters a dataset.
+- Keep the regression set separate from the held-out test split, which must stay untouched.
+- A human decides the gold answer. The LLM is not retrained; only the tests grow.
+
+**Cost.** One day; no tokens beyond running the (small) set.
+
+### 10. SLOs with error-budget alerts
+
+**What.** A few targets with error budgets, alerted on burn rate instead of fixed thresholds.
+
+| SLO | Target | Counts as bad |
+|---|---|---|
+| Availability | 99% of `/v1/chat` requests succeed | 5xx (503 outages included). "I don't know" and blocked injections are successes |
+| Latency | 95% under 5 s | slower requests (cache hits excluded or tracked separately) |
+| Groundedness (quality SLO, needs item 7) | ≥ 95% of sampled answers grounded | judged ungrounded |
+
+A 99% target allows 1% failures: about 432 minutes a month in downtime terms, or 1 in 100 requests. A **burn-rate
+alert** fires when the budget is being spent too fast: for example 14.4× the allowed rate over 1 h (the budget would
+be gone in ~2 days), confirmed over 5 min so a single blip does not page.
+
+**Watch out.** On a laptop, 99% is a notional target. The value is the method: it replaces the current fixed
+thresholds (5xx > 5%, p95 > 8 s) with alerts tied to user impact.
+
+**Cost.** One day; Prometheus recording and alert rules only.
+
+### 11. Link metrics to traces
+
+**What.** Click a slow request on a Grafana latency panel and open its Langfuse trace.
+
+**How.**
+- Attach the Langfuse trace id as a **Prometheus exemplar** to each observation in the latency histogram.
+- Enable exemplar storage in Prometheus (`--enable-feature=exemplar-storage`; the metrics endpoint must serve
+  OpenMetrics).
+- Add a Grafana data link from the exemplar to the Langfuse trace URL.
+
+**Watch out.** Exemplars attach to individual observations (the dots on a histogram panel), not to an average. The
+Langfuse trace shows the guardrail, retrieval and generation spans; Redis/Qdrant detail would need extra spans.
+
+**Cost.** One day; no tokens. A strong live demo.
+
+### 12. Quota forecast alert
+
+**What.** Predict when a model's daily quota will run out, not just that 80% is used (today's alert).
+
+**How.** Groq's limit is 200K tokens per model on a **rolling** 24 h window, so old usage ages out. Forecast from
+`llm_tokens_total` with Prometheus `predict_linear` over the last hour, then alert when exhaustion is less than 2 h
+away. Track each model separately (gpt-oss-120b, gpt-oss-20b, judge).
+
+Example: 160K used in the window, burning 20K/hour, so 40K remaining lasts ~2 h. That triggers the alert.
+
+**Watch out.** Eval runs burn fast and then stop, so use a short window and a minimum burn rate to avoid noise.
+
+**Cost.** Half a day; no tokens. Quota exhaustion has been the project's most common failure.
+
+### 13. Structured logs + Loki (the third pillar)
+
+**What.** JSON logs with a trace id, collected by Loki and searchable in Grafana.
+
+| Pillar | Answers | Here |
+|---|---|---|
+| Metrics | What is happening, how much? | Prometheus |
+| Traces | Where, in which step of which request? | Langfuse |
+| Logs | What exactly happened (error text, retries)? | **missing** |
+
+```json
+{"ts": "2026-12-04T10:30:00Z", "level": "ERROR", "service": "rag-api", "trace_id": "abc123",
+ "stage": "llm_generation", "model": "openai/gpt-oss-120b", "error": "rate_limit", "retry": 3}
+```
+
+**Watch out.**
+- The same rule as for metrics applies: no question text, keys or PII in logs.
+- Loki plus a collector adds ~300–500 MB RAM on a 16 GB laptop that is already tight.
+
+**Cost.** One day; no tokens.
+
+## Recommended order
+
+1. **Items 1, 2 and 3.** Free, fast, and they make every number already published defensible.
+2. **Items 7 and 11.** Quality monitored live, and an alert leads straight to the trace.
+3. **Items 12 and 10.** Better alerts for the failures this project actually had (quota, outages).
+4. **Items 8, 9, 6, 5, 4 and 13** as time and quota allow.
+
+Results of each item go into `docs/results.md`, with what was measured and why, like every other change.

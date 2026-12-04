@@ -29,6 +29,7 @@ The talk track is in [docs/PRESENTATION_SCRIPT.md](docs/PRESENTATION_SCRIPT.md).
 - [Measured results](docs/results.md).
 - [Prompt versions](docs/PROMPTS.md): every version, what changed and why, results, rollback.
 - [RAG architecture options](docs/RAG_ARCHITECTURE_OPTIONS.md): this system vs production financial RAG and PageIndex (vectorless), and what ~80% accuracy would take.
+- [Evaluation and observability roadmap](docs/EVAL_OBSERVABILITY_ROADMAP.md): 13 proposed improvements (confidence intervals, judge validation, online evaluation, SLOs, metric-to-trace links), each with its cost.
 - [Runbook](docs/runbook.md).
 - [CLAUDE.md](CLAUDE.md), for AI coding agents.
 
