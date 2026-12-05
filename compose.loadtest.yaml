@@ -9,3 +9,4 @@ services:
       RATE_LIMIT_KEY_PER_MIN: "100000" # the limiter still runs (its Redis cost is measured) but never blocks
       RATE_LIMIT_IP_PER_MIN: "100000"
       GENERATOR_MODEL: openai/gpt-oss-20b # separate Groq daily pool; gpt-oss-120b's is used up by evals
+      ONLINE_EVAL_ENABLED: "false" # a load test measures the service; it must not spend the judge's quota

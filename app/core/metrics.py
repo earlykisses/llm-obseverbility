@@ -48,6 +48,19 @@ GUARD_SECONDS = Histogram(
 GUARD_ERRORS = Counter("rag_guard_errors_total", "Injection classifier failures (question served without it)")
 BREAKER_OPEN = Gauge("rag_dependency_breaker_open", "1 while the API skips a dependency it saw fail", ["dependency"])
 
+# --- online evaluation (app/rag/online_eval.py) ------------------------------------------------------
+# outcome: judged | error | skipped_sample | skipped_budget (daily cap reached, or Redis down) | skipped_busy
+ONLINE_EVALS = Counter("rag_online_evals_total", "Live answers considered for online evaluation", ["outcome"])
+ONLINE_EVAL_OUTCOMES = ("judged", "error", "skipped_sample", "skipped_budget", "skipped_busy")
+# The judge scores 0, 0.5 or 1: _sum / _count over a window = mean score (Grafana panel, groundedness alert).
+ONLINE_SCORE = Histogram(
+    "rag_online_eval_score",
+    "Online judge score of a live answer (0, 0.5 or 1)",
+    ["metric"],  # groundedness|relevance
+    buckets=(0.25, 0.75, 1.0),
+)
+ONLINE_METRICS = ("groundedness", "relevance")
+
 
 def init_series(models: list[str], judge_model: str) -> None:
     """Create every known label combination at 0 when the API starts.
@@ -59,7 +72,7 @@ def init_series(models: list[str], judge_model: str) -> None:
         CACHE_REQUESTS.labels(result)
     for scope in ("key", "ip"):
         RATE_LIMITED.labels(scope)
-    for op in ("ratelimit", "cache_get", "cache_set", "history_load", "history_append", "ready"):
+    for op in ("ratelimit", "cache_get", "cache_set", "history_load", "history_append", "ready", "online_eval"):
         REDIS_ERRORS.labels(op)
     for op in ("search", "ready", "corpus_version"):
         QDRANT_ERRORS.labels(op)
@@ -79,3 +92,11 @@ def init_series(models: list[str], judge_model: str) -> None:
                 LLM_FALLBACKS.labels(model, other)
     for outcome in ("ok", "error"):
         LLM_REQUESTS.labels("judge", judge_model, outcome)
+    LLM_LATENCY.labels("judge", judge_model)
+    for kind in ("input", "cached", "output", "reasoning"):
+        LLM_TOKENS.labels(judge_model, kind)  # online judge calls count toward the judge's daily quota
+    LLM_COST.labels(judge_model)
+    for outcome in ONLINE_EVAL_OUTCOMES:
+        ONLINE_EVALS.labels(outcome)
+    for metric in ONLINE_METRICS:
+        ONLINE_SCORE.labels(metric)

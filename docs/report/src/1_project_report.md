@@ -23,7 +23,7 @@ Headline results (all measured; see Section 6 and `docs/results.md`):
 | Latency | Response cache: 2,335 ms → 20 ms (~117x). Off-topic questions: 630 ms → 88 ms by skipping search and reranking below the relevance gate |
 | Resilience | Qdrant outage: before the fix, an unhandled 500 after 8.1 s. After: cached answers keep serving in 11–19 ms, everything else gets a 503 with `Retry-After` in ~10 ms, and recovery takes 0.6 s |
 | Privacy | PII masker false positives on real filing text cut from 4.8% to 0.07% of chunks, with 100% recall on synthetic PII |
-| Operations | 16 alert rules, including SLO burn-rate alerts and a quota forecast, each with a runbook entry; latency exemplars link Grafana to Langfuse traces. Two Grafana dashboards, provisioned as code |
+| Operations | 17 alert rules, including SLO burn-rate alerts, a quota forecast and online groundedness of sampled live answers, each with a runbook entry; latency exemplars link Grafana to Langfuse traces. Two Grafana dashboards, provisioned as code |
 | Engineering | 164 automated tests and three GitHub Actions workflows; CPU-based CI gives retrieval metrics identical to the GPU, question for question |
 
 ## 2. Problem statement and goals
@@ -235,7 +235,7 @@ Nine retrieval configurations were compared on the dev split, with no LLM calls 
   - Retrieval: stage latency, relevance-gate score.
   - Answers by status, abstentions, cache lookups, rate limiting, Redis errors.
   - Every known label combination is created at 0 at startup, so `rate()` sees the first events.
-- **"RAG service" dashboard:** 22 panels, plus an infrastructure dashboard for Qdrant and Redis.
+- **"RAG service" dashboard:** 28 panels, plus an infrastructure dashboard for Qdrant and Redis.
 - **Alert rules** (now 16), each with a section in `docs/runbook.md`:
   - 5xx rate, p95 latency, every LLM unavailable, fallback ratio;
   - Groq daily quota at 80%, quota forecast (runs out within 2 h; added 2026-12-04), spend per hour, cache hit ratio;
@@ -614,7 +614,7 @@ Dev has 51 answerable questions (1 question = ~2 points), so differences under ~
 
 Two gaps remained on the project's main focus after the test split: the eval numbers had no error bars, and
 production monitors health but not answer quality. Thirteen items close them; the full analysis, with pitfalls and
-costs, is in `docs/EVAL_OBSERVABILITY_ROADMAP.md`. Items 1, 2, 3, 6, 10, 11 and 12 were built on 2026-12-04 (no tokens).
+costs, is in `docs/EVAL_OBSERVABILITY_ROADMAP.md`. Items 1, 2, 3, 6, 10, 11 and 12 were built on 2026-12-04 (no tokens), item 7 on 2026-12-05.
 
 | # | Improvement | Status | Groq tokens |
 |---|---|---|---|
@@ -624,7 +624,7 @@ costs, is in `docs/EVAL_OBSERVABILITY_ROADMAP.md`. Items 1, 2, 3, 6, 10, 11 and 
 | 4 | Noise floor: repeat a run unchanged | proposed | ~107K per rerun |
 | 5 | Multi-turn and robustness eval sets | proposed | small |
 | 6 | Cost per correct answer; accuracy vs coverage | **done**: `evals/coverage.py`; $0.000795 per correct answer; gate stays 0.57 | none |
-| 7 | Online evaluation: sampled live answers judged for groundedness, exported to Prometheus | proposed | ~1.5K per sampled answer |
+| 7 | Online evaluation: sampled live answers judged for groundedness, exported to Prometheus | **done**: 20% of fresh answers judged after the response, ≤ 30/day; Langfuse scores, Grafana row, alert below 0.85 | ~2.35K per judged answer (measured) |
 | 8 | Golden-question canary (FinanceBench questions, cache bypassed) | proposed | ~27K/day |
 | 9 | Thumbs-down feedback becomes regression tests | proposed | none |
 | 10 | SLOs with burn-rate alerts | **done**: availability 99%, latency 95% < 8 s; fast and slow burn alerts | none |
@@ -632,7 +632,7 @@ costs, is in `docs/EVAL_OBSERVABILITY_ROADMAP.md`. Items 1, 2, 3, 6, 10, 11 and 
 | 12 | Quota forecast alert (rolling 24 h window) | **done**: alert, dashboard panel, runbook entry | none |
 | 13 | Structured JSON logs in Loki | proposed | none |
 
-Order for the rest: 7 (online evaluation), then 9 (feedback becomes regression tests).
+Order for the rest: 9 (feedback becomes regression tests), then the judge rubric fix found by item 2.
 
 ## 12. Lessons learned
 

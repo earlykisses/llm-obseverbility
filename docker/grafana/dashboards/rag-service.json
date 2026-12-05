@@ -1215,6 +1215,244 @@
         "overrides": []
       },
       "description": "Fast-burn alerts fire above 14.4x (1 h, confirmed over 5 min); slow-burn above 6x (6 h, confirmed over 30 min)."
+    },
+    {
+      "id": 36,
+      "type": "row",
+      "title": "Online evaluation (judge scores a sample of live answers: 1 / 0.5 / 0)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 72,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 37,
+      "type": "stat",
+      "title": "Groundedness, 24 h mean",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 73,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(rag_online_eval_score_sum{metric=\"groundedness\"}[24h])) / sum(increase(rag_online_eval_score_count{metric=\"groundedness\"}[24h]))",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 1,
+          "noValue": "no judged answers",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.85
+              },
+              {
+                "color": "green",
+                "value": 0.95
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none"
+      },
+      "description": "Every figure in the answer is in its retrieved passages (offline test, same definition: 97.4%). Alert below 0.85 over 6 h. Grounded is not the same as correct: retrieval can find the wrong page."
+    },
+    {
+      "id": 38,
+      "type": "stat",
+      "title": "Relevance, 24 h mean",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 6,
+        "y": 73,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(rag_online_eval_score_sum{metric=\"relevance\"}[24h])) / sum(increase(rag_online_eval_score_count{metric=\"relevance\"}[24h]))",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "decimals": 1,
+          "noValue": "no judged answers",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "red",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 0.85
+              },
+              {
+                "color": "green",
+                "value": 0.95
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none"
+      },
+      "description": "The answer addresses the question that was asked (0.5 = only part of it)."
+    },
+    {
+      "id": 39,
+      "type": "stat",
+      "title": "Judged answers, 24 h",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 73,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(increase(rag_online_evals_total{outcome=\"judged\"}[24h]))",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none"
+      },
+      "description": "Capped by ONLINE_EVAL_DAILY_CAP per UTC day (default 30, ~2.4K judge tokens each). The judge's daily quota is shared with the offline evals."
+    },
+    {
+      "id": 40,
+      "type": "stat",
+      "title": "Not judged, 24 h (by reason)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 73,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (outcome) (increase(rag_online_evals_total{outcome!=\"judged\"}[24h]))",
+          "legendFormat": "{{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "noValue": "0"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none"
+      },
+      "description": "skipped_sample = not in the sample; skipped_budget = daily cap reached or Redis down; skipped_busy = another judgment was running; error = judge call or reply failed."
+    },
+    {
+      "id": 41,
+      "type": "timeseries",
+      "title": "Mean judge score of live answers, 6 h window",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 78,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (metric) (increase(rag_online_eval_score_sum[6h])) / sum by (metric) (increase(rag_online_eval_score_count[6h]))",
+          "legendFormat": "{{metric}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "percentunit",
+          "min": 0,
+          "max": 1
+        },
+        "overrides": []
+      },
+      "description": "The alert uses the groundedness line: below 0.85 with more than 9 judged answers in 6 h. Each judgment is in Langfuse as scores online_groundedness / online_relevance on the answer's trace."
     }
   ]
 }

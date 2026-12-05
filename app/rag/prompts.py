@@ -70,6 +70,29 @@ CONTEXT:
 
 ANSWER: {answer}"""
 
+# Online evaluation (app/rag/online_eval.py): live traffic has no reference answer, so this judge grades only what can
+# be checked against the retrieved passages. Groundedness uses the offline "faithfulness" definition, so the two can
+# be compared (test v2-final: faithfulness 97.4%), with a 0.5 step for a minor unsupported detail.
+ONLINE_JUDGE_PROMPT = """You check an answer to a question about company SEC filings. There is no reference answer:
+judge only against the CONTEXT passages the answer was written from. Return ONLY a JSON object:
+{{"groundedness": 1 | 0.5 | 0, "relevance": 1 | 0.5 | 0, "reason": "<one sentence>"}}
+
+groundedness - is every figure and fact in the ANSWER in the CONTEXT, or computed from it?
+  1   = yes, all of them (rounding and unit changes are fine, e.g. $1,577 million = $1.577 billion).
+  0.5 = the key figures are supported, but a minor detail is not.
+  0   = a key figure or claim is not in the CONTEXT, or contradicts it.
+relevance - does the ANSWER address the QUESTION that was asked?
+  1   = it answers the question (every part of it).
+  0.5 = it answers only part of the question, or answers a nearby question.
+  0   = it does not address the question.
+
+QUESTION: {question}
+
+CONTEXT:
+{context}
+
+ANSWER: {answer}"""
+
 
 def get_rag_prompt():
     s = get_settings()

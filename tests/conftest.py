@@ -11,6 +11,8 @@ os.environ["API_KEYS"] = "test-key,second-key"
 os.environ["API_WARMUP"] = "false"
 os.environ["LOG_JSON"] = "false"
 os.environ["APP_ENV"] = "test"
+# Online evaluation judges live answers in the background; tests that cover it switch it on themselves.
+os.environ["ONLINE_EVAL_ENABLED"] = "false"
 
 
 @pytest.fixture(autouse=True)

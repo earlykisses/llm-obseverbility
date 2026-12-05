@@ -143,6 +143,7 @@ All settings are read from `.env` or environment variables (upper-case names).
 | Response cache hit ratio below 5% under steady traffic | hits / lookups | 30 m | warning |
 | API cannot reach Redis | Redis errors or bypasses | 2 m | warning |
 | Questions drifting away from the corpus | median gate score < 0.60 | 1 h | info |
+| Online groundedness of live answers below 0.85 | mean judge groundedness of sampled live answers over 6 h < 0.85, more than 9 judged | 15 m | warning |
 
 ## Appendix D: Repository layout
 
@@ -152,7 +153,7 @@ All settings are read from `.env` or environment variables (upper-case names).
 | `evals/` | evaluation tools, datasets, results |
 | `loadtest/` | Locust file, pre-warm, probe |
 | `scripts/` | operational scripts |
-| `tests/` | 188 tests |
+| `tests/` | 210 tests |
 | `docker/` | API Dockerfile, Prometheus and Grafana provisioning |
 | `.github/` | workflows and composite actions |
 | `docs/` | results, runbook, report, handover guide |

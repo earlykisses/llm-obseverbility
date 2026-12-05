@@ -85,7 +85,7 @@ sequence diagrams in the report (SSD 1 and SSD 4).
 **Show:** GitHub → Actions (green runs), then Releases (the snapshot).
 
 **Say:**
-> "Every push runs lint, a secret scan and 188 tests. Pull requests that touch retrieval run a quality gate: CI
+> "Every push runs lint, a secret scan and 210 tests. Pull requests that touch retrieval run a quality gate: CI
 > restores the exact production index from a checksummed snapshot in a GitHub Release, and runs the real retrieval
 > config on CPU in six parallel jobs. CPU results match the GPU question for question, and the gate fails a PR that
 > drops recall.

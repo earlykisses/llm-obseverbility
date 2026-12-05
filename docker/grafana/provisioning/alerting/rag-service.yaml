@@ -320,3 +320,29 @@ groups:
           - refId: C
             datasourceUid: __expr__
             model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: lt, params: [0.6] } }] }
+
+      # Online evaluation (roadmap item 7): mean judge groundedness of sampled live answers over 6 h. Offline, the same
+      # definition scored 97.4% on the test split (faithfulness); 0.85 means roughly 1 answer in 7 has a figure that is
+      # not in its passages. Needs > 9 judged answers in the window (increase() extrapolates, so not ">= 10"): with a
+      # 20% sample that is ~50 fresh answers, so a quiet laptop or a single bad answer never alerts.
+      - uid: rag-online-groundedness
+        title: Online groundedness of live answers below 0.85
+        condition: C
+        for: 15m
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: warning, team: rag }
+        annotations:
+          summary: "Mean groundedness of judged live answers {{ humanize $$values.A.Value }} over 6 h (offline test: 0.97): answers state figures their passages don't contain"
+          runbook: "docs/runbook.md#online-groundedness-of-live-answers-below-085"
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 21600, to: 0 }
+            model:
+              refId: A
+              instant: true
+              expr: 'sum(increase(rag_online_eval_score_sum{metric="groundedness"}[6h])) / sum(increase(rag_online_eval_score_count{metric="groundedness"}[6h])) and on() sum(increase(rag_online_eval_score_count{metric="groundedness"}[6h])) > 9'
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: lt, params: [0.85] } }] }

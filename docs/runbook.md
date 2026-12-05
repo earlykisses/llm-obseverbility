@@ -147,3 +147,22 @@ of each one waiting out DNS and timeouts. A stopped compose service costs ~4 s o
 usually score 0.61–0.80). Users are asking about companies, years or topics the 84 filings don't cover.
 **Not an outage:** a product signal. Look at recent low-score traces in Langfuse (`retrieval_top_score`) to see what
 users want, and consider adding filings (re-index into a new collection version, then switch the alias).
+
+## Online groundedness of live answers below 0.85
+**Meaning:** online evaluation (`app/rag/online_eval.py`) judges a sample of fresh live answers. Over 6 h, with more
+than 9 judged, their mean groundedness is below 0.85: about 1 answer in 7 states a figure its passages don't
+contain. Offline, the same definition (faithfulness) scored 0.97 on the test split, so this is a real change.
+**Users see:** confident answers with numbers that are not in the cited filings.
+**Check:**
+1. Langfuse → Scores, `online_groundedness` < 1. Each score's comment is the judge's reason; it sits on the
+   answer's trace, so open it and compare the answer with the retrieved passages. The judge's own trace is linked
+   in the score metadata (`judge_trace_id`).
+2. What changed when the line dropped: a prompt promotion (Langfuse → Prompts, `production` label), the model
+   (`rag_route_total`, `llm_fallbacks_total`: is the fallback or the small model answering more?), or a re-index.
+3. Whether the judge is the problem: if the reasons look wrong, compare with the offline judge audit
+   (docs/results.md) before acting.
+
+**Fix:** roll back the change (move the prompt's `production` label back, or the `docs` alias). If it is the
+fallback model, see "More than 20% of answers come from the fallback model".
+**Budget:** each judgment costs ~2.4K tokens from the judge model's daily pool, which the offline evals share.
+Set `ONLINE_EVAL_DAILY_CAP=0` (or `ONLINE_EVAL_ENABLED=false`) on a day you run a test-split eval.

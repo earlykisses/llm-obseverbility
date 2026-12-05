@@ -1,6 +1,6 @@
 # Evaluation and observability roadmap: 13 improvements
 
-Status (2026-12-04): **items 1, 2, 3, 6, 10, 11 and 12 are done** (no tokens; results in `docs/results.md`). The others are proposed.
+Status (2026-12-05): **items 1, 2, 3, 6, 7, 10, 11 and 12 are done** (results in `docs/results.md`). Only item 7 spends tokens: ~2.4K judge tokens per sampled live answer, capped per day. The others are proposed.
 
 The system already measures answer quality offline (LLM judge, numeric matcher, faithfulness, hallucination, page
 recall) and system health online (Prometheus, Grafana, 13 alerts, Langfuse traces). Two gaps remain:
@@ -21,7 +21,7 @@ what it costs. Groq's free tier allows 200K tokens per model per day on a rollin
 | 4 | Noise floor (repeat runs) | How much does a score move by itself? | Unknown | ~107K per dev rerun | 1 day of quota |
 | 5 | Multi-turn and robustness sets | Does it work in real conversations? | Unit tests only for follow-ups | small | ½ day + runs |
 | 6 | Cost per correct answer; accuracy vs coverage | What does a correct answer cost? Is the gate set right? | **Done**: `evals/coverage.py` | none | ½ day |
-| 7 | Online evaluation of live answers | Is production quality dropping? | Offline only | ~1.5K judge tokens per sampled answer | 2–3 days |
+| 7 | Online evaluation of live answers | Is production quality dropping? | **Done**: 20% sample judged after the response, alert + panels | ~2.4K judge tokens per judged answer, ≤ 30/day | 2–3 days |
 | 8 | Golden-question canary | Did a model or prompt change silently? | No | ~20K/day at 4 runs/day | 1 day |
 | 9 | Feedback becomes test cases | Do real failures become regression tests? | Thumbs up/down stored as Langfuse score `user_feedback` | none | 1 day |
 | 10 | SLOs with error-budget (burn-rate) alerts | Are we meeting reliability targets? | **Done**: 4 burn-rate rules + budget panels | none | 1 day |
@@ -189,6 +189,31 @@ the wrong page.
 
 **Cost.** 2–3 days. Judge tokens as above. It is the most important missing piece.
 
+**Status: done (2026-12-05).** `app/rag/online_eval.py`, started from `/v1/chat` as a FastAPI background task.
+- **Which answers:** fresh answers only (status ok, not a cache hit, not "I don't know"), sampled at
+  `ONLINE_EVAL_SAMPLE_RATE` = 20%.
+- **Budget:** at most `ONLINE_EVAL_DAILY_CAP` = 30 per UTC day, counted in Redis; if Redis is down, nothing is judged.
+  Measured live: 2,345 and 2,354 judge tokens per judgment, so 30/day ≈ 70K of the judge model's 200K. That pool is
+  shared with the offline evals, which the budget pre-flight already counts. Set the cap to 0 on a test-split eval
+  day.
+- **One at a time:** a second sampled answer while a judgment runs is skipped, not queued.
+- **Judge:** the offline judge model (qwen3.8-27b), with a prompt without a reference answer
+  (`ONLINE_JUDGE_PROMPT`). Groundedness uses the same definition as offline faithfulness, so the two can be
+  compared. Relevance asks whether the answer addresses the question.
+- **Output:**
+  - Langfuse scores `online_groundedness` and `online_relevance` on the answer's trace, with the judge's reason.
+  - The judge runs in its own `online-eval` trace, so its tokens never count as the user's cost.
+  - Prometheus metrics `rag_online_eval_score{metric}` and `rag_online_evals_total{outcome}`.
+  - A row of 5 panels on the RAG service dashboard.
+  - An alert when mean groundedness over 6 h is below 0.85 with more than 9 answers judged, with a runbook entry.
+    Alert rules: 16 → 17.
+- **Verified live:**
+  - Two judged answers scored 1 / 1.
+  - The user's response time was unaffected (1.7–2.9 s; the judge starts after the response is sent).
+  - A cache hit and an "I don't know" were not judged.
+  - The first live run found a bug: the background task inherited the request's tracing context, so the judge's
+    spans landed inside the user's trace. It now runs in a fresh context (regression test).
+
 ### 8. Golden-question canary
 
 **What.** Every few hours, ask a few questions with known answers and alert if an answer changes.
@@ -298,9 +323,10 @@ Example: 160K used in the window, burning 20K/hour, so 40K remaining lasts ~2 h.
 
 ## Recommended order
 
-1. **Items 1, 2 and 3.** Free, fast, and they make every number already published defensible.
-2. **Items 7 and 11.** Quality monitored live, and an alert leads straight to the trace.
-3. **Items 12 and 10.** Better alerts for the failures this project actually had (quota, outages).
-4. **Items 8, 9, 6, 5, 4 and 13** as time and quota allow.
+1. **Items 1, 2 and 3.** Free, fast, and they make every number already published defensible. *(Done.)*
+2. **Items 7 and 11.** Quality monitored live, and an alert leads straight to the trace. *(Done.)*
+3. **Items 12 and 10.** Better alerts for the failures this project actually had (quota, outages). *(Done.)*
+4. **Items 8, 9, 6, 5, 4 and 13** as time and quota allow. *(6 done.)* Next: 9 (feedback becomes test cases), then
+   the judge rubric fix from item 2, re-checked against the 76 human labels.
 
 Results of each item go into `docs/results.md`, with what was measured and why, like every other change.

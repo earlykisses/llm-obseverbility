@@ -47,6 +47,7 @@ and every file in the project.
 | Change the LLM, the fallback or timeouts | [app/rag/llm.py](app/rag/llm.py) + `GENERATOR_MODEL` / `FALLBACK_MODEL` |
 | Edit the answer prompt | Langfuse → Prompts → `rag-answer`; code fallback in [app/rag/prompts.py](app/rag/prompts.py); seeding and promotion in [scripts/seed_prompts.py](scripts/seed_prompts.py); history and process in [docs/PROMPTS.md](docs/PROMPTS.md) |
 | Change the model router rules | [app/rag/router.py](app/rag/router.py) |
+| Change online evaluation (sample rate, daily cap, judge prompt) | [app/rag/online_eval.py](app/rag/online_eval.py) + `ONLINE_EVAL_*`; prompt `ONLINE_JUDGE_PROMPT` in [app/rag/prompts.py](app/rag/prompts.py) |
 | Change the response cache (key, TTL) | [app/rag/cache.py](app/rag/cache.py) |
 | Change chat history | [app/rag/history.py](app/rag/history.py) |
 | Change the injection guard or PII masking | [app/core/safety.py](app/core/safety.py) (regex, PII), [app/core/injection.py](app/core/injection.py) (classifier backends) + `INJECTION_CLASSIFIER` |
@@ -133,7 +134,7 @@ llm-observability/
 ├── evals/                eval runners, evaluators, datasets, results
 ├── loadtest/             Locust load test, cache pre-warm, failure-drill probe
 ├── scripts/              snapshot/restore, prompts, prices, CI lock, secret scanner, benchmarks
-├── tests/                188 unit tests (no network)
+├── tests/                210 unit tests (no network)
 ├── docker/               API Dockerfile, Prometheus config, Grafana dashboards and alerts
 ├── .github/              CI workflows and shared actions
 ├── docs/                 results, runbook, handover guide, report (Markdown, Word, PDF)
@@ -181,6 +182,7 @@ llm-observability/
 | `app/rag/vectorstore.py` | Qdrant access, aliases, Qdrant breaker |
 | `app/rag/llm.py` | LLM calls with fallback and metrics |
 | `app/rag/router.py` | rule-based model router |
+| `app/rag/online_eval.py` | online evaluation: judges a sample of live answers after the response |
 | `app/rag/prompts.py` | prompt from Langfuse, with code fallbacks |
 | `app/rag/cache.py` | versioned response cache |
 | `app/rag/history.py` | chat history per key and session |
@@ -236,6 +238,7 @@ llm-observability/
 | `tests/test_retrieval.py` | filters, gate, reranking, follow-ups |
 | `tests/test_retrieval_eval.py` | shard merge equals a full run |
 | `tests/test_router.py` | router rules |
+| `tests/test_online_eval.py` | online evaluation: eligibility, sampling, daily cap, failures, own trace, via the API |
 | `tests/test_evaluators.py`, `test_eval_guards.py`, `test_eval_data.py` | metrics, eval safety guards, datasets |
 | `tests/test_safety.py` | injection guard, PII masking |
 | `tests/test_metrics.py` | metrics recorded and pre-created |

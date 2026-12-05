@@ -136,6 +136,15 @@ class Settings(BaseSettings):
     prompt_name: str = "rag-answer"
     prompt_label: str = "production"
 
+    # --- Online evaluation (app/rag/online_eval.py, roadmap item 7) ------------
+    # The judge scores a sample of live answers after they are served. Its model pool (200K tokens/day) is shared
+    # with the offline evals, which plan against 90% of it (evals/budget.py counts online judge calls too).
+    # A judgment costs ~2.4K tokens (offline judge average), so 30/day ~ 75K leaves ~105K: a dev eval's judge needs
+    # ~62K. Before a test-split eval (~121K judge tokens), set ONLINE_EVAL_DAILY_CAP=0 for that day.
+    online_eval_enabled: bool = True
+    online_eval_sample_rate: float = 0.2  # share of eligible answers judged (fresh, answered, not a cache hit)
+    online_eval_daily_cap: int = 30  # judged answers per UTC day, counted in Redis (Redis down = judge nothing)
+
     @property
     def rate_limit_fails_open(self) -> bool:
         """Redis down: open = serve without limits (availability), closed = 503 (protects the LLM quota)."""

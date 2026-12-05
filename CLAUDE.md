@@ -23,14 +23,15 @@ health). The services run in docker compose, and the API uses GPU 0.
   or approves pushes.
 - **Do not burn Groq quota casually.** Each model has 8K tokens/min and 200K tokens/day on a rolling 24 h. A dev eval
   needs ~107K tokens of gpt-oss-120b. Evals check the budget themselves (`evals/budget.py`); don't pass
-  `--ignore-budget` without a reason.
+  `--ignore-budget` without a reason. The running API's online eval spends the judge model's pool too (≤ 30 × ~2.35K
+  a day): set `ONLINE_EVAL_DAILY_CAP=0` before a test-split eval.
 - **Evals never use the fallback model or the response cache.** A mixed-model run is invalid (`*_INVALID.json`).
 - **Tune on dev, report on test.** Never reshuffle `evals/datasets/financebench_split.json`.
 
 ## Commands (Windows, PowerShell 5.1)
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q                      # 188 tests, no network or keys needed
+.\.venv\Scripts\python.exe -m pytest -q                      # 210 tests, no network or keys needed
 .\.venv\Scripts\pre-commit.exe run --all-files               # ruff, YAML/JSON, large files, secret scan
 docker compose up -d                                         # qdrant, redis, exporter, prometheus, grafana, api
 docker compose -f compose.yaml -f compose.loadtest.yaml up -d api   # load-test config; revert: docker compose up -d api
@@ -82,11 +83,12 @@ api (FastAPI, 1 uvicorn worker, GPU 0)
   /v1/chat → limit_ip (Redis Lua sliding window, before auth) → API key → limit_key
            → pipeline.answer: guardrail (regex → DeBERTa) → cache lookup (first turns) → retrieve → gate → [router]
            → LLM (bulkhead: 4 slots, else 503 overloaded) → cache store
+           → after the response: online eval (20% of fresh answers, ≤ 30/day, judge in its own trace)
   retrieve: contextualize(question, history) → bge-base embed → dense top-1 gate probe
             → (gate < 0.57: stop) → company/year-filtered search (30) → bge-reranker-v2-m3 → top 4
   LLM: gpt-oss-120b → fallback gpt-oss-20b (Groq, OpenAI-compatible client wrapped by langfuse.openai)
-qdrant (alias "docs" → financebench_bge-base-en-v1.5_v1), redis (cache, history, rate limits)
-prometheus → grafana (2 dashboards, 16 alert rules as code: SLO burn rates; latency exemplars link to Langfuse traces); Langfuse Cloud (traces, scores, prompts, datasets)
+qdrant (alias "docs" → financebench_bge-base-en-v1.5_v1), redis (cache, history, rate limits, online-eval daily cap)
+prometheus → grafana (2 dashboards, 17 alert rules as code: SLO burn rates, online groundedness; latency exemplars link to Langfuse traces); Langfuse Cloud (traces, scores, prompts, datasets)
 ```
 
 Key modules:
@@ -97,6 +99,7 @@ Key modules:
 | `app/rag/retrieval.py` | `RetrievalConfig`, filters, gate, reranker |
 | `app/rag/query_understanding.py` | Rule-based company and year detection; follow-up carry-over |
 | `app/rag/llm.py` | Provider targets and fallback |
+| `app/rag/online_eval.py` | Online evaluation: samples live answers, judges groundedness/relevance off the request path |
 | `app/core/breaker.py` | Circuit breaker with a background probe (Redis, Qdrant) |
 | `app/api/health.py` | Warm-up and readiness |
 

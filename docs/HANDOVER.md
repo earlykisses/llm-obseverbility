@@ -181,7 +181,7 @@ Production runs prompt v2 (Langfuse version 3) since 2026-12-03. Read [PROMPTS.m
 **Option 1: in Docker** (the production-like way; needs an NVIDIA GPU as written):
 
 ```powershell
-docker compose up -d --build api           # first build ~15 min (CUDA wheels + model download), image ~14.5 GB
+docker compose up -d --build api           # first build ~15 min (CUDA wheels + model download), image ~11.8 GB
 docker compose ps                          # api turns "healthy" after ~40 s (models loading)
 ```
 
@@ -273,7 +273,7 @@ At <http://127.0.0.1:9090>:
 ### 9.8 Grafana (dashboards and alerts)
 
 - <http://127.0.0.1:3000> → Dashboards: **RAG service** and **Infrastructure: Qdrant & Redis**.
-- Alerting → Alert rules: 16 rules. Each annotation links to a section of `docs/runbook.md`.
+- Alerting → Alert rules: 17 rules. Each annotation links to a section of `docs/runbook.md`.
 - Everything is provisioned from `docker/grafana/`. Edit those files, not the UI.
 - After changing alert files:
 
@@ -326,7 +326,7 @@ docker compose start redis
 ### 9.12 Tests and code quality
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q                 # 188 tests, no network or keys needed
+.\.venv\Scripts\python.exe -m pytest -q                 # 210 tests, no network or keys needed
 .\.venv\Scripts\pre-commit.exe run --all-files          # ruff, YAML/JSON checks, secret scan
 ```
 

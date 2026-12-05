@@ -12,9 +12,10 @@ experiments, a Langfuse experiment link inside that file. Tune on **dev**, repor
 | Does it hold up under load? | 0 failures in 9,856 requests, ~93 req/s at 50 users; the GPU query embedding is the bottleneck past 20 users | Load and failure tests |
 | What happens when a dependency dies? | Circuit breakers: Qdrant down → cached answers keep serving, the rest get fast 503s; Redis down → no cache/history, or 503s if fail-closed; recovery 0.6 s | Failure drills |
 | How sure are the numbers? | The LLM judge agrees with blind human labels (Cohen's kappa 0.72, weighted 0.80; errors cancel, so 54.5% stands). Test accuracy 54.5% is 45.5–63.6% at 95%. Of all changes, only the retrieval fix is statistically significant; the router and prompt v2 are within noise. Cost per correct answer: $0.000795 on test; the router cuts it 11% | RAG quality (confidence intervals; cost and coverage) |
-| Will someone notice? | 16 alert rules (Grafana), each with a runbook entry. Since 2026-12-04: SLO burn-rate alerts (availability 99%, latency 95% < 8 s) instead of fixed thresholds, a quota forecast, and latency exemplars that open the Langfuse trace | Monitoring; SLOs and trace links |
+| Will someone notice? | 17 alert rules (Grafana), each with a runbook entry. Since 2026-12-04: SLO burn-rate alerts (availability 99%, latency 95% < 8 s) instead of fixed thresholds, a quota forecast, and latency exemplars that open the Langfuse trace | Monitoring; SLOs and trace links |
+| Is live answer quality dropping? | Since 2026-12-05, an LLM judge scores a 20% sample of fresh live answers for groundedness and relevance after they are served (≤ 30/day, ~2.35K judge tokens each), with an alert below 0.85 mean groundedness | Online evaluation |
 | Does CI test the real system? | Yes: same pins (CPU torch), the same index (Qdrant snapshot, sha256-checked), the same retrieval config; CPU eval = GPU eval question for question | CI |
-| What is still open? | Nothing required. Optional: accuracy round 2 (12 costed improvements, report §11.1), and the remaining eval and observability items in [EVAL_OBSERVABILITY_ROADMAP.md](EVAL_OBSERVABILITY_ROADMAP.md) (items 1, 2, 3, 6, 10, 11 and 12 done on 2026-12-04) | RAG quality |
+| What is still open? | Nothing required. Optional: accuracy round 2 (12 costed improvements, report §11.1), and the remaining eval and observability items in [EVAL_OBSERVABILITY_ROADMAP.md](EVAL_OBSERVABILITY_ROADMAP.md) (items 1, 2, 3, 6, 10, 11 and 12 done on 2026-12-04, item 7 on 2026-12-05) | RAG quality |
 
 ## Ingestion (Phase 2, 2026-11-28, RTX 4050 Laptop 6 GB)
 
@@ -250,6 +251,52 @@ but each still got a Langfuse trace:
   most of them from the load test. 701 were 5xx: 699 deliberate 503s from the failure drills and 1 500. That is 4.5%
   against a 1% budget. The number recovers as the drills age out of the window. On a real service, drills run
   against staging so they don't spend production's budget.
+
+### Online evaluation of live answers (2026-12-05, roadmap item 7)
+
+**Why.** Every quality number above is offline: 150 fixed questions with gold answers. Production had health
+metrics but nothing that says "live answers are getting worse". Live traffic has no gold answer, but
+groundedness can still be checked: is every figure in the answer in the passages it was written from? Groundedness
+is not correctness. A grounded answer can still be wrong if retrieval found the wrong page, which caused 72% of the
+test failures (judge audit below). It does catch an answer that invents or misreads a figure, which a prompt change,
+a model swap or a fallback can cause.
+
+**How** (`app/rag/online_eval.py`, `ONLINE_JUDGE_PROMPT`):
+
+| Decision | Choice | Why |
+|---|---|---|
+| When | After the response is sent (FastAPI background task) | The user never waits for the judge |
+| What | Fresh answers only: status ok, not a cache hit, not "I don't know" | Nothing new to judge otherwise |
+| How many | 20% sample (`ONLINE_EVAL_SAMPLE_RATE`), at most 30 per UTC day (`ONLINE_EVAL_DAILY_CAP`, Redis counter) | The judge model's 200K tokens/day are shared with the offline evals |
+| Judge | qwen3.8-27b (the offline judge): groundedness and relevance, each 1 / 0.5 / 0 | Groundedness = the offline faithfulness definition, so the two are comparable (test: 97.4%) |
+| Concurrency | One judgment at a time; a second one is skipped and counted | Groq's free tier allows ~3 judgments/min per model |
+| Redis down | Judge nothing (`skipped_budget`) | Without the counter, the cap can't be enforced |
+| Output | Langfuse scores `online_groundedness` / `online_relevance` on the answer's trace (comment = the judge's reason); the judge in its own `online-eval` trace; Prometheus `rag_online_eval_score{metric}`, `rag_online_evals_total{outcome}` | One trace shows the answer, user feedback and the judge's verdict; the judge's tokens never count as the user's cost |
+| Alert | Mean groundedness over 6 h < 0.85 with more than 9 judged, for 15 min (warning) | ~1 answer in 7 with an unsupported figure; the minimum count keeps one bad answer on a quiet laptop from alerting |
+
+**Verified live** (2026-12-05, API container, sample rate set to 1 for the check, then back to 0.2):
+
+| Check | Result |
+|---|---|
+| Fresh answer (3M operating income 2022, gpt-oss-20b) | judged: groundedness 1, relevance 1. The judge's reason: the $6,539 million figure is stated in the Consolidated Statement of Income in passage [1] |
+| Judge cost | **2,345 and 2,354 tokens** per judgment (input ~2,290, output ~62). 30 a day ≈ 70K of the 200K pool |
+| User latency | 1.7–2.9 s, the same as without the judge: it starts after the response |
+| Same question again (cache hit) | not judged |
+| An "I don't know" answer | not judged |
+| Redis daily counter | `online_eval:2026-12-05` = 1 after the first judgment (the cap and the 2-day TTL are unit-tested) |
+| Grafana | 17 rules; "Online groundedness of live answers below 0.85" evaluates healthy (no data until enough answers are judged) |
+
+**Bug found by the live run.** The first judged answer was scored correctly, but the judge's spans and 2,345 tokens
+landed *inside the user's own trace*. The background task inherits the request's context, including the tracing
+span. Langfuse would have added the judge's cost to that user's cost. The judge now runs in an empty context and
+starts its own trace. The second live run confirmed it: a separate `online-eval` trace with the `online-judge`
+generation, and the scores on the answer's trace link to it (`judge_trace_id`). A regression test covers it.
+
+**Limits.**
+- It is one LLM judge on a sample, so it detects trends, not single bad answers.
+- The judge was validated against human labels for correctness (kappa 0.72), not for groundedness. A groundedness
+  audit (the same blind-labelling method on judged live answers) would close that gap.
+- On a laptop with little traffic, the alert rarely has enough data to evaluate. That is intended.
 
 ## API container (Phase 9, `docker compose up -d`)
 

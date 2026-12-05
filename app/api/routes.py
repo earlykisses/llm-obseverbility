@@ -3,7 +3,7 @@
 import logging
 import time
 
-from fastapi import APIRouter, Depends, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response, status
 
 from app.api import health
 from app.api.metrics import RAG_ABSTENTIONS, RAG_ANSWERS, RAG_ROUTES, render
@@ -11,7 +11,7 @@ from app.api.ratelimit import limit_ip, limit_key
 from app.api.schemas import ChatRequest, ChatResponse, ErrorResponse, FeedbackRequest, Source
 from app.api.security import require_api_key
 from app.core.observability import init_langfuse, trace_url
-from app.rag import history, pipeline
+from app.rag import history, online_eval, pipeline
 
 log = logging.getLogger(__name__)
 router = APIRouter()
@@ -29,12 +29,19 @@ OUTAGE_RETRY_AFTER_S = {"llm_error": 30, "retrieval_error": 10, "overloaded": 5}
 @router.post(
     "/v1/chat", response_model=ChatResponse, responses=AUTH_ERRORS, tags=["rag"], dependencies=[Depends(limit_ip)]
 )
-def chat(body: ChatRequest, request: Request, response: Response, key_id: str = Depends(limit_key)):
+def chat(
+    body: ChatRequest,
+    request: Request,
+    response: Response,
+    background_tasks: BackgroundTasks,
+    key_id: str = Depends(limit_key),
+):
     """Answer a question from the indexed filings. Plain `def`: FastAPI runs it in a worker thread, so the
     blocking GPU/Qdrant/LLM/Redis calls never block the event loop.
 
     Dependencies run in order: per-IP limit, API key, per-key limit. Chat history comes from the request if the
-    client sends it, otherwise from Redis by session_id (stateless API). First turns may be served from cache."""
+    client sends it, otherwise from Redis by session_id (stateless API). First turns may be served from cache.
+    A sample of fresh answers is judged after the response is sent (online evaluation, app/rag/online_eval.py)."""
     started = time.perf_counter()
     request_id = request.state.request_id
     if body.history:
@@ -68,6 +75,7 @@ def chat(body: ChatRequest, request: Request, response: Response, key_id: str = 
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
         response.headers["Retry-After"] = str(retry_after)
     log.info("chat", extra={"rag_status": result.status, "key_id": key_id, "trace_id": result.trace_id})
+    online_eval.schedule(background_tasks, body.question, result)
     return ChatResponse(
         answer=result.answer,
         status=result.status,

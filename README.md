@@ -1,61 +1,106 @@
-# LLM Observability: Production-style RAG Service
+# LLM Observability: a measured, production-style RAG service
 
-A question-answering service over 84 SEC filings (FinanceBench). It runs on **free** model APIs: Groq, with
-**no OpenAI key**. The system is built and measured like a production service:
-- **Langfuse Cloud** for LLM quality: traces, cost, prompt versions, eval experiments.
-- **Prometheus + Grafana** for system health: dashboards and alert rules as code.
-- **Redis** for rate limits, a response cache and chat history.
-- **GitHub Actions** for CI, including a retrieval quality gate.
+[![CI](https://github.com/earlykisses/llm-obseverbility/actions/workflows/ci.yml/badge.svg)](https://github.com/earlykisses/llm-obseverbility/actions/workflows/ci.yml)
 
-Embeddings and reranking run on a laptop GPU (RTX 4050, 6 GB).
+A question-answering service over 84 SEC filings ([FinanceBench](https://github.com/patronus-ai/financebench)),
+built to show how you **evaluate and operate** an LLM system, not just demo one. Every number below comes from a
+saved run, with its sample size and a 95% confidence interval.
 
-> Status: all phases built. Dev measured: v1 answer accuracy 50.0%, and the router A/B (49.0%, within noise), so the
-> router is on. Still pending, one Groq quota day each: prompt v2, then the held-out test split. Their rows in [docs/results.md](docs/results.md) fill in as each one runs. See "Roadmap".
+## Why this exists
 
-**One click (Windows):**
+Most RAG demos report one accuracy number on a handful of questions. This project treats the RAG pipeline as the
+subject of an experiment, and the service around it as something you would have to run in production:
+
+- **Evaluation you can trust:** a held-out test split that was never tuned on, an LLM judge checked against blind
+  human labels, confidence intervals, and paired significance tests that say when a change did *not* help.
+- **Observability you can act on:** one Langfuse trace per question, an LLM judge that scores a sample of live
+  answers for groundedness, Prometheus metrics, SLO burn-rate alerts with a runbook entry each, and Grafana latency
+  dots that open the exact Langfuse trace.
+- **Reliability you have tested:** rate limits, a response cache, circuit breakers, a concurrency limit, and failure
+  drills that turn outages into fast `503 + Retry-After` responses.
+
+It runs on **free model APIs** (Groq, no OpenAI key) and a 6 GB laptop GPU (RTX 4050) for embeddings and reranking.
+
+## Results: held-out test split (2026-12-04)
+
+Production setup: retrieval with company and year filters plus a reranker, prompt v2, and the model router.
+Run: `evals/results/2026-12-04_test_v2-final.json`.
+
+| Metric | Result | 95% CI | n |
+|---|---|---|---|
+| Answer accuracy (LLM judge: 1 / 0.5 / 0) | **54.5%** | 45.5–63.6% | 99 answerable questions |
+| Hallucination (answered an unanswerable question) | **0%** | 0–16.1% | 20 unanswerable questions |
+| Faithfulness (every figure is in the retrieved context) | **97.4%** | 91.0–99.3% | 77 graded answers |
+| False refusals | 21.4% | 14.5–30.5% | 98 |
+| Latency p50 / p95 | 2.0 s / 14.7 s | | Groq free tier |
+| Cost per correct answer | $0.000795 | | at Groq list prices; actual spend is $0 on the free tier |
+
+What the numbers say:
+
+- **Retrieval is the bottleneck, not the LLM.** 38 of the 53 answers that were not fully correct (72%) happened when
+  the gold evidence page never reached the model. When it did reach the model, 78% of graded answers were fully
+  correct; when it didn't, 27% were.
+- **The judge is validated.** On 76 answers labelled blind by the project owner, Cohen's kappa is 0.72
+  (95% CI 0.55–0.87), and its errors cancel: the human-corrected accuracy is the same 54.5%. This is one rater, so
+  read it as a self-audit, not inter-rater agreement.
+- **Only one change is statistically significant:** the retrieval fix (dev accuracy 22.6% → 50.0%; gold page in
+  context 29.4% → 56.9%). The router and prompt v2 are within noise, and this README says so.
+
+Full method, every run and the bugs each test found: [docs/results.md](docs/results.md).
+
+## Engineering results
+
+| Area | Result |
+|---|---|
+| Retrieval (dev, 51 questions, no LLM calls) | gold page in the LLM's context **29.4% → 56.9%** with company/fiscal-year filters and bge-reranker-v2-m3; hybrid BM25 and a smaller reranker were measured and rejected |
+| Model router (dev A/B) | 23.5% of answers go to gpt-oss-20b (−11.8% generator cost); accuracy 50.0% → 49.0%, within noise; p50 latency **14.5 s → 2.1 s** on the free tier |
+| Cost and coverage | cost per correct answer tracked per run; the router cuts it 11%; a relevance-gate sweep kept the gate at 0.57 |
+| Cache | repeat question 2,335 ms → **20 ms**, 0 LLM tokens |
+| Off-topic questions | skip search and rerank below the relevance gate: p50 630 → **88 ms** |
+| Load (Locust, laptop) | **0 failures in 9,856 requests**, ~93 req/s at 50 users. The mix (cached, off-topic and injection questions) never calls the LLM, so this measures the service, not Groq |
+| Failure drills | Qdrant down: was a 500 after 8.1 s; now cached answers keep serving and the rest get 503 + `Retry-After` in ~10 ms; recovery **0.6 s** |
+| Concurrency limit | beyond 4 in-flight generations, a fast 503 `overloaded` instead of a queue |
+| Online evaluation | a judge scores 20% of fresh live answers for groundedness and relevance *after* the response is sent (≤ 30/day, ~2.35K judge tokens each); scores on the answer's Langfuse trace, a Grafana row and an alert below 0.85 |
+| Monitoring | 17 alert rules as code, each with a runbook entry: SLO burn rates (availability 99%, latency 95% < 8 s), Groq quota forecast, online groundedness, dependency and quality signals |
+| PII masking | real filing chunks wrongly altered **4.8% → 0.07%** (Luhn/Verhoeff checksums); 100% recall on the synthetic PII set |
+| Prompt-injection guard | regex + local DeBERTa classifier: recall **0% → 36.7%**, precision 100%, 0 of 180 real questions blocked. A partial layer: the LLM has no tools and no secrets in its prompt, which limits what a missed injection can do |
+| API image | **14.5 → 11.8 GB** (Triton and unlinked CUDA libraries removed, fp16 weights), outputs unchanged |
+| GPU | embedding 211 vs 4.9 chunks/s on CPU (**43x**); CPU and GPU retrieval give identical eval results, so CI runs on CPU |
+| CI | lint, secret scan and 210 tests on every push; a retrieval quality gate on a Qdrant snapshot (no LLM calls) |
+
+## Limits
+
+- **Small samples.** 99 answerable and 20 unanswerable test questions: one run's accuracy is ±9 points, so only
+  large changes can show up as significant.
+- **Runs on one laptop.** There is no public deployment, and the SLOs were measured on local and synthetic traffic.
+- **Rule-based query understanding and routing.** Company and year detection use the corpus's company list and
+  rules, and the router is rules too. There is no agent loop or LLM tool calling: it is a single-shot RAG pipeline.
+- **Licence.** FinanceBench is CC-BY-NC-4.0 (non-commercial; attribution: Patronus AI).
+
+## Quick start (Windows)
+
 - **`start.bat`**: starts Docker if needed, starts all services, waits until healthy, and opens the chat UI,
   Grafana, the API docs and Langfuse (~1 min).
 - **`demo.bat`**: live demo in the terminal (add `--drill` for a live outage and recovery).
 - **`stop.bat`**: stops everything; data is kept.
 
-The talk track is in [docs/PRESENTATION_SCRIPT.md](docs/PRESENTATION_SCRIPT.md).
+First time on a new machine: [Setup](#setup-windows--powershell) below, or the step-by-step
+[handover guide](docs/HANDOVER.md).
 
-**Documentation:**
-- [Navigator](NAVIGATOR.md): which file to open for any task.
-- [Project report, SDD and SSD](docs/report/PROJECT_REPORT.md), also as
-  [Word](docs/report/LLM_Observability_Project_Report.docx) and
-  [PDF](docs/report/LLM_Observability_Project_Report.pdf).
-- [Handover guide](docs/HANDOVER.md): run it on a new laptop, step by step.
-- [Measured results](docs/results.md).
-- [Prompt versions](docs/PROMPTS.md): every version, what changed and why, results, rollback.
-- [RAG architecture options](docs/RAG_ARCHITECTURE_OPTIONS.md): this system vs production financial RAG and PageIndex (vectorless), and what ~80% accuracy would take.
-- [Evaluation and observability roadmap](docs/EVAL_OBSERVABILITY_ROADMAP.md): 13 improvements, each with its cost; done so far: LLM judge validated against blind human labels (Cohen's kappa 0.72), error taxonomy, confidence intervals and significance tests, cost per correct answer with a relevance-gate sweep, a quota forecast alert, SLO burn-rate alerts, and Grafana-to-Langfuse trace links.
-- [Runbook](docs/runbook.md).
-- [CLAUDE.md](CLAUDE.md), for AI coding agents.
+## Documentation
 
-## Results at a glance
-
-Every number comes from a saved run. Details, configs and the bugs each test found are in
-[docs/results.md](docs/results.md).
-
-| Area | Result |
+| Read this | When you want to |
 |---|---|
-| Retrieval (dev, 51 questions) | gold evidence page reaches the LLM's context **29.4% → 56.9%** (company/fiscal-year filters + bge-reranker-v2-m3); top-10 49.0% → 70.6%; MRR 0.263 → 0.425 |
-| **Final held-out test** (119 questions, never tuned on) | **answer accuracy 54.5%** (95% CI 45.5–63.6%), numeric 65.7%, faithfulness 97.4%, **hallucination 0%** (0–16%), p50 2.0 s, $0.000795 per correct answer at list prices; LLM judge validated against blind human labels (kappa 0.72) |
-| Answer accuracy (dev, LLM judge) | **22.6% → 50.0%** from the retrieval fix alone (same model and prompt); false refusals 66.7% → 23.5%; numeric accuracy 15.8% → 57.9% |
-| Grounding | v1: 1 of 10 unanswerable questions answered from model memory (a company not in the corpus). **Prompt v2: 0% hallucination, faithfulness 94.9%, fewer refusals (31.4% → 23.5%)**, accuracy within noise |
-| Load (Locust, laptop) | **0 failures in 9,856 requests**, ~93 req/s at 50 users; cache-hit p95 36 ms at 20 users |
-| Cache | repeat question 2,335 ms → **20 ms** (~117x), 0 LLM tokens |
-| Off-topic questions | skip search and rerank below the relevance gate: p50 630 → **88 ms** |
-| Failure drills | Qdrant down: was a 500 after 8.1 s; now cached answers keep serving (11–19 ms) and the rest get 503 + `Retry-After` in ~10 ms; recovery **0.6 s** |
-| PII masking | real filing chunks wrongly altered **4.8% → 0.07%** (Luhn/Verhoeff checksums), 100% recall on the synthetic PII set |
-| Prompt-injection guard | regex + local DeBERTa classifier: attack recall **0% → 36.7%**, precision 100%, **0 of 180** real questions blocked, ~30–75 ms; Llama Prompt Guard 2 on Groq measured 16.7% recall at ~0.8 s per call |
-| Resilience under load | LLM concurrency limit: beyond 4 in-flight generations, requests get a fast 503 `overloaded` instead of queueing |
-| Image | API image **14.5 → 11.8 GB** (Triton and unlinked CUDA libraries removed, fp16 weights) with bit-identical outputs |
-| Monitoring | 16 alert rules + runbook: SLO burn-rate alerts (availability 99%, latency 95% < 8 s), quota forecast, dependency and quality signals; Grafana latency dots open the Langfuse trace (exemplars) |
-| GPU | embedding 211 vs 4.9 chunks/s on CPU (**43x**); CPU and GPU retrieval give identical eval results, so CI runs on CPU |
-| Model router (dev A/B) | **on**: 23.5% of answers go to gpt-oss-20b (−11.8% generator cost); accuracy 50.0% → 49.0% (within noise); p50 latency **14.5 s → 2.1 s** on the free tier |
-| CI | lint + secret scan + 188 tests on every push; retrieval gate from a Qdrant snapshot (no LLM calls) |
+| [Navigator](NAVIGATOR.md) | find which file to open for any task |
+| [Measured results](docs/results.md) | see every run, its config and what it decided |
+| [Evaluation and observability roadmap](docs/EVAL_OBSERVABILITY_ROADMAP.md) | see the 13 planned improvements; 8 are done |
+| [Runbook](docs/runbook.md) | handle a firing alert (one section per alert) |
+| [Handover guide](docs/HANDOVER.md) | set the project up on a new laptop |
+| [Prompt versions](docs/PROMPTS.md) | see every prompt version, what changed, results and rollback |
+| [RAG architecture options](docs/RAG_ARCHITECTURE_OPTIONS.md) | compare this design with production financial RAG and vectorless retrieval |
+| [Project report, SDD and SSD](docs/report/PROJECT_REPORT.md) ([Word](docs/report/LLM_Observability_Project_Report.docx), [PDF](docs/report/LLM_Observability_Project_Report.pdf)) | read the full design and the reasoning behind it |
+| [Presentation script](docs/PRESENTATION_SCRIPT.md) | give the demo talk |
+| [CLAUDE.md](CLAUDE.md) | work on the repo with an AI coding agent |
 
 ## Architecture
 
@@ -67,7 +112,7 @@ client / Gradio UI ──► api :8000 (FastAPI, GPU 0) ── /v1/chat /v1/feed
                          ├──► redis  :6379   rate limits · response cache · chat history  (circuit breaker)
                          ├──► Groq           gpt-oss-120b → fallback gpt-oss-20b   (judge: qwen3.8-27b)
                          └──► Langfuse Cloud traces · scores · cost · prompt versions · eval experiments
-                       prometheus :9090 ── scrapes api, qdrant, redis-exporter ──► grafana :3000 (dashboards, 16 alerts)
+                       prometheus :9090 ── scrapes api, qdrant, redis-exporter ──► grafana :3000 (dashboards, 17 alerts)
 LAPTOP: ingestion CLI (PDF → chunks → GPU embeddings → new collection version → alias switch)
 GITHUB ACTIONS: lint/tests/config · retrieval gate on a Qdrant snapshot · manual LLM eval with token budget
 ```
@@ -153,10 +198,11 @@ curl.exe -X POST http://127.0.0.1:9090/-/reload      # Prometheus, after editing
 
 | Question | Where |
 |---|---|
-| Is the system healthy right now? Errors, latency, which model, cost per hour, cache, rate limits | Grafana → **RAG service** (22 panels) |
+| Is the system healthy right now? Errors, latency, SLO error budgets, which model, cost per hour, Groq quota, cache, rate limits | Grafana → **RAG service** (28 panels) |
 | Is the infrastructure healthy? Qdrant, Redis | Grafana → **Infrastructure: Qdrant & Redis** |
 | Why was *this* answer wrong or slow? | Langfuse trace: guardrail → cache → retrieve (filters, scores) → route → generation |
 | Did a change make answers better? | Langfuse experiments + `evals/results/` |
+| Are live answers getting worse? | Grafana → **RAG service** → "Online evaluation" row; Langfuse scores `online_groundedness` / `online_relevance` |
 
 App metrics (`GET /metrics`, scraped every 10 s), all low-cardinality:
 
@@ -170,7 +216,7 @@ App metrics (`GET /metrics`, scraped every 10 s), all low-cardinality:
 
 Cost uses the same price table as Langfuse (`app/core/pricing.py`), so the two cannot disagree.
 
-**Alert rules (16)**, each with a section in [docs/runbook.md](docs/runbook.md):
+**Alert rules (17)**, each with a section in [docs/runbook.md](docs/runbook.md):
 
 | Group | Rules |
 |---|---|
@@ -178,7 +224,7 @@ Cost uses the same price table as Langfuse (`app/core/pricing.py`), so the two c
 | SLOs (30 days) | availability 99% and latency 95% within 8 s, each with a fast (14.4x over 1 h) and a slow (6x over 6 h) burn-rate alert |
 | Availability | every LLM unavailable, API can't reach Redis, dependency circuit breaker open |
 | LLM & cost | fallback share > 20%, Groq daily quota > 80%, quota runs out within 2 h (forecast), spend > $0.50/h |
-| Quality signals | cache hit ratio < 5% under traffic, questions drifting off the corpus |
+| Quality signals | online groundedness of live answers < 0.85 (6 h), cache hit ratio < 5% under traffic, questions drifting off the corpus |
 
 Rules that need traffic report "no data → OK" when idle, so a quiet laptop never alerts.
 
@@ -219,7 +265,8 @@ How it works:
 | Qdrant | 219 MB on disk, snapshot 216 MB |
 | Dense-only retrieval, dev split (51 q) | gold page recall @5 **35.3%**, @10 49.0%, @20 62.7%; gold document @5 82.4% |
 
-The retrieval numbers above are the baseline that Phase 5 (company/year filters, hybrid search, reranker) has to beat.
+These dense-only numbers were the baseline for Phase 5. Company/year filters and the reranker raised gold page
+recall to 56.9% in the LLM's context (see [Retrieval](#retrieval)).
 
 `DATA_DIR` is deliberately **not** read: another app on this machine sets it globally. Use `RAG_DATA_DIR` to move the
 data folder.
@@ -388,7 +435,7 @@ The index is never rebuilt in CI:
   (`scripts/qdrant_restore.py` verifies the size, hash and point count).
 - Only the 51 dev questions are embedded and reranked, on CPU.
 
-The GPU image is not built in CI: at 14.5 GB it doesn't fit a hosted runner's disk, and runners have no GPU.
+The GPU image is not built in CI: at 11.8 GB it doesn't fit a hosted runner's disk, and runners have no GPU.
 
 After a re-index, re-run `scripts.qdrant_snapshot`, publish the new file under the new tag, and commit the
 JSON. `tests/test_ci.py` checks that the JSON matches the serving collection and that the Qdrant versions in
@@ -397,7 +444,8 @@ compose and in the workflows agree.
 ## What to look at in Langfuse
 
 - **Tracing / Sessions / Users**: per-question steps, whole conversations, cost per user.
-- **Scores**: `user_feedback`, `retrieval_top_score`, `prompt_injection`, eval metrics.
+- **Scores**: `user_feedback`, `online_groundedness` / `online_relevance` (the online judge's verdict, with its
+  reason), `retrieval_top_score`, `prompt_injection`, eval metrics. Filter user `online-eval` for the judge's own traces.
 - **Prompts**: edit `rag-answer`, move the `production` label, compare versions by score.
 - **Datasets → Runs**: experiment runs side by side.
 - **Settings → Models**: Groq prices incl. output-rate reasoning tokens and 50%-off cached input.
@@ -409,15 +457,16 @@ compose and in the workflows agree.
 | 0 | repo hygiene, layout, locked deps, ruff, pre-commit, secret scanning | done |
 | 1 | compose: Qdrant, Redis, Prometheus, Grafana (dashboards + alerts as code) | done |
 | 2 | FinanceBench download (HF `datasets` + GitHub PDFs), page-aware parsing, GPU embeddings | done |
-| 3 | unanswerable set, retrieval + numeric evaluators, safety eval, v0 baseline (test split: 2 shards pending) | done |
+| 3 | unanswerable set, retrieval + numeric evaluators, safety eval, v0 baseline | done |
 | 4 | FastAPI service (`/v1/chat`, `/v1/feedback`, `/health`, `/ready`, `/metrics`) | done |
-| 5 | company/year filters + m3 reranker shipped (hybrid, base reranker measured and rejected), prompt v2 staged | in progress |
+| 5 | company/year filters + m3 reranker shipped (hybrid, base reranker measured and rejected); prompt v2 promoted (fixes the out-of-corpus case, accuracy within noise) | done |
 | 6 | rule-based model router + per-route metrics and eval support; switched on after the dev A/B | done |
 | 7 | Redis: sliding-window rate limits (fail open/closed), versioned response cache, server-side history | done |
 | 8 | app metrics (LLM tokens/cost/fallbacks, retrieval, cache, limits), RAG service dashboard, 9 app alert rules, runbook; alerts drilled live | done |
 | 9 | API container: CUDA PyTorch, baked models, offline Hub, non-root, GPU 0 in compose, in-network scraping | done |
 | 10 | Locust load test (0 failures, ~93 req/s), Redis/Qdrant/LLM-key failure drills, circuit breakers, Qdrant outage = 503 | done |
-| 11 | GitHub Actions: lint/tests/config on every push and PR, retrieval gate from a Qdrant snapshot (no LLM), manual LLM eval with budget pre-flight | done (retrieval gate needs the snapshot Release) |
-| 12 | results write-up: results at a glance, architecture, docs/results.md summary | done (eval rows fill in as quota allows) |
+| 11 | GitHub Actions: lint/tests/config on every push and PR, retrieval gate from a Qdrant snapshot (no LLM), manual LLM eval with budget pre-flight | done |
+| 12 | results write-up, then the held-out test run (2026-12-04): 54.5% answer accuracy, 0% hallucination | done |
 | 13 | DeBERTa injection classifier (vs Prompt Guard 2, measured), LLM concurrency limit (503 overloaded), image 14.5 → 11.8 GB | done |
-| next | accuracy round 2: 12 measured-cost improvements (report §11.1); retrieval experiments first because they need no LLM | planned |
+| 14 | evaluation and observability roadmap: confidence intervals and significance tests, cost per correct answer, judge audit and error taxonomy, quota forecast, SLO burn-rate alerts, metric-to-trace links, online evaluation of live answers ([8 of 13 items](docs/EVAL_OBSERVABILITY_ROADMAP.md)) | done |
+| next | the remaining roadmap items (feedback becomes regression tests first); accuracy round 2 (12 costed improvements, report §11.1) is optional | planned |
