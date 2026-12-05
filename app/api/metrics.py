@@ -21,6 +21,9 @@ RAG_ROUTES = Counter("rag_route_total", "Router decisions (only when ROUTER_ENAB
 RAG_ABSTENTIONS = Counter(
     "rag_abstentions_total", "Answers that are 'I don't know' (gate or model)", ["source"]
 )  # gate = relevance gate (no LLM call), model = the LLM declined
+# 👍/👎 from POST /v1/feedback. The detail (which answer, the comment) is a Langfuse score; this only shows the trend.
+# Thumbs-down answers become regression test cases after review (evals/feedback.py, roadmap item 9).
+RAG_FEEDBACK = Counter("rag_feedback_total", "User feedback on answers", ["value"])  # up|down
 
 
 def init_series() -> None:
@@ -35,6 +38,8 @@ def init_series() -> None:
         RAG_ANSWERS.labels(status)
     for source in ("gate", "model"):
         RAG_ABSTENTIONS.labels(source)
+    for value in ("up", "down"):
+        RAG_FEEDBACK.labels(value)
     # The SLO burn rates use rate() over /v1/chat: without a 0 sample, the first requests after a restart are lost
     # (seen 2026-12-04: three requests, burn rate NaN). 200 = served (answers, "I don't know", blocked); 503 = outage.
     HTTP_LATENCY.labels("POST", "/v1/chat")

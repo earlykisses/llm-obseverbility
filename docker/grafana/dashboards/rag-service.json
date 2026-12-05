@@ -1219,7 +1219,7 @@
     {
       "id": 36,
       "type": "row",
-      "title": "Online evaluation (judge scores a sample of live answers: 1 / 0.5 / 0)",
+      "title": "Answer quality in production: online judge (scores 1 / 0.5 / 0) and user feedback",
       "collapsed": false,
       "gridPos": {
         "x": 0,
@@ -1434,7 +1434,7 @@
       "gridPos": {
         "x": 0,
         "y": 78,
-        "w": 24,
+        "w": 16,
         "h": 8
       },
       "targets": [
@@ -1453,6 +1453,37 @@
         "overrides": []
       },
       "description": "The alert uses the groundedness line: below 0.85 with more than 9 judged answers in 6 h. Each judgment is in Langfuse as scores online_groundedness / online_relevance on the answer's trace."
+    },
+    {
+      "id": 42,
+      "type": "timeseries",
+      "title": "User feedback, last 24 h (👍 up / 👎 down)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 16,
+        "y": 78,
+        "w": 8,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (value) (increase(rag_feedback_total[24h]))",
+          "legendFormat": "{{value}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "description": "Ratings from the chat UI (POST /v1/feedback). Each 👎 is a Langfuse score on the answer's trace; `python -m evals.feedback queue` turns them into a review sheet, and reviewed cases become the regression eval set."
     }
   ]
 }

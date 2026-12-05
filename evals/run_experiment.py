@@ -3,6 +3,7 @@
   python -m evals.run_experiment --split dev --label v0-baseline            # tune on dev
   python -m evals.run_experiment --split test --label v0-baseline           # report on test
   python -m evals.run_experiment --split dev --limit 5 --no-judge           # quick smoke run
+  python -m evals.run_experiment --split regression --label v2-final        # reviewed thumbs-down cases
   python -m evals.run_experiment --split test --fail-under answer_accuracy=0.30 --fail-over hallucination_rate=0.2
 
 Measurement hygiene:
@@ -173,7 +174,8 @@ def item_rows(item_results) -> list[dict]:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--split", choices=["dev", "test"], required=True)
+    # regression = reviewed thumbs-down cases (evals/feedback.py); run it next to every dev eval, report it apart
+    ap.add_argument("--split", choices=["dev", "test", "regression"], required=True)
     ap.add_argument("--label", default="adhoc", help="version label, e.g. v0-baseline")
     ap.add_argument("--local", action="store_true", help="use local items instead of the Langfuse dataset")
     ap.add_argument("--limit", type=int, help="first N items only (smoke runs; implies --local)")
@@ -198,6 +200,10 @@ def main() -> int:
     else:
         dataset = langfuse.get_dataset(dataset_name(args.split))
         items = [i for i in dataset.items if str(getattr(i, "status", "ACTIVE")).endswith("ACTIVE")]
+    if not items:
+        hint = ": no reviewed feedback yet (python -m evals.feedback queue)" if args.split == "regression" else ""
+        print(f"split {args.split!r} has no items{hint}")
+        return 0
     n_answerable = sum(_kind(i) == "answerable" for i in items)
     print(f"{len(items)} items ({n_answerable} answerable)" + (f", shard {args.shard}" if args.shard else ""))
 

@@ -37,6 +37,8 @@ models/
 *.log
 loadtest/*.csv
 /retrieval*.json
+# feedback review sheets hold real users' (masked) questions; only the curated evals/datasets/regression.jsonl is kept
+evals/feedback/
 
 # editors, OS, local agent tooling
 .vscode/

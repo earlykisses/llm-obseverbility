@@ -31,7 +31,7 @@ health). The services run in docker compose, and the API uses GPU 0.
 ## Commands (Windows, PowerShell 5.1)
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q                      # 210 tests, no network or keys needed
+.\.venv\Scripts\python.exe -m pytest -q                      # 231 tests, no network or keys needed
 .\.venv\Scripts\pre-commit.exe run --all-files               # ruff, YAML/JSON, large files, secret scan
 docker compose up -d                                         # qdrant, redis, exporter, prometheus, grafana, api
 docker compose -f compose.yaml -f compose.loadtest.yaml up -d api   # load-test config; revert: docker compose up -d api
@@ -42,6 +42,7 @@ python -m evals.run_experiment --split dev --label <name>    # full eval (Groq t
 python -m evals.compare <run.json> [<other.json>]            # 95% CIs; paired significance test (no tokens)
 python -m evals.coverage <run.json> [--backfill]            # cost per correct answer, gate sweep (no tokens)
 python -m evals.audit prepare|score <run.json|labels>        # blind labelling sheet; judge kappa + error taxonomy
+python -m evals.feedback queue|add <sheet>|upload            # thumbs-down -> review sheet -> regression set
 python -m loadtest.probe                                     # one request per path, use during a failure drill
 python -m scripts.lock_ci                                    # after re-locking requirements/dev.txt
 python -m scripts.qdrant_snapshot                            # after a re-index (then publish the Release)

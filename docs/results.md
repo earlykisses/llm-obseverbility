@@ -14,8 +14,9 @@ experiments, a Langfuse experiment link inside that file. Tune on **dev**, repor
 | How sure are the numbers? | The LLM judge agrees with blind human labels (Cohen's kappa 0.72, weighted 0.80; errors cancel, so 54.5% stands). Test accuracy 54.5% is 45.5–63.6% at 95%. Of all changes, only the retrieval fix is statistically significant; the router and prompt v2 are within noise. Cost per correct answer: $0.000795 on test; the router cuts it 11% | RAG quality (confidence intervals; cost and coverage) |
 | Will someone notice? | 17 alert rules (Grafana), each with a runbook entry. Since 2026-12-04: SLO burn-rate alerts (availability 99%, latency 95% < 8 s) instead of fixed thresholds, a quota forecast, and latency exemplars that open the Langfuse trace | Monitoring; SLOs and trace links |
 | Is live answer quality dropping? | Since 2026-12-05, an LLM judge scores a 20% sample of fresh live answers for groundedness and relevance after they are served (≤ 30/day, ~2.35K judge tokens each), with an alert below 0.85 mean groundedness | Online evaluation |
+| Do real failures become tests? | Since 2026-12-05, thumbs-down answers are queued for review (PII masked, held-out test questions excluded); reviewed cases with a human-written gold answer form a separate `regression` eval split | User feedback becomes regression tests |
 | Does CI test the real system? | Yes: same pins (CPU torch), the same index (Qdrant snapshot, sha256-checked), the same retrieval config; CPU eval = GPU eval question for question | CI |
-| What is still open? | Nothing required. Optional: accuracy round 2 (12 costed improvements, report §11.1), and the remaining eval and observability items in [EVAL_OBSERVABILITY_ROADMAP.md](EVAL_OBSERVABILITY_ROADMAP.md) (items 1, 2, 3, 6, 10, 11 and 12 done on 2026-12-04, item 7 on 2026-12-05) | RAG quality |
+| What is still open? | Nothing required. Optional: accuracy round 2 (12 costed improvements, report §11.1), and the remaining eval and observability items in [EVAL_OBSERVABILITY_ROADMAP.md](EVAL_OBSERVABILITY_ROADMAP.md) (items 1, 2, 3, 6, 10, 11 and 12 done on 2026-12-04, items 7 and 9 on 2026-12-05) | RAG quality |
 
 ## Ingestion (Phase 2, 2026-11-28, RTX 4050 Laptop 6 GB)
 
@@ -297,6 +298,33 @@ generation, and the scores on the answer's trace link to it (`judge_trace_id`). 
 - The judge was validated against human labels for correctness (kappa 0.72), not for groundedness. A groundedness
   audit (the same blind-labelling method on judged live answers) would close that gap.
 - On a laptop with little traffic, the alert rarely has enough data to evaluate. That is intended.
+
+### User feedback becomes regression tests (2026-12-05, roadmap item 9)
+
+**Why.** A thumbs-down was stored as a Langfuse score and nothing else, so a real failure could recur unnoticed. Now
+it can become a test case. A person decides the correct answer: the model is never retrained, only the tests grow.
+
+**How** (`evals/feedback.py`, no LLM calls): `queue` → owner review → `add` → `upload` → `run_experiment --split
+regression`.
+
+| Decision | Choice | Why |
+|---|---|---|
+| Source of each case | The trace's `rag-chat` span (question, history, answer, status, sources) | It exists for every outcome, including cached and refused answers, which have no LLM generation |
+| Privacy | PII masked when the sheet is written and again on `add`; review sheets git-ignored; only the curated `regression.jsonl` is tracked | Users' questions are personal data |
+| Held-out test split | A question matching a test question is never queued, and `add` refuses one pasted in during review | The regression set runs next to tuning runs: a test answer there would leak |
+| Where cases go | A separate `regression` split and Langfuse dataset | Adding them to dev would change every dev number and break comparisons with earlier runs |
+| Gold answer | Written by the reviewer, with optional gold document and page (1-based in the sheet, 0-based in the item) | The page feeds the same page-recall metrics as FinanceBench |
+| Duplicates | One row per question; flags for dev or regression duplicates, follow-ups that need a standalone rewrite, and cache hits; re-running `add` changes nothing | A popular wrong answer would otherwise flood the queue |
+| Trend | `rag_feedback_total{value}` (up or down) and a dashboard panel | Detail stays in Langfuse; Prometheus shows only the count |
+
+**Verified with real data** (2026-12-05, no tokens): one 👎 sent through `/v1/feedback` on a live answer that said
+"I don't know" to "How much did 3M spend on research and development in 2022?".
+- `rag_feedback_total{value="down"}` went to 1.
+- `queue` found it among the last 30 days' feedback and wrote one review row: question, answer, the four sources
+  (3M_2022_10K pp. 27, 27, 39, 7) and the comment. The three earlier 👍 were ignored.
+- `add` on the unreviewed sheet wrote nothing ("not reviewed yet: 1").
+
+The regression set is empty until the owner reviews a case and writes its gold answer.
 
 ## API container (Phase 9, `docker compose up -d`)
 

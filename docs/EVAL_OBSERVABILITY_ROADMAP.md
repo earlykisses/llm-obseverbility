@@ -1,6 +1,6 @@
 # Evaluation and observability roadmap: 13 improvements
 
-Status (2026-12-05): **items 1, 2, 3, 6, 7, 10, 11 and 12 are done** (results in `docs/results.md`). Only item 7 spends tokens: ~2.4K judge tokens per sampled live answer, capped per day. The others are proposed.
+Status (2026-12-05): **items 1, 2, 3, 6, 7, 9, 10, 11 and 12 are done** (results in `docs/results.md`). Only item 7 spends tokens: ~2.4K judge tokens per sampled live answer, capped per day. The others are proposed.
 
 The system already measures answer quality offline (LLM judge, numeric matcher, faithfulness, hallucination, page
 recall) and system health online (Prometheus, Grafana, 13 alerts, Langfuse traces). Two gaps remain:
@@ -23,7 +23,7 @@ what it costs. Groq's free tier allows 200K tokens per model per day on a rollin
 | 6 | Cost per correct answer; accuracy vs coverage | What does a correct answer cost? Is the gate set right? | **Done**: `evals/coverage.py` | none | ½ day |
 | 7 | Online evaluation of live answers | Is production quality dropping? | **Done**: 20% sample judged after the response, alert + panels | ~2.4K judge tokens per judged answer, ≤ 30/day | 2–3 days |
 | 8 | Golden-question canary | Did a model or prompt change silently? | No | ~20K/day at 4 runs/day | 1 day |
-| 9 | Feedback becomes test cases | Do real failures become regression tests? | Thumbs up/down stored as Langfuse score `user_feedback` | none | 1 day |
+| 9 | Feedback becomes test cases | Do real failures become regression tests? | **Done**: `evals/feedback.py` queue → review → regression split | none | 1 day |
 | 10 | SLOs with error-budget (burn-rate) alerts | Are we meeting reliability targets? | **Done**: 4 burn-rate rules + budget panels | none | 1 day |
 | 11 | Link metrics to traces (exemplars) | Which request caused this spike? | **Done**: latency dots open the Langfuse trace | none | 1 day |
 | 12 | Quota forecast alert | When will the quota run out? | **Done**: alert + panel + runbook | none | ½ day |
@@ -246,6 +246,40 @@ thumbs down → Langfuse score user_feedback = 0 (exists today) → weekly revie
 
 **Cost.** One day; no tokens beyond running the (small) set.
 
+**Status: done (2026-12-05).** `evals/feedback.py`, no LLM calls:
+
+```
+python -m evals.feedback queue [--days 30]      # 👎 scores in Langfuse -> evals/feedback/<date>_review.csv
+python -m evals.feedback add <sheet>            # reviewed rows -> evals/datasets/regression.jsonl (tracked)
+python -m evals.feedback upload                 # -> Langfuse dataset financebench-regression
+python -m evals.run_experiment --split regression --label <version>
+```
+
+- **Queue:** reads each thumbs-down's `rag-chat` span, which exists for every outcome, cached and refused answers
+  included. Each row has the question, the answer, its status, the sources (1-based pages) and the user's comment.
+  - PII is masked.
+  - A question already queued is skipped.
+  - A held-out test question is never queued.
+  - Rows are flagged when the question duplicates a dev question or a regression case, is a follow-up that needs a
+    standalone rewrite, or was served from the cache.
+  - The sheets are git-ignored, because they hold real users' questions.
+- **Review (the owner):**
+  - `decision` (add | skip) and `kind` (answerable | unanswerable).
+  - A `gold_answer`, written by a person.
+  - Optionally `gold_doc` + `gold_page`, which feed the page-recall metrics.
+- **Add:**
+  - Validates every row and masks again.
+  - Refuses a held-out test question, even one pasted in during review.
+  - Appends each case once, in the same item shape as dev and test.
+  - Re-running the same sheet adds nothing.
+- **Its own split:** `regression` runs next to dev evals but is reported apart, so dev numbers stay comparable
+  with every earlier run.
+- **Trend:** `rag_feedback_total{value}` counts 👍/👎, with a panel on the RAG service dashboard.
+- **Verified with real data:** one 👎 sent through `/v1/feedback` on a live answer (3M's 2022 R&D question, answered
+  "I don't know"). It produced one review row with the question, answer, sources and comment; the three existing 👍
+  were ignored. `add` on the unreviewed sheet wrote nothing ("not reviewed yet: 1"). The regression set stays empty
+  until the owner reviews a case.
+
 ### 10. SLOs with error-budget alerts
 
 **What.** A few targets with error budgets, alerted on burn rate instead of fixed thresholds.
@@ -326,7 +360,7 @@ Example: 160K used in the window, burning 20K/hour, so 40K remaining lasts ~2 h.
 1. **Items 1, 2 and 3.** Free, fast, and they make every number already published defensible. *(Done.)*
 2. **Items 7 and 11.** Quality monitored live, and an alert leads straight to the trace. *(Done.)*
 3. **Items 12 and 10.** Better alerts for the failures this project actually had (quota, outages). *(Done.)*
-4. **Items 8, 9, 6, 5, 4 and 13** as time and quota allow. *(6 done.)* Next: 9 (feedback becomes test cases), then
-   the judge rubric fix from item 2, re-checked against the 76 human labels.
+4. **Items 8, 9, 6, 5, 4 and 13** as time and quota allow. *(6 and 9 done.)* Next: the judge rubric fix from item
+   2, re-checked against the 76 human labels.
 
 Results of each item go into `docs/results.md`, with what was measured and why, like every other change.

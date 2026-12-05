@@ -66,7 +66,7 @@ Full method, every run and the bugs each test found: [docs/results.md](docs/resu
 | Prompt-injection guard | regex + local DeBERTa classifier: recall **0% → 36.7%**, precision 100%, 0 of 180 real questions blocked. A partial layer: the LLM has no tools and no secrets in its prompt, which limits what a missed injection can do |
 | API image | **14.5 → 11.8 GB** (Triton and unlinked CUDA libraries removed, fp16 weights), outputs unchanged |
 | GPU | embedding 211 vs 4.9 chunks/s on CPU (**43x**); CPU and GPU retrieval give identical eval results, so CI runs on CPU |
-| CI | lint, secret scan and 210 tests on every push; a retrieval quality gate on a Qdrant snapshot (no LLM calls) |
+| CI | lint, secret scan and 231 tests on every push; a retrieval quality gate on a Qdrant snapshot (no LLM calls) |
 
 ## Limits
 
@@ -93,7 +93,7 @@ First time on a new machine: [Setup](#setup-windows--powershell) below, or the s
 |---|---|
 | [Navigator](NAVIGATOR.md) | find which file to open for any task |
 | [Measured results](docs/results.md) | see every run, its config and what it decided |
-| [Evaluation and observability roadmap](docs/EVAL_OBSERVABILITY_ROADMAP.md) | see the 13 planned improvements; 8 are done |
+| [Evaluation and observability roadmap](docs/EVAL_OBSERVABILITY_ROADMAP.md) | see the 13 planned improvements; 9 are done |
 | [Runbook](docs/runbook.md) | handle a firing alert (one section per alert) |
 | [Handover guide](docs/HANDOVER.md) | set the project up on a new laptop |
 | [Prompt versions](docs/PROMPTS.md) | see every prompt version, what changed, results and rollback |
@@ -202,7 +202,7 @@ curl.exe -X POST http://127.0.0.1:9090/-/reload      # Prometheus, after editing
 | Is the infrastructure healthy? Qdrant, Redis | Grafana → **Infrastructure: Qdrant & Redis** |
 | Why was *this* answer wrong or slow? | Langfuse trace: guardrail → cache → retrieve (filters, scores) → route → generation |
 | Did a change make answers better? | Langfuse experiments + `evals/results/` |
-| Are live answers getting worse? | Grafana → **RAG service** → "Online evaluation" row; Langfuse scores `online_groundedness` / `online_relevance` |
+| Are live answers getting worse? | Grafana → **RAG service** → "Answer quality in production" row (online judge, 👍/👎 trend); Langfuse scores `online_groundedness` / `online_relevance` / `user_feedback` |
 
 App metrics (`GET /metrics`, scraped every 10 s), all low-cardinality:
 
@@ -354,12 +354,19 @@ python -m evals.run_experiment --split dev  --label <version>         # tune on 
 python -m evals.run_experiment --split test --label <version>         # report on test (held out)
 python -m evals.run_experiment --split dev --limit 5 --no-judge       # quick smoke run
 python -m evals.run_safety --label <version>                          # injection + PII masking, no LLM calls
+python -m evals.feedback queue                                        # 👎 answers -> review sheet (no LLM calls)
+python -m evals.feedback add evals\feedback\<date>_review.csv         # reviewed cases -> regression set
+python -m evals.run_experiment --split regression --label <version>   # run the regression set (next to dev)
 ```
 
 | Dataset | dev | test |
 |---|---|---|
 | FinanceBench (answerable, gold page + reference answer) | 51 | 99 |
 | Unanswerable (`evals/datasets/unanswerable.jsonl`): company not in corpus, year before any filing, info no filing has | 10 | 20 |
+
+A third split, `regression`, grows from users' thumbs-down answers after a person reviews each one and writes its
+gold answer (`evals/feedback.py`, `evals/datasets/regression.jsonl`). It is reported apart from dev so that dev
+numbers stay comparable over time, and held-out test questions can never enter it.
 
 | Metric | Meaning |
 |---|---|
@@ -468,5 +475,5 @@ compose and in the workflows agree.
 | 11 | GitHub Actions: lint/tests/config on every push and PR, retrieval gate from a Qdrant snapshot (no LLM), manual LLM eval with budget pre-flight | done |
 | 12 | results write-up, then the held-out test run (2026-12-04): 54.5% answer accuracy, 0% hallucination | done |
 | 13 | DeBERTa injection classifier (vs Prompt Guard 2, measured), LLM concurrency limit (503 overloaded), image 14.5 → 11.8 GB | done |
-| 14 | evaluation and observability roadmap: confidence intervals and significance tests, cost per correct answer, judge audit and error taxonomy, quota forecast, SLO burn-rate alerts, metric-to-trace links, online evaluation of live answers ([8 of 13 items](docs/EVAL_OBSERVABILITY_ROADMAP.md)) | done |
-| next | the remaining roadmap items (feedback becomes regression tests first); accuracy round 2 (12 costed improvements, report §11.1) is optional | planned |
+| 14 | evaluation and observability roadmap: confidence intervals and significance tests, cost per correct answer, judge audit and error taxonomy, quota forecast, SLO burn-rate alerts, metric-to-trace links, online evaluation of live answers, thumbs-down feedback becomes regression tests ([9 of 13 items](docs/EVAL_OBSERVABILITY_ROADMAP.md)) | done |
+| next | the remaining roadmap items (the judge rubric fix first); accuracy round 2 (12 costed improvements, report §11.1) is optional | planned |

@@ -47,6 +47,7 @@ and every file in the project.
 | Change the LLM, the fallback or timeouts | [app/rag/llm.py](app/rag/llm.py) + `GENERATOR_MODEL` / `FALLBACK_MODEL` |
 | Edit the answer prompt | Langfuse → Prompts → `rag-answer`; code fallback in [app/rag/prompts.py](app/rag/prompts.py); seeding and promotion in [scripts/seed_prompts.py](scripts/seed_prompts.py); history and process in [docs/PROMPTS.md](docs/PROMPTS.md) |
 | Change the model router rules | [app/rag/router.py](app/rag/router.py) |
+| Turn thumbs-down answers into regression tests | [evals/feedback.py](evals/feedback.py) (`queue`, `add`, `upload`); cases in [evals/datasets/regression.jsonl](evals/datasets/) |
 | Change online evaluation (sample rate, daily cap, judge prompt) | [app/rag/online_eval.py](app/rag/online_eval.py) + `ONLINE_EVAL_*`; prompt `ONLINE_JUDGE_PROMPT` in [app/rag/prompts.py](app/rag/prompts.py) |
 | Change the response cache (key, TTL) | [app/rag/cache.py](app/rag/cache.py) |
 | Change chat history | [app/rag/history.py](app/rag/history.py) |
@@ -134,7 +135,7 @@ llm-observability/
 ├── evals/                eval runners, evaluators, datasets, results
 ├── loadtest/             Locust load test, cache pre-warm, failure-drill probe
 ├── scripts/              snapshot/restore, prompts, prices, CI lock, secret scanner, benchmarks
-├── tests/                210 unit tests (no network)
+├── tests/                231 unit tests (no network)
 ├── docker/               API Dockerfile, Prometheus config, Grafana dashboards and alerts
 ├── .github/              CI workflows and shared actions
 ├── docs/                 results, runbook, handover guide, report (Markdown, Word, PDF)
@@ -206,6 +207,7 @@ llm-observability/
 | `evals/stats.py`, `evals/compare.py` | confidence intervals, paired bootstrap, exact McNemar; compare two runs |
 | `evals/coverage.py` | cost per correct answer; accuracy vs coverage at the relevance gate; backfill of older runs |
 | `evals/audit.py`, `evals/audits/` | judge validation (Cohen's kappa) and error taxonomy from a blind labelling sheet; the 2026-12-04 labels |
+| `evals/feedback.py` | thumbs-down → review sheet (`evals/feedback/`, git-ignored) → `evals/datasets/regression.jsonl` → regression split |
 | `evals/eval_data.py` | eval items; Langfuse dataset upload |
 | `evals/datasets/financebench_split.json` | fixed dev/test split |
 | `evals/datasets/unanswerable.jsonl` | 30 questions the bot must refuse |
@@ -238,6 +240,7 @@ llm-observability/
 | `tests/test_retrieval.py` | filters, gate, reranking, follow-ups |
 | `tests/test_retrieval_eval.py` | shard merge equals a full run |
 | `tests/test_router.py` | router rules |
+| `tests/test_feedback.py` | feedback → review queue → regression set: masking, test-split guard, sheet validation |
 | `tests/test_online_eval.py` | online evaluation: eligibility, sampling, daily cap, failures, own trace, via the API |
 | `tests/test_evaluators.py`, `test_eval_guards.py`, `test_eval_data.py` | metrics, eval safety guards, datasets |
 | `tests/test_safety.py` | injection guard, PII masking |

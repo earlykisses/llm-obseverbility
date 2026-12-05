@@ -1,6 +1,7 @@
-"""Eval items per split: FinanceBench questions (answerable) + our unanswerable set.
+"""Eval items per split: FinanceBench questions (answerable) + our unanswerable set, and the regression set built
+from users' thumbs-down feedback (evals/feedback.py, roadmap item 9).
 
-  python -m evals.eval_data --upload        # create/refresh Langfuse datasets financebench-dev / financebench-test
+  python -m evals.eval_data --upload        # create/refresh Langfuse datasets financebench-dev / -test / -regression
 
 Item shape (Langfuse experiment format):
   input            {"question"}
@@ -15,7 +16,12 @@ from pathlib import Path
 from app.ingest.financebench import SPLIT_PATH, read_questions
 
 UNANSWERABLE_PATH = Path(__file__).parent / "datasets" / "unanswerable.jsonl"
-SPLITS = ("dev", "test")
+REGRESSION_PATH = Path(__file__).parent / "datasets" / "regression.jsonl"  # reviewed 👎 cases (evals/feedback.py)
+SPLITS = ("dev", "test")  # FinanceBench splits; "regression" is kept apart so dev numbers stay comparable
+ALL_SPLITS = (*SPLITS, "regression")
+DESCRIPTIONS = {
+    "regression": "Reviewed thumbs-down answers from users (evals/feedback.py): a human wrote each gold answer",
+}
 
 
 def dataset_name(split: str) -> str:
@@ -27,9 +33,18 @@ def load_unanswerable() -> list[dict]:
         return [json.loads(line) for line in f if line.strip()]
 
 
+def load_regression() -> list[dict]:
+    if not REGRESSION_PATH.exists():
+        return []
+    with REGRESSION_PATH.open(encoding="utf-8-sig") as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
 def load_items(split: str) -> list[dict]:
+    if split == "regression":
+        return sorted(load_regression(), key=lambda it: it["metadata"]["id"])
     if split not in SPLITS:
-        raise ValueError(f"split must be one of {SPLITS}")
+        raise ValueError(f"split must be one of {ALL_SPLITS}")
     ids = set(json.loads(SPLIT_PATH.read_text(encoding="utf-8"))[split])
     items = [
         {
@@ -79,8 +94,14 @@ def upload(split: str) -> tuple[int, int]:
     name = dataset_name(split)
     langfuse.create_dataset(
         name=name,
-        description=f"FinanceBench {split} split (answerable, CC-BY-NC-4.0 Patronus AI) + unanswerable questions",
-        metadata={"split_file": "evals/datasets/financebench_split.json"},
+        description=DESCRIPTIONS.get(
+            split, f"FinanceBench {split} split (answerable, CC-BY-NC-4.0 Patronus AI) + unanswerable questions"
+        ),
+        metadata={
+            "split_file": "evals/datasets/regression.jsonl"
+            if split == "regression"
+            else "evals/datasets/financebench_split.json"
+        },
     )
     items = load_items(split)
     current = set()
@@ -115,8 +136,11 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--upload", action="store_true")
     args = ap.parse_args()
-    for split in SPLITS:
+    for split in ALL_SPLITS:
         items = load_items(split)
+        if split == "regression" and not items:
+            print(f"{dataset_name(split)}: empty (no reviewed feedback yet; see evals/feedback.py)")
+            continue
         kinds = {k: sum(i["metadata"]["kind"] == k for i in items) for k in ("answerable", "unanswerable")}
         msg = f"{dataset_name(split)}: {len(items)} items {kinds}"
         if args.upload:

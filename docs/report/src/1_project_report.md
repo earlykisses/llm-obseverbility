@@ -614,7 +614,7 @@ Dev has 51 answerable questions (1 question = ~2 points), so differences under ~
 
 Two gaps remained on the project's main focus after the test split: the eval numbers had no error bars, and
 production monitors health but not answer quality. Thirteen items close them; the full analysis, with pitfalls and
-costs, is in `docs/EVAL_OBSERVABILITY_ROADMAP.md`. Items 1, 2, 3, 6, 10, 11 and 12 were built on 2026-12-04 (no tokens), item 7 on 2026-12-05.
+costs, is in `docs/EVAL_OBSERVABILITY_ROADMAP.md`. Items 1, 2, 3, 6, 10, 11 and 12 were built on 2026-12-04 (no tokens), items 7 and 9 on 2026-12-05.
 
 | # | Improvement | Status | Groq tokens |
 |---|---|---|---|
@@ -626,13 +626,13 @@ costs, is in `docs/EVAL_OBSERVABILITY_ROADMAP.md`. Items 1, 2, 3, 6, 10, 11 and 
 | 6 | Cost per correct answer; accuracy vs coverage | **done**: `evals/coverage.py`; $0.000795 per correct answer; gate stays 0.57 | none |
 | 7 | Online evaluation: sampled live answers judged for groundedness, exported to Prometheus | **done**: 20% of fresh answers judged after the response, ≤ 30/day; Langfuse scores, Grafana row, alert below 0.85 | ~2.35K per judged answer (measured) |
 | 8 | Golden-question canary (FinanceBench questions, cache bypassed) | proposed | ~27K/day |
-| 9 | Thumbs-down feedback becomes regression tests | proposed | none |
+| 9 | Thumbs-down feedback becomes regression tests | **done**: `evals/feedback.py` review queue (PII masked, test questions excluded) → human gold answer → separate `regression` split | none |
 | 10 | SLOs with burn-rate alerts | **done**: availability 99%, latency 95% < 8 s; fast and slow burn alerts | none |
 | 11 | Prometheus exemplars linking Grafana to Langfuse traces | **done**: latency dots open the trace | none |
 | 12 | Quota forecast alert (rolling 24 h window) | **done**: alert, dashboard panel, runbook entry | none |
 | 13 | Structured JSON logs in Loki | proposed | none |
 
-Order for the rest: 9 (feedback becomes regression tests), then the judge rubric fix found by item 2.
+Order for the rest: the judge rubric fix found by item 2, then 8 (golden-question canary).
 
 ## 12. Lessons learned
 

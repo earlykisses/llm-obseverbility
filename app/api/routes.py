@@ -6,7 +6,7 @@ import time
 from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response, status
 
 from app.api import health
-from app.api.metrics import RAG_ABSTENTIONS, RAG_ANSWERS, RAG_ROUTES, render
+from app.api.metrics import RAG_ABSTENTIONS, RAG_ANSWERS, RAG_FEEDBACK, RAG_ROUTES, render
 from app.api.ratelimit import limit_ip, limit_key
 from app.api.schemas import ChatRequest, ChatResponse, ErrorResponse, FeedbackRequest, Source
 from app.api.security import require_api_key
@@ -96,7 +96,9 @@ def chat(
 
 @router.post("/v1/feedback", status_code=204, responses=AUTH_ERRORS, tags=["rag"], dependencies=[Depends(limit_ip)])
 def feedback(body: FeedbackRequest, key_id: str = Depends(require_api_key)) -> Response:
-    """Attach a thumbs up/down to the trace of an earlier answer (Langfuse score `user_feedback`)."""
+    """Attach a thumbs up/down to the trace of an earlier answer (Langfuse score `user_feedback`).
+    A thumbs-down is a candidate regression test: `python -m evals.feedback queue` collects them for review."""
+    RAG_FEEDBACK.labels("up" if body.value else "down").inc()
     init_langfuse().create_score(
         name="user_feedback",
         value=float(body.value),
