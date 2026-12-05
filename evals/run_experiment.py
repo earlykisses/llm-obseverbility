@@ -115,6 +115,7 @@ def config_snapshot() -> dict:
         "generator": f"{s.generator_provider}/{s.generator_model}",
         "fallback": f"{s.fallback_provider}/{s.fallback_model}" if s.fallback_provider else "disabled",
         "judge": f"{s.judge_provider}/{s.judge_model}",
+        "judge_prompt": s.judge_prompt_version,  # v1 until the rubric fix is validated (evals/rejudge.py)
         "max_tokens": s.max_tokens,
         "prompt": f"{s.prompt_name}@{s.prompt_label} v{getattr(prompt, 'version', '?')}"
         + (" (fallback)" if getattr(prompt, "is_fallback", False) else ""),

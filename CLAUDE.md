@@ -14,6 +14,9 @@ health). The services run in docker compose, and the API uses GPU 0.
 
 ## Hard rules
 
+- **Change nothing without the owner's permission.** Do not change, add or remove anything in the project (code,
+  tests, docs, config, data, comments, formatting), not even the smallest bit, unless the owner asked for that exact
+  change. If something else looks worth changing, propose it and wait for a yes.
 - **Secrets live only in `.env`** (git-ignored). `.env.example` holds placeholders only. Never print, log, echo or
   commit a key. Read keys from `.env` without displaying them. The pre-commit hook `scripts/check_secrets.py` must
   pass; never bypass hooks (`--no-verify`).

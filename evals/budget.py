@@ -13,7 +13,7 @@ from app.core.observability import init_langfuse
 
 # Measured on the v0 runs (docs/results.md): tokens per call, cached tokens excluded.
 AVG_ANSWER_TOKENS = 1_750
-AVG_JUDGE_TOKENS = 2_450
+AVG_JUDGE_TOKENS = 2_750  # re-measured 2026-12-06: 104,458 tokens / 38 judge calls (evals/rejudge.py)
 JUDGED_FRACTION = 0.5  # the judge only runs on answered, answerable items (v0 dev: 17 of 51)
 SAFETY_MARGIN = 0.9  # plan against 90% of the cap
 

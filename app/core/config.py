@@ -36,6 +36,9 @@ class Settings(BaseSettings):
     fallback_model: str = "openai/gpt-oss-20b"
     judge_provider: str = "groq"
     judge_model: str = "qwen/qwen3.8-27b"  # different family than the generator -> less self-grading bias
+    # Offline judge rubric (app/rag/prompts.py JUDGE_PROMPTS). v1 = every published eval; v2 = the rubric fix from the
+    # human audit (completeness, rounding). Switch only after evals/rejudge.py shows v2 agrees better with the labels.
+    judge_prompt_version: str = "v1"
     temperature: float = 0.2
     # Measured: answers average 30 tokens + 86 reasoning (max seen 446 reasoning). 768 leaves headroom for the
     # hidden reasoning while stopping runaway generations (was 2048).

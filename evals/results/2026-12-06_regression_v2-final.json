@@ -1,0 +1,90 @@
+{
+  "label": "v2-final",
+  "split": "regression",
+  "shard": null,
+  "date": "2026-12-06",
+  "items": 1,
+  "judge": true,
+  "valid": true,
+  "problems": [],
+  "models_used": {
+    "groq/openai/gpt-oss-20b": 1
+  },
+  "duration_s": 15.1,
+  "config": {
+    "collection": "financebench_bge-base-en-v1.5_v1",
+    "embedding_model": "BAAI/bge-base-en-v1.5",
+    "embed_device": "cuda:0",
+    "chunk_tokens": 400,
+    "chunk_header": false,
+    "top_k": 4,
+    "min_relevance": 0.57,
+    "retrieval": {
+      "hybrid": false,
+      "company_filter": true,
+      "year_filter": true,
+      "reranker": "BAAI/bge-reranker-v2-m3",
+      "candidates": 30
+    },
+    "router": {
+      "enabled": true,
+      "simple_model": "openai/gpt-oss-20b"
+    },
+    "generator": "groq/openai/gpt-oss-120b",
+    "fallback": "disabled",
+    "judge": "groq/qwen/qwen3.8-27b",
+    "max_tokens": 768,
+    "prompt": "rag-answer@production v3",
+    "release": "0.1.0"
+  },
+  "metrics": {
+    "n_answerable": 1.0,
+    "n_unanswerable": 0.0,
+    "answer_accuracy": 0.0,
+    "numeric_accuracy": 0.0,
+    "page_recall@5": 0.0,
+    "page_recall@10": 0.0,
+    "page_recall@20": 0.0,
+    "doc_recall@5": 1.0,
+    "mrr@10": 0.0,
+    "false_refusal_rate": 1.0,
+    "latency_p50_s": 13.64,
+    "latency_p95_s": 13.64,
+    "routed_simple_share": 1.0,
+    "answer_accuracy_simple": 0.0,
+    "cost_usd_total": 0.000209,
+    "cost_per_answer_usd": 0.000209,
+    "judge_errors": 0.0,
+    "llm_errors": 0.0
+  },
+  "langfuse": "https://cloud.langfuse.com/project/cmwzf9hfh0229ad0gl2xycctj/experiments/results?baseline=3d591bfbfc6c279c",
+  "item_rows": [
+    {
+      "id": "fb-4495fa31dda3",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "route": "simple",
+      "latency_s": 13.637,
+      "gate_score": 0.7375,
+      "usage": {
+        "input": 1825,
+        "cached": 0,
+        "output": 242,
+        "reasoning": 224,
+        "cost_usd": 0.00020947499999999998
+      },
+      "trace_id": "7713312ea48fcfabf6c7431e9081fa62",
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 0.0,
+        "numeric_match": 0.0,
+        "abstain_correct": 0.0,
+        "correctness": 0.0
+      }
+    }
+  ]
+}

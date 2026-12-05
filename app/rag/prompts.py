@@ -47,7 +47,9 @@ RAG_PROMPT_V2 = [
 ]
 PROMPT_VERSIONS = {"v1": RAG_PROMPT_FALLBACK, "v2": RAG_PROMPT_V2}
 
-JUDGE_PROMPT = """You grade an answer to a question about company SEC filings. Return ONLY a JSON object:
+# v1: the judge of every eval so far. Audited against 76 blind human labels (2026-12-04): kappa 0.72; 6 lenient
+# calls (4 gave full marks to incomplete answers) and 6 strict ones (3 gave half marks for rounding/presentation).
+JUDGE_PROMPT_V1 = """You grade an answer to a question about company SEC filings. Return ONLY a JSON object:
 {{"correctness": 1 | 0.5 | 0, "faithfulness": 1 | 0, "reason": "<one sentence>"}}
 
 correctness - compare the ANSWER with the REFERENCE ANSWER (and its justification):
@@ -69,6 +71,44 @@ CONTEXT:
 {context}
 
 ANSWER: {answer}"""
+
+# v2 (2026-12-06): the rubric fix from the audit. Two rules made explicit, everything else unchanged:
+# - completeness: every part the question asks for must be answered for a 1 (v1 gave 1s to answers that left out a
+#   requested product, year or approximation);
+# - rounding: a computed result counts as the same when it matches at the precision of the less precise number
+#   (v1 gave 0.5 for 1.2 vs 1.17 or 24.3% vs 24.26%).
+JUDGE_PROMPT_V2 = """You grade an answer to a question about company SEC filings. Return ONLY a JSON object:
+{{"correctness": 1 | 0.5 | 0, "faithfulness": 1 | 0, "reason": "<one sentence>"}}
+
+correctness - compare the ANSWER with the REFERENCE ANSWER (and its justification):
+  First, note every part the QUESTION asks for: each figure, year, period, product, segment or company, and any
+  requested format (for example "round to two decimals", "approximately", "yes or no, and why").
+  1   = every part is answered, with the same conclusion and key figures as the reference.
+        Numbers are the same when they agree after rounding both to the precision of the less precise one:
+        1.2 and 1.17 (both 1.2), 24.3% and 24.26% (both 24.3%), $1.6 billion and $1,577 million (both 1.6 billion).
+        $1.5 billion and $1,577 million differ (1.5 vs 1.6). Units, scale and formatting may differ
+        ($1,577 million = $1.577 billion = 1577.00; 0.2426 = 24.26%). A different but valid calculation that reaches
+        the same result is fine, and so is showing the formula.
+  0.5 = partially right: the right direction or conclusion, but a key figure is missing or wrong, OR any requested
+        part is missing or answered for the wrong year or period. An answer that leaves out a requested part gets
+        at most 0.5, even if everything it does say is correct.
+  0   = wrong, contradicts the reference, refuses, or does not answer the question.
+faithfulness - judge ONLY against the CONTEXT passages, ignoring the reference:
+  1 = every figure and fact in the ANSWER appears in, or is computed from, the CONTEXT.
+  0 = the ANSWER states figures or facts that are not in the CONTEXT.
+In "reason", name any missing part or mismatched figure.
+
+QUESTION: {question}
+
+REFERENCE ANSWER: {reference}
+REFERENCE JUSTIFICATION: {justification}
+
+CONTEXT:
+{context}
+
+ANSWER: {answer}"""
+JUDGE_PROMPTS = {"v1": JUDGE_PROMPT_V1, "v2": JUDGE_PROMPT_V2}
+JUDGE_PROMPT = JUDGE_PROMPT_V1  # kept for existing imports; evals pick the version from JUDGE_PROMPT_VERSION
 
 # Online evaluation (app/rag/online_eval.py): live traffic has no reference answer, so this judge grades only what can
 # be checked against the retrieved passages. Groundedness uses the offline "faithfulness" definition, so the two can

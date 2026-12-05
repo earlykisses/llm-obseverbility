@@ -21,8 +21,9 @@ import unicodedata
 
 from langfuse import Evaluation
 
+from app.core.config import get_settings
 from app.rag.llm import LLMUnavailableError, complete
-from app.rag.prompts import JUDGE_PROMPT
+from app.rag.prompts import JUDGE_PROMPTS
 
 ABSTAIN_RE = re.compile(
     r"\b(i don'?t know|i can'?t help|not (?:mentioned|available|provided|disclosed|in the (?:provided )?"
@@ -128,36 +129,57 @@ def has_citation(*, output, expected_output, **_):
     return Evaluation(name="has_citation", value=float(bool(CITATION_RE.search(output.get("answer") or ""))))
 
 
+def parse_judge(text: str) -> dict:
+    """{"correctness"?, "faithfulness"?, "reason"} from the judge's reply; scores clamped to [0, 1]."""
+    match = re.search(r"\{.*\}", text or "", re.S)
+    data = json.loads(match.group(0)) if match else {}
+    out = {"reason": str(data.get("reason", ""))[:500]}
+    for key in ("correctness", "faithfulness"):
+        value = data.get(key)
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            out[key] = min(max(float(value), 0.0), 1.0)
+    return out
+
+
+def judge_answer(
+    question: str, reference: str, justification: str, contexts: list[str], answer: str, version: str | None = None
+) -> dict:
+    """One judge call (JUDGE_PROMPTS[version], default JUDGE_PROMPT_VERSION). Raises LLMUnavailableError or
+    json.JSONDecodeError; shared by the eval evaluator and evals/rejudge.py, so both grade exactly the same way."""
+    version = version or get_settings().judge_prompt_version
+    prompt = JUDGE_PROMPTS[version].format(
+        question=question,
+        reference=reference or "",
+        justification=justification or "-",
+        context="\n\n".join(f"[{i}] {c}" for i, c in enumerate(contexts, 1)) or "(none)",
+        answer=answer or "",
+    )
+    resp = complete([{"role": "user", "content": prompt}], name="llm-judge", role="judge", temperature=0)
+    return {**parse_judge(resp.text), "raw": resp.text[:200], "usage": resp.usage}
+
+
 def llm_judge(*, input, output, expected_output, **_):
     """One judge call per answered, answerable item: correctness vs reference + faithfulness vs context."""
     if expected_output.get("should_abstain"):
         return []
     if is_abstain(output) or output.get("status") != "ok":
         return Evaluation(name="correctness", value=0.0, comment=f"no answer (status={output.get('status')})")
-    prompt = JUDGE_PROMPT.format(
-        question=input["question"],
-        reference=expected_output.get("answer") or "",
-        justification=expected_output.get("justification") or "-",
-        context="\n\n".join(f"[{i}] {c}" for i, c in enumerate(output.get("contexts", []), 1)) or "(none)",
-        answer=output.get("answer") or "",
-    )
     try:
-        resp = complete([{"role": "user", "content": prompt}], name="llm-judge", role="judge", temperature=0)
-        match = re.search(r"\{.*\}", resp.text, re.S)
-        data = json.loads(match.group(0)) if match else {}
+        verdict = judge_answer(
+            input["question"],
+            expected_output.get("answer") or "",
+            expected_output.get("justification") or "",
+            output.get("contexts", []),
+            output.get("answer") or "",
+        )
     except (LLMUnavailableError, json.JSONDecodeError) as exc:
         return Evaluation(name="judge_error", value=1.0, comment=str(exc)[:300])
-    reason = str(data.get("reason", ""))[:500]
-    evals = []
-    if isinstance(data.get("correctness"), (int, float)):
-        evals.append(
-            Evaluation(name="correctness", value=min(max(float(data["correctness"]), 0.0), 1.0), comment=reason)
-        )
-    if isinstance(data.get("faithfulness"), (int, float)):
-        evals.append(
-            Evaluation(name="faithfulness", value=min(max(float(data["faithfulness"]), 0.0), 1.0), comment=reason)
-        )
-    return evals or Evaluation(name="judge_error", value=1.0, comment=f"unparseable: {resp.text[:200]}")
+    evals = [
+        Evaluation(name=key, value=verdict[key], comment=verdict["reason"])
+        for key in ("correctness", "faithfulness")
+        if key in verdict
+    ]
+    return evals or Evaluation(name="judge_error", value=1.0, comment=f"unparseable: {verdict['raw']}")
 
 
 ITEM_EVALUATORS = [retrieval, numeric_match, abstain_correct, has_citation]

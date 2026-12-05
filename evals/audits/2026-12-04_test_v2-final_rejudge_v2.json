@@ -1,0 +1,538 @@
+{
+  "prompt": "v2",
+  "judge_model": "qwen/qwen3.8-27b",
+  "verdicts": {
+    "financebench_id_00070": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies negative working capital of -$1,561M using the correct figures from the context, matching the reference answer.",
+      "usage": {
+        "input": 2813,
+        "cached": 0,
+        "output": 48,
+        "reasoning": 0,
+        "cost_usd": 0.0024424
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_00216": {
+      "correctness": 0.0,
+      "faithfulness": 1.0,
+      "reason": "The answer incorrectly states that the quick ratio cannot be calculated from the provided context, whereas the reference answer provides a specific value (0.54) and conclusion, implying the necessary data was available or the question assumes it is derivable/known in the context of the grading task.",
+      "usage": {
+        "input": 2438,
+        "cached": 0,
+        "output": 77,
+        "reasoning": 0,
+        "cost_usd": 0.0022584000000000003
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_00382": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies Las Vegas Strip Resorts as the region with the highest EBITDAR contribution and provides accurate figures from the context that support this conclusion.",
+      "usage": {
+        "input": 2900,
+        "cached": 0,
+        "output": 51,
+        "reasoning": 0,
+        "cost_usd": 0.002524
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_00460": {
+      "correctness": 0.5,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies a decrease and provides accurate figures for Best Buy-brand stores specifically (930 to 907), but the reference answer and question context imply total domestic segment stores (982 to 969), making the specific brand count a partial answer that misses the total scope.",
+      "usage": {
+        "input": 2719,
+        "cached": 0,
+        "output": 84,
+        "reasoning": 0,
+        "cost_usd": 0.0025112000000000003
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_00476": {
+      "correctness": 0.0,
+      "faithfulness": 0.0,
+      "reason": "The answer incorrectly lists debt issuances as registered securities, whereas the reference states there are none registered under Section 12(b), and the context does not support the claim that these specific issuances are registered to trade on a national exchange.",
+      "usage": {
+        "input": 2679,
+        "cached": 0,
+        "output": 68,
+        "reasoning": 0,
+        "cost_usd": 0.0024152
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_00566": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly concludes that debt decreased and provides figures ($150.9 billion vs ~$150.6 billion) that align with the reference conclusion and are supported by the context passages.",
+      "usage": {
+        "input": 2130,
+        "cached": 0,
+        "output": 61,
+        "reasoning": 0,
+        "cost_usd": 0.001948
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_00601": {
+      "correctness": 0.0,
+      "faithfulness": 1.0,
+      "reason": "The answer attributes the reduction to exchange-rate movements based on Context [1], whereas the Reference Answer and Context [2] (which aligns with the Reference's fiscal year mapping) identify lower incentive compensation and store payroll as the primary drivers.",
+      "usage": {
+        "input": 2378,
+        "cached": 0,
+        "output": 68,
+        "reasoning": 0,
+        "cost_usd": 0.0021744
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_00669": {
+      "correctness": 0.0,
+      "faithfulness": 1.0,
+      "reason": "The answer refuses to answer the question by claiming the data is missing, whereas the reference answer provides specific drivers for the gross margin change.",
+      "usage": {
+        "input": 3074,
+        "cached": 0,
+        "output": 47,
+        "reasoning": 0,
+        "cost_usd": 0.0026472
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_00685": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies that gross margins are consistent (fluctuations < 2%) and provides the specific historical figures from the context which support this conclusion, aligning with the reference's conclusion of consistency.",
+      "usage": {
+        "input": 3245,
+        "cached": 0,
+        "output": 61,
+        "reasoning": 0,
+        "cost_usd": 0.00284
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_00859": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies cross-currency swaps as having the highest notional value ($32.5 billion) and provides accurate figures for the other instruments, all of which are supported by the context.",
+      "usage": {
+        "input": 2353,
+        "cached": 0,
+        "output": 60,
+        "reasoning": 0,
+        "cost_usd": 0.0021224
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_00917": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies the primary driver of the operating margin change (amortization of intangible assets from the Xilinx acquisition) and provides the correct operating income figures ($3.6B in 2021 to $1.3B in 2022) found in the context, while also addressing the utility of the metric as requested.",
+      "usage": {
+        "input": 2362,
+        "cached": 0,
+        "output": 93,
+        "reasoning": 0,
+        "cost_usd": 0.0022616000000000003
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_00995": {
+      "correctness": 0.5,
+      "faithfulness": 1.0,
+      "reason": "The answer omits specific product categories listed in the reference, such as chipsets for desktop/notebook PCs and embedded CPUs/GPUs/APUs, and incorrectly includes 'software platforms' and 'IP licensing' as major products/services, which are not listed in the reference answer's scope of major products.",
+      "usage": {
+        "input": 2540,
+        "cached": 0,
+        "output": 84,
+        "reasoning": 0,
+        "cost_usd": 0.002368
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_01077": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies the two acquisitions in FY2022 with accurate figures and correctly states that no acquisitions are described for FY2023 and FY2021 in the provided context, matching the reference conclusion.",
+      "usage": {
+        "input": 2455,
+        "cached": 0,
+        "output": 66,
+        "reasoning": 0,
+        "cost_usd": 0.002228
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_01091": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies that Boeing has ongoing legal battles related to the 737 MAX accidents (Lion Air and Ethiopian Airlines) as stated in the reference, and all facts and figures cited are supported by the provided context.",
+      "usage": {
+        "input": 2440,
+        "cached": 0,
+        "output": 66,
+        "reasoning": 0,
+        "cost_usd": 0.002216
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_01148": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies the packaging industry and lists the specific product types and sectors mentioned in the context, matching the reference conclusion.",
+      "usage": {
+        "input": 2264,
+        "cached": 0,
+        "output": 45,
+        "reasoning": 0,
+        "cost_usd": 0.0019912000000000003
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_01244": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies that CVS paid dividends in Q2 FY2022 and cites the correct amount of $0.55 per share, which is supported by the context stating the quarterly dividend for 2022 was $0.55.",
+      "usage": {
+        "input": 2175,
+        "cached": 0,
+        "output": 73,
+        "reasoning": 0,
+        "cost_usd": 0.002032
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_01279": {
+      "correctness": 0.5,
+      "faithfulness": 1.0,
+      "reason": "The answer incorrectly states that financing activities 'lost the least' cash flow, whereas the context shows investing activities had a positive cash flow of $1,999 million (meaning they brought in cash rather than losing it), making the comparison in the final sentence factually wrong regarding the 'lost the least' criterion.",
+      "usage": {
+        "input": 2524,
+        "cached": 0,
+        "output": 86,
+        "reasoning": 0,
+        "cost_usd": 0.0023631999999999998
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_01328": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies the restructuring costs as $411 million for FY2022, which matches the reference answer and is supported by the provided context passages.",
+      "usage": {
+        "input": 2594,
+        "cached": 0,
+        "output": 54,
+        "reasoning": 0,
+        "cost_usd": 0.0022912
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_01351": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies the effective tax rates for FY2021 (24.6%) and FY2022 (21.6%) and calculates the change (3.0 percentage points), matching the reference and context.",
+      "usage": {
+        "input": 2380,
+        "cached": 0,
+        "output": 69,
+        "reasoning": 0,
+        "cost_usd": 0.00218
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_01482": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies that the proposal was defeated and provides the exact voting figures found in the context.",
+      "usage": {
+        "input": 2644,
+        "cached": 0,
+        "output": 40,
+        "reasoning": 0,
+        "cost_usd": 0.0022752000000000002
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_01488": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies the Consumer Health business segment and the date, matching the reference and supported by the context.",
+      "usage": {
+        "input": 2106,
+        "cached": 0,
+        "output": 42,
+        "reasoning": 0,
+        "cost_usd": 0.0018528000000000001
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_01858": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies the stable trend and cites the specific consecutive years of dividend increases (61 as of 2018 and 65 as of 2023) found in the context, matching the reference conclusion.",
+      "usage": {
+        "input": 2295,
+        "cached": 0,
+        "output": 68,
+        "reasoning": 0,
+        "cost_usd": 0.002108
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_01935": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies the key agenda as the entry into supplemental indentures for the 2026 and 2028 notes, matching the reference answer's core facts and figures found in the context.",
+      "usage": {
+        "input": 2493,
+        "cached": 0,
+        "output": 63,
+        "reasoning": 0,
+        "cost_usd": 0.0022464
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_02049": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies that VaR decreased, citing the $7 million drop and the specific drivers (Credit Portfolio and fixed income) found in the context, and accurately references the graph data.",
+      "usage": {
+        "input": 2217,
+        "cached": 0,
+        "output": 58,
+        "reasoning": 0,
+        "cost_usd": 0.0020056
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_02419": {
+      "correctness": 0.0,
+      "faithfulness": 1.0,
+      "reason": "The answer incorrectly states that Pfizer is not spinning off any segments, contradicting the reference answer and the context which explicitly mentions costs incurred for separating Upjohn through Q2 2023.",
+      "usage": {
+        "input": 2442,
+        "cached": 0,
+        "output": 59,
+        "reasoning": 0,
+        "cost_usd": 0.0021896000000000003
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_03031": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly calculates net working capital as $5,818 million using the figures provided in the context, matching the reference answer exactly.",
+      "usage": {
+        "input": 2869,
+        "cached": 0,
+        "output": 49,
+        "reasoning": 0,
+        "cost_usd": 0.0024912000000000003
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_03282": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies the total current liabilities for FY2017 as $5,466.3 million, which matches the reference value of $5,466.00 million (rounded) and is directly supported by the context.",
+      "usage": {
+        "input": 2872,
+        "cached": 0,
+        "output": 72,
+        "reasoning": 0,
+        "cost_usd": 0.0025856
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_03718": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly calculates the 2-year CAGR using the total net sales figures from the provided context, matching the reference answer of 0.4%.",
+      "usage": {
+        "input": 3124,
+        "cached": 0,
+        "output": 52,
+        "reasoning": 0,
+        "cost_usd": 0.0027072000000000003
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_04171": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies the accounts payable figure from the context ($302,578 thousand) and converts it to USD millions ($302.6 million), which matches the reference answer ($303.00) within acceptable rounding precision.",
+      "usage": {
+        "input": 3293,
+        "cached": 0,
+        "output": 73,
+        "reasoning": 0,
+        "cost_usd": 0.0029264
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_04417": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies the FY2019 merchandise inventories as $5,409 million, which matches the reference answer and is directly supported by the provided balance sheet context.",
+      "usage": {
+        "input": 3485,
+        "cached": 0,
+        "output": 58,
+        "reasoning": 0,
+        "cost_usd": 0.00302
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_04660": {
+      "correctness": 0.0,
+      "faithfulness": 1.0,
+      "reason": "The answer incorrectly uses 'Other current assets' and 'Other current liabilities' instead of the total current assets and total current liabilities figures provided in the context.",
+      "usage": {
+        "input": 3429,
+        "cached": 0,
+        "output": 51,
+        "reasoning": 0,
+        "cost_usd": 0.0029472
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_04784": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies the FY2018 and FY2019 operating income margins from the consolidated data in the context and calculates the correct change of 0.2%.",
+      "usage": {
+        "input": 2594,
+        "cached": 0,
+        "output": 58,
+        "reasoning": 0,
+        "cost_usd": 0.0023072
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_04980": {
+      "correctness": 0.5,
+      "faithfulness": 1.0,
+      "reason": "The answer provides the exact figure of $4,625 million, but rounds it to $4.63 billion, which differs from the reference answer of $4.60 billion (likely due to the reference using a different rounding convention or source precision, though $4.625 rounds to $4.63).",
+      "usage": {
+        "input": 2850,
+        "cached": 0,
+        "output": 91,
+        "reasoning": 0,
+        "cost_usd": 0.002644
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_06247": {
+      "correctness": 0.5,
+      "faithfulness": 1.0,
+      "reason": "The calculated DPO is 42.71, which differs from the reference answer of 42.69, likely due to rounding differences in intermediate steps or the specific precision of the reference calculation.",
+      "usage": {
+        "input": 2558,
+        "cached": 0,
+        "output": 65,
+        "reasoning": 0,
+        "cost_usd": 0.0023064
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_06655": {
+      "correctness": 0.5,
+      "faithfulness": 1.0,
+      "reason": "The calculated DPO is 93.91, which differs from the reference answer of 93.86.",
+      "usage": {
+        "input": 3201,
+        "cached": 0,
+        "output": 48,
+        "reasoning": 0,
+        "cost_usd": 0.0027528
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_07661": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies the cash flow from operating activities as $381.6 million, which matches the reference value of $382.00 million within acceptable rounding precision, and the figure is explicitly stated in the provided context.",
+      "usage": {
+        "input": 3633,
+        "cached": 0,
+        "output": 69,
+        "reasoning": 0,
+        "cost_usd": 0.0031824
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_09724": {
+      "correctness": 0.5,
+      "faithfulness": 1.0,
+      "reason": "The calculated figure of 39.8% differs from the reference answer of 39.7% (15,357/38,655 = 39.728%, which rounds to 39.7% at one decimal place).",
+      "usage": {
+        "input": 2393,
+        "cached": 0,
+        "output": 81,
+        "reasoning": 0,
+        "cost_usd": 0.0022384
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    },
+    "financebench_id_10285": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies the figure $12,645 million from the provided context, matching the reference answer exactly.",
+      "usage": {
+        "input": 3094,
+        "cached": 0,
+        "output": 45,
+        "reasoning": 0,
+        "cost_usd": 0.0026552000000000004
+      },
+      "date": "2026-12-06",
+      "passages": 4
+    }
+  }
+}
