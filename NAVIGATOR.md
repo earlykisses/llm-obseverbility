@@ -24,6 +24,13 @@ and every file in the project.
 | Run the project on a new laptop, step by step | [docs/HANDOVER.md](docs/HANDOVER.md) (also `.docx` / `.pdf`) |
 | Know the rules before changing anything (secrets, quotas, quirks) | [CLAUDE.md](CLAUDE.md) |
 | Know what to do when an alert fires | [docs/runbook.md](docs/runbook.md) |
+| Know what the product must do: users, goals, requirements, success metrics | [docs/prd.md](docs/prd.md) |
+| See every technology, its version and why it was chosen | [docs/tech_stack.md](docs/tech_stack.md) |
+| See how the system fits together: request path, retrieval, ingestion, evals | [docs/architecture.md](docs/architecture.md) |
+| See what is stored where: Qdrant, Redis keys, Langfuse, metrics, data files | [docs/database_schema.md](docs/database_schema.md) |
+| Call the API: endpoints, fields, statuses, errors, examples | [docs/api_documentation.md](docs/api_documentation.md) |
+| Follow what each kind of user does, step by step | [docs/user_flow.md](docs/user_flow.md) |
+| See what is done, in progress and still open | [docs/task.md](docs/task.md) |
 
 ### Configure and run
 
@@ -273,6 +280,9 @@ llm-observability/
 | `docs/RAG_ARCHITECTURE_OPTIONS.md` | retrieval architecture analysis: bi- vs cross-encoder, dense vs hybrid, production financial RAG, PageIndex, path to ~80% |
 | `docs/EVAL_OBSERVABILITY_ROADMAP.md` | 13 proposed eval and observability improvements: what each answers, how it fits the code, pitfalls, token cost |
 | `docs/runbook.md` | one section per alert |
+| `docs/prd.md`, `tech_stack.md`, `architecture.md` | product requirements; technologies and versions; system design |
+| `docs/database_schema.md`, `api_documentation.md` | stored data (Qdrant, Redis, Langfuse, metrics, files); the HTTP API |
+| `docs/user_flow.md`, `task.md` | step-by-step flows per user; done, in progress and open tasks |
 | `docs/HANDOVER.*` | setup guide for a new owner |
 | `docs/report/*` | report, SDD, SSD (Markdown, Word, PDF), diagrams and build scripts |
 | `data/manifest.json` | the 84 indexed filings with checksums |

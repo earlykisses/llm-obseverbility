@@ -95,6 +95,13 @@ First time on a new machine: [Setup](#setup-windows--powershell) below, or the s
 | [Measured results](docs/results.md) | see every run, its config and what it decided |
 | [Evaluation and observability roadmap](docs/EVAL_OBSERVABILITY_ROADMAP.md) | see the 13 planned improvements; 9 are done |
 | [Runbook](docs/runbook.md) | handle a firing alert (one section per alert) |
+| [Product requirements](docs/prd.md) | see the users, goals, requirements and success metrics |
+| [Tech stack](docs/tech_stack.md) | see every technology, its version and why it was chosen |
+| [Architecture](docs/architecture.md) | see how the parts fit: request path, retrieval, ingestion, evaluation |
+| [Data stores and schemas](docs/database_schema.md) | see what is stored in Qdrant, Redis, Langfuse, Prometheus and files |
+| [API documentation](docs/api_documentation.md) | call the API: endpoints, fields, statuses, errors, examples |
+| [User flows](docs/user_flow.md) | follow what each kind of user does, step by step |
+| [Tasks](docs/task.md) | see what is done, in progress and still open |
 | [Handover guide](docs/HANDOVER.md) | set the project up on a new laptop |
 | [Prompt versions](docs/PROMPTS.md) | see every prompt version, what changed, results and rollback |
 | [RAG architecture options](docs/RAG_ARCHITECTURE_OPTIONS.md) | compare this design with production financial RAG and vectorless retrieval |
