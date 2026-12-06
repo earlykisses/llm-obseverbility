@@ -135,7 +135,7 @@ llm-observability/
 ├── evals/                eval runners, evaluators, datasets, results
 ├── loadtest/             Locust load test, cache pre-warm, failure-drill probe
 ├── scripts/              snapshot/restore, prompts, prices, CI lock, secret scanner, benchmarks
-├── tests/                231 unit tests (no network)
+├── tests/                241 unit tests (no network)
 ├── docker/               API Dockerfile, Prometheus config, Grafana dashboards and alerts
 ├── .github/              CI workflows and shared actions
 ├── docs/                 results, runbook, handover guide, report (Markdown, Word, PDF)

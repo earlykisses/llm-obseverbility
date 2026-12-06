@@ -66,7 +66,7 @@ Full method, every run and the bugs each test found: [docs/results.md](docs/resu
 | Prompt-injection guard | regex + local DeBERTa classifier: recall **0% → 36.7%**, precision 100%, 0 of 180 real questions blocked. A partial layer: the LLM has no tools and no secrets in its prompt, which limits what a missed injection can do |
 | API image | **14.5 → 11.8 GB** (Triton and unlinked CUDA libraries removed, fp16 weights), outputs unchanged |
 | GPU | embedding 211 vs 4.9 chunks/s on CPU (**43x**); CPU and GPU retrieval give identical eval results, so CI runs on CPU |
-| CI | lint, secret scan and 231 tests on every push; a retrieval quality gate on a Qdrant snapshot (no LLM calls) |
+| CI | lint, secret scan and 241 tests on every push; a retrieval quality gate on a Qdrant snapshot (no LLM calls) |
 
 ## Limits
 
