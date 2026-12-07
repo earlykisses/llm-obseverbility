@@ -35,9 +35,9 @@ health). The services run in docker compose, and the API uses GPU 0.
 ## Commands (Windows, PowerShell 5.1)
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q                      # 263 tests, no network or keys needed
+.\.venv\Scripts\python.exe -m pytest -q                      # 286 tests, no network or keys needed
 .\.venv\Scripts\pre-commit.exe run --all-files               # ruff, YAML/JSON, large files, secret scan
-docker compose up -d                                         # qdrant, redis, exporter, prometheus, grafana, api
+docker compose up -d                                         # qdrant, redis, exporter, prometheus, grafana, loki, alloy, api
 docker compose -f compose.yaml -f compose.loadtest.yaml up -d api   # load-test config; revert: docker compose up -d api
 python -m app.api                                            # API on the laptop instead of the container
 python -m app.ingest.pipeline                                # (re)index; --force, --no-alias
@@ -47,6 +47,8 @@ python -m evals.compare <run.json> [<other.json>]            # 95% CIs; paired s
 python -m evals.coverage <run.json> [--backfill]            # cost per correct answer, gate sweep (no tokens)
 python -m evals.audit prepare|score <run.json|labels>        # blind labelling sheet; judge kappa + error taxonomy
 python -m evals.rejudge run|compare <labels> --prompt v2     # re-grade the labelled answers with another judge rubric
+python -m evals.run_conversations --mode retrieval|full --label <name>  # multi-turn set (retrieval: no tokens)
+python -m app.rag.canary                                     # golden-question canary once (~7K tokens)
 python -m evals.feedback queue|add <sheet>|upload            # thumbs-down -> review sheet -> regression set
 python -m loadtest.probe                                     # one request per path, use during a failure drill
 python -m scripts.lock_ci                                    # after re-locking requirements/dev.txt
@@ -74,7 +76,8 @@ Install with `--torch-backend cu132` locally and `cpu` in CI.
 - **RAM is 16 GB.** Keep `PARSE_WORKERS` at 4 or lower; 15 workers crashed ingestion. Stop the api container before
   running heavy CPU jobs.
 - **Grafana provisioning expands `$`.** Write `$$` in alert titles and annotations. Reload alerts with
-  `POST /api/admin/provisioning/alerting/reload`, and Prometheus with `POST :9090/-/reload`.
+  `POST /api/admin/provisioning/alerting/reload`, and Prometheus with `docker compose kill -s SIGHUP prometheus`
+  (its unauthenticated `/-/reload` is off since 2026-12-07).
 - **Docker Desktop can hang under memory pressure,** which breaks `host.docker.internal` and the CLI. Restart it,
   with the owner's OK.
 - **Evals on the laptop need free memory.** Stop the api container and any other project's servers first: on 2026-12-01 an MLflow UI plus an API (~4.6 GB) made Docker Desktop restart mid-eval. After such a restart a container can be healthy but unreachable from Windows (dead port forward); `docker compose restart <service>` fixes it (runbook).
@@ -95,6 +98,7 @@ api (FastAPI, 1 uvicorn worker, GPU 0)
   LLM: gpt-oss-120b → fallback gpt-oss-20b (Groq, OpenAI-compatible client wrapped by langfuse.openai)
 qdrant (alias "docs" → financebench_bge-base-en-v1.5_v1), redis (cache, history, rate limits, online-eval daily cap)
 prometheus → grafana (2 dashboards, 19 alert rules as code: SLO burn rates, online groundedness, golden-question canary; latency exemplars link to Langfuse traces); Langfuse Cloud (traces, scores, prompts, datasets)
+api JSON log file (LOG_FILE) → alloy (read-only, no Docker socket) → loki (7 d) → grafana; trace_id links to Langfuse
 ```
 
 Key modules:

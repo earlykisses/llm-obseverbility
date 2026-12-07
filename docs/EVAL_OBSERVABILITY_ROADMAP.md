@@ -1,6 +1,6 @@
 # Evaluation and observability roadmap: 13 improvements
 
-Status (2026-12-07): **items 1, 2, 3, 6, 7, 8, 9, 10, 11 and 12 are done** (results in `docs/results.md`); the judge rubric fix that followed item 2 was measured and not adopted. Only item 7 spends tokens: ~2.4K judge tokens per sampled live answer, capped per day. The others are proposed.
+Status (2026-12-07): **items 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12 and 13 are done; item 4 (noise floor) is left** (results in `docs/results.md`); the judge rubric fix that followed item 2 was measured and not adopted. Only item 7 spends tokens: ~2.4K judge tokens per sampled live answer, capped per day. The others are proposed.
 
 The system already measures answer quality offline (LLM judge, numeric matcher, faithfulness, hallucination, page
 recall) and system health online (Prometheus, Grafana, 13 alerts, Langfuse traces). Two gaps remain:
@@ -146,6 +146,13 @@ on a follow-up).
 the test split.
 
 **Cost.** ~20–40 items, a few thousand tokens per run.
+
+**Status: done (2026-12-07).** `evals/datasets/conversations.jsonl` (18 conversations, 28 turns, dev filings only) and
+`evals/run_conversations.py` (retrieval mode: no LLM calls; full mode: answers, no cache, no fallback, budget
+pre-flight). Not stored as a Langfuse dataset: each conversation is a Langfuse session instead, and the checks need no
+judge. Full run: 18/28 turns; carry-over 10/10, topic switches 6/6; the small model refuses short questions (6 of 7
+wrong numbers), "Lockheed"/"MSFT" are not aliases, and 2 of 3 ambiguous questions got a guess. Details in
+`docs/results.md`.
 
 ### 6. Cost per correct answer; accuracy vs coverage
 
@@ -362,6 +369,11 @@ Example: 160K used in the window, burning 20K/hour, so 40K remaining lasts ~2 h.
 
 **Cost.** One day; no tokens.
 
+**Status: done (2026-12-07).** The API writes its JSON log lines to a rotated file too (`LOG_FILE`); Grafana Alloy
+tails it read-only (no Docker socket) into Loki 3.7.11 (7-day retention, labels `service` and `level`); Grafana's Loki
+datasource turns each `trace_id` into a Langfuse link; a "Logs" dashboard row; Prometheus scrapes Loki and Alloy.
+Measured memory: Loki 97 MiB, Alloy 230 MiB.
+
 ## Recommended order
 
 1. **Items 1, 2 and 3.** Free, fast, and they make every number already published defensible. *(Done.)*
@@ -369,6 +381,6 @@ Example: 160K used in the window, burning 20K/hour, so 40K remaining lasts ~2 h.
 3. **Items 12 and 10.** Better alerts for the failures this project actually had (quota, outages). *(Done.)*
 4. **Items 8, 9, 6, 5, 4 and 13** as time and quota allow. *(6 and 9 done.)* The judge rubric fix from item 2 was
    tried on 2026-12-07 and not adopted: judge prompt v2 agreed with the 76 human labels exactly as often as v1
-   (kappa 0.72 both; `docs/results.md`, "Judge rubric fix"). Item 8 is done (2026-12-07). Next: 5, 4, 13.
+   (kappa 0.72 both; `docs/results.md`, "Judge rubric fix"). Items 8, 5 and 13 are done (2026-12-07). Left: 4, which needs a full day of quota.
 
 Results of each item go into `docs/results.md`, with what was measured and why, like every other change.

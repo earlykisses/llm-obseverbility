@@ -81,6 +81,7 @@ class Settings(BaseSettings):
     injection_classifier: str = ""
     injection_threshold: float = 0.5
     log_json: bool = True
+    log_file: str = ""  # also write JSON logs here, rotated (compose: /var/log/rag/api.log, tailed into Loki)
 
     # --- Redis: rate limits, response cache, chat history -------------------
     redis_url: str = "redis://127.0.0.1:6379/0"  # compose network: redis://redis:6379/0

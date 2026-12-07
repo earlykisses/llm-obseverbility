@@ -8,10 +8,15 @@ check the Groq budget before any eval; record each measured result in `docs/resu
 
 ## In progress
 
-Nothing. Next proposed: the five lower-severity security findings, or roadmap item 5.
+Nothing. Left on the roadmap: item 4 (noise floor, a full day of quota).
 
 ## Done recently
 
+- [x] **Roadmap item 5: multi-turn and robustness set**, 2026-12-07 (`evals/run_conversations.py`): 28 turns;
+      carry-over and topic switches all pass; findings: small-model refusals on short questions, missing aliases
+      ("Lockheed", "MSFT"), guesses on questions with no company.
+- [x] **Roadmap item 13: logs in Loki**, 2026-12-07: API log file → Alloy → Loki → Grafana, trace_id links.
+- [x] **Five lower-severity security findings**, 2026-12-07 (see below).
 - [x] **Roadmap item 8: golden-question canary**, 2026-12-07 (`app/rag/canary.py`): 4 dev questions every 6 h,
       2 alert rules (19 in total), dashboard row, runbook sections; live run 4/4 pass.
 - [x] **Judge rubric fix** (follow-up to roadmap items 2 and 3), 2026-12-07: judge prompt v2 (completeness and
@@ -23,17 +28,24 @@ Nothing. Next proposed: the five lower-severity security findings, or roadmap it
 
 | # | Task | Question it answers | Groq tokens | Effort |
 |---|---|---|---|---|
-| 5 | Multi-turn and robustness sets | Does it work in real conversations? | small | ½ day + runs |
 | 4 | Noise floor (repeat runs) | How much does a score move by itself? | ~107K per dev rerun | 1 day of quota |
-| 13 | Structured logs + Loki | What exactly happened in this request? | none | 1 day (+RAM) |
 
-## Open: security review findings (2026-12-04)
+## Security review findings (2026-12-04): all fixed
 
 - [x] The chat UI at `/ui` called the API with the server's own key and had no login. Fixed 2026-12-07: login
       (`UI_USERNAME` / `UI_PASSWORD`), disabled without a password, 10 login attempts a minute per IP.
 - [x] Client-sent `history` skipped the injection guard and had no total length cap. Fixed 2026-12-07: every
       client-sent message is guarded (user and assistant), 16,000 characters in total.
-- [ ] Five lower-severity findings from the same review.
+- [x] Five lower-severity findings, fixed 2026-12-07: client `user_id`s namespaced under the API key; feedback only
+      on the caller's own answers; Prometheus lifecycle endpoints off; `/ready` terse in production; unused secrets
+      blanked in the api container.
+- [ ] Deployment notes (not findings): set `APP_ENV=production`; behind a proxy, trust forwarded IPs only from it.
+
+## Open: findings from the multi-turn set (accuracy work, outside the current scope)
+
+- [ ] gpt-oss-20b (simple route) answers "I don't know" to short questions whose filing was retrieved.
+- [ ] Aliases for short names and tickers ("Lockheed", "MSFT"); typo-tolerant company names.
+- [ ] A prompt rule to ask which company when a question names none.
 
 ## Open: decisions for the owner
 
@@ -68,3 +80,5 @@ Nothing. Next proposed: the five lower-severity security findings, or roadmap it
 | Roadmap 11 | Latency exemplars link metrics to Langfuse traces |
 | Roadmap 12 | Groq quota forecast alert |
 | Roadmap 8 | Golden-question canary: 4 known questions every 6 h, alert on 2 wrong runs in a row |
+| Roadmap 5 | Multi-turn and robustness set: 18 conversations, retrieval and full modes |
+| Roadmap 13 | Logs in Loki via Alloy (no Docker socket), trace_id links to Langfuse |

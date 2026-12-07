@@ -1679,6 +1679,77 @@
         "overrides": []
       },
       "description": "pass, wrong_answer, wrong_source, refused (quality); fallback, outage (availability, covered by other alerts)."
+    },
+    {
+      "id": 48,
+      "type": "row",
+      "title": "Logs (Loki): what exactly happened. JSON lines, trace_id links to Langfuse",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 100,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 49,
+      "type": "timeseries",
+      "title": "Log lines per minute by level",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 101,
+        "w": 8,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (level) (count_over_time({service=\"rag-api\"}[1m]))",
+          "legendFormat": "{{level}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "description": "One INFO line per request (access log) plus app events. A rise in WARNING/ERROR is the cue to read the lines on the right."
+    },
+    {
+      "id": 50,
+      "type": "logs",
+      "title": "Warnings and errors (newest first; trace_id opens the Langfuse trace)",
+      "datasource": {
+        "type": "loki",
+        "uid": "loki"
+      },
+      "gridPos": {
+        "x": 8,
+        "y": 101,
+        "w": 16,
+        "h": 9
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "{service=\"rag-api\", level=~\"WARNING|ERROR|CRITICAL\"}"
+        }
+      ],
+      "options": {
+        "showTime": true,
+        "wrapLogMessage": true,
+        "sortOrder": "Descending",
+        "enableLogDetails": true
+      },
+      "description": "Search everything in Explore: {service=\"rag-api\"} | json | route=\"/v1/chat\" | status >= 500, or by request_id from a client's X-Request-ID."
     }
   ]
 }

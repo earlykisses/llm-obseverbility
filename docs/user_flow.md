@@ -71,8 +71,10 @@ flowchart LR
 3. For latency, a dot on the latency panel links to the Langfuse trace of that request.
 4. The trace shows each step: guardrail, cache lookup, retrieval (filters, scores, timings), route, generation
    (model, tokens, cost, fallback).
-5. The runbook (`docs/runbook.md`) has one section per alert: what it means, how to confirm, what to do.
-6. During a drill or after a fix, `python -m loadtest.probe` sends one request per path and `/ready`.
+5. For the exact error text or a retry, the "Logs" row or Grafana → Explore → Loki:
+   `{service="rag-api"} | json | request_id="<id>"`. A `trace_id` in a log line opens the same Langfuse trace.
+6. The runbook (`docs/runbook.md`) has one section per alert: what it means, how to confirm, what to do.
+7. During a drill or after a fix, `python -m loadtest.probe` sends one request per path and `/ready`.
 
 ## 4. Developer: change something and prove it helped
 

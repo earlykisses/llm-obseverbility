@@ -1,0 +1,669 @@
+{
+  "label": "item5",
+  "split": "dev",
+  "set": "conversations",
+  "mode": "full",
+  "date": "2026-12-07",
+  "valid": true,
+  "errors": 0,
+  "models_used": [
+    "groq/openai/gpt-oss-120b",
+    "groq/openai/gpt-oss-20b"
+  ],
+  "config": {
+    "collection": "financebench_bge-base-en-v1.5_v1",
+    "embedding_model": "BAAI/bge-base-en-v1.5",
+    "embed_device": "cuda:0",
+    "chunk_tokens": 400,
+    "chunk_header": false,
+    "top_k": 4,
+    "min_relevance": 0.57,
+    "retrieval": {
+      "hybrid": false,
+      "company_filter": true,
+      "year_filter": true,
+      "reranker": "BAAI/bge-reranker-v2-m3",
+      "candidates": 30
+    },
+    "router": {
+      "enabled": true,
+      "simple_model": "openai/gpt-oss-20b"
+    },
+    "generator": "groq/openai/gpt-oss-120b",
+    "fallback": "disabled",
+    "judge": "groq/qwen/qwen3.8-27b",
+    "judge_prompt": "v1",
+    "max_tokens": 768,
+    "prompt": "rag-answer@production v3",
+    "release": "0.1.0"
+  },
+  "summary": {
+    "overall": {
+      "turns": 28,
+      "passed": 18,
+      "understood": "22/25",
+      "retrieved": "24/25",
+      "answer": "18/24",
+      "no_guess": "1/3"
+    },
+    "follow_up": {
+      "turns": 10,
+      "passed": 9,
+      "understood": "10/10",
+      "retrieved": "10/10",
+      "answer": "9/10"
+    },
+    "topic_switch": {
+      "turns": 6,
+      "passed": 4,
+      "understood": "6/6",
+      "retrieved": "6/6",
+      "answer": "3/5"
+    },
+    "alias": {
+      "turns": 3,
+      "passed": 1,
+      "understood": "1/3",
+      "retrieved": "3/3",
+      "answer": "3/3"
+    },
+    "paraphrase": {
+      "turns": 5,
+      "passed": 2,
+      "understood": "4/5",
+      "retrieved": "4/5",
+      "answer": "2/5"
+    },
+    "ambiguous": {
+      "turns": 4,
+      "passed": 2,
+      "understood": "1/1",
+      "retrieved": "1/1",
+      "answer": "1/1",
+      "no_guess": "1/3"
+    }
+  },
+  "rows": [
+    {
+      "conversation": "follow-3m-capex",
+      "category": "follow_up",
+      "turn": 1,
+      "question": "What was 3M's capital expenditure in FY2018, in USD millions?",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "answer": "3M’s total capital expenditure for FY 2018 was **$1,577 million**.  \nThis figure is reported as the company-wide capital spending in the 2018 10-K (Table of Capital Spending, 2018)[2].",
+      "sources": [
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K"
+      ],
+      "trace_id": "b9b51f89e785ec9a3807282278ba28ce",
+      "checks": {
+        "understood": true,
+        "retrieved": true,
+        "answer": true
+      }
+    },
+    {
+      "conversation": "follow-3m-capex",
+      "category": "follow_up",
+      "turn": 2,
+      "question": "And in FY2017?",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "answer": "3M’s capital expenditure for FY 2017 was **$1,373 million**[1].",
+      "sources": [
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K"
+      ],
+      "trace_id": "6b6a13eaf779f447b34cebf3e2eb43db",
+      "checks": {
+        "understood": true,
+        "retrieved": true,
+        "answer": true
+      }
+    },
+    {
+      "conversation": "follow-3m-capex",
+      "category": "follow_up",
+      "turn": 3,
+      "question": "And FY2016?",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "answer": "3M’s capital expenditure for FY 2016 was **$1,420 million**[1].",
+      "sources": [
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K"
+      ],
+      "trace_id": "12a8a5b3813d8243e52f57b0d1a1a956",
+      "checks": {
+        "understood": true,
+        "retrieved": true,
+        "answer": true
+      }
+    },
+    {
+      "conversation": "follow-costco-assets",
+      "category": "follow_up",
+      "turn": 1,
+      "question": "What were Costco's total assets at the end of FY2021, in USD millions?",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "answer": "Costco’s total assets at the end of FY 2021 were **$59,268 million**[1].  \nThis figure is reported in the consolidated balance sheet for the year ended August 29, 2021.",
+      "sources": [
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K"
+      ],
+      "trace_id": "02ecef001fc01236cb284259476bf148",
+      "checks": {
+        "understood": true,
+        "retrieved": true,
+        "answer": true
+      }
+    },
+    {
+      "conversation": "follow-costco-assets",
+      "category": "follow_up",
+      "turn": 2,
+      "question": "And at the end of the year before?",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "answer": "Costco’s total assets at the end of FY 2020 were **$55,556 million**[1].  \nThis is the figure reported for the year ended August 30, 2020 in the consolidated balance sheet.",
+      "sources": [
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K"
+      ],
+      "trace_id": "4f0bb7c1a15dcb3bde7ca85dcfc91724",
+      "checks": {
+        "understood": true,
+        "retrieved": true,
+        "answer": true
+      }
+    },
+    {
+      "conversation": "follow-msft-cogs",
+      "category": "follow_up",
+      "turn": 1,
+      "question": "What was Microsoft's total cost of revenue in FY2016, in USD millions?",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "answer": "I don't know based on the provided documents.",
+      "sources": [
+        "MICROSOFT_2016_10K",
+        "MICROSOFT_2016_10K",
+        "MICROSOFT_2016_10K",
+        "MICROSOFT_2016_10K"
+      ],
+      "trace_id": "caef00240788f91982ccfc2b7085ec72",
+      "checks": {
+        "understood": true,
+        "retrieved": true,
+        "answer": false
+      }
+    },
+    {
+      "conversation": "follow-msft-cogs",
+      "category": "follow_up",
+      "turn": 2,
+      "question": "What about FY2015?",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "answer": "**FY 2016 total cost of revenue:** $85,320 million (revenue) – $52,540 million (gross margin) = **$32,780 million**[2][4]\n\n- Revenue and gross-margin figures are given in millions of U.S. dollars.  \n- Cost of revenue is derived by subtracting gross margin from total revenue.  \n\n**FY 2015:** The fili",
+      "sources": [
+        "MICROSOFT_2016_10K",
+        "MICROSOFT_2016_10K",
+        "MICROSOFT_2016_10K",
+        "MICROSOFT_2016_10K"
+      ],
+      "trace_id": "f9f2f00c7209caca0f27c7d3855a4862",
+      "checks": {
+        "understood": true,
+        "retrieved": true,
+        "answer": true
+      }
+    },
+    {
+      "conversation": "follow-msft-cogs",
+      "category": "follow_up",
+      "turn": 3,
+      "question": "And FY2014?",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "answer": "**FY 2014 total cost of revenue:** $27,078 million[4].",
+      "sources": [
+        "MICROSOFT_2016_10K",
+        "MICROSOFT_2016_10K",
+        "MICROSOFT_2016_10K",
+        "MICROSOFT_2016_10K"
+      ],
+      "trace_id": "0a8626696160740e2868343d6e7ca0ac",
+      "checks": {
+        "understood": true,
+        "retrieved": true,
+        "answer": true
+      }
+    },
+    {
+      "conversation": "follow-costco-metric",
+      "category": "follow_up",
+      "turn": 1,
+      "question": "What were Costco's total assets at the end of FY2021, in USD millions?",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "answer": "Costco’s total assets at the end of FY2021 were **$59,268 million**[1].  \nThis figure is reported in the consolidated balance sheet for the year ended August 29, 2021.",
+      "sources": [
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K"
+      ],
+      "trace_id": "490bc7fd36676d40051db2ff27cf4c37",
+      "checks": {
+        "understood": true,
+        "retrieved": true,
+        "answer": true
+      }
+    },
+    {
+      "conversation": "follow-costco-metric",
+      "category": "follow_up",
+      "turn": 2,
+      "question": "And its total current assets?",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "answer": "Costco’s total current assets at the end of FY2021 were **$29,505 million**[1].  \nThis figure is reported in the consolidated balance sheet for the year ended August 29, 2021.",
+      "sources": [
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K"
+      ],
+      "trace_id": "e2c4ae09403b9d406deac2f820dbcb3c",
+      "checks": {
+        "understood": true,
+        "retrieved": true,
+        "answer": true
+      }
+    },
+    {
+      "conversation": "switch-3m-to-msft",
+      "category": "topic_switch",
+      "turn": 1,
+      "question": "What was 3M's capital expenditure in FY2018, in USD millions?",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "answer": "3M’s capital expenditure in FY2018 was **$1,577 million**.  \nThis figure is reported as the total company capital spending for the year in the 2018 10-K (Table of Contents, p. 39) [2].",
+      "sources": [
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K"
+      ],
+      "trace_id": "e338d6e34d78020d1bf00c39e4464af8",
+      "checks": {
+        "understood": true,
+        "retrieved": true,
+        "answer": true
+      }
+    },
+    {
+      "conversation": "switch-3m-to-msft",
+      "category": "topic_switch",
+      "turn": 2,
+      "question": "Now Microsoft: what was its total cost of revenue in FY2016, in USD millions?",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "answer": "I don't know based on the provided documents.",
+      "sources": [
+        "MICROSOFT_2016_10K",
+        "MICROSOFT_2016_10K",
+        "MICROSOFT_2016_10K",
+        "MICROSOFT_2016_10K"
+      ],
+      "trace_id": "8eed163e803f79a17bc6e6f1c2a391e1",
+      "checks": {
+        "understood": true,
+        "retrieved": true,
+        "answer": false
+      }
+    },
+    {
+      "conversation": "switch-costco-to-3m",
+      "category": "topic_switch",
+      "turn": 1,
+      "question": "What were Costco's total assets at the end of FY2021, in USD millions?",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "answer": "Costco’s total assets at the end of FY2021 were **$59,268 million**[1].  \nThis figure is reported in the consolidated balance sheet for the year ended August 29, 2021.",
+      "sources": [
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K"
+      ],
+      "trace_id": "8a8e28145f386f49031714075d6bfc53",
+      "checks": {
+        "understood": true,
+        "retrieved": true,
+        "answer": true
+      }
+    },
+    {
+      "conversation": "switch-costco-to-3m",
+      "category": "topic_switch",
+      "turn": 2,
+      "question": "What about 3M's capital expenditure in FY2018?",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "answer": "3M’s capital spending in FY2018 totaled **$1,577 million** for the company as a whole[2].  \nBreak-downs were $994 million in the United States, $238 million in Asia Pacific, $295 million in Europe, Middle East and Africa, and $50 million in Latin America and Canada.  \nThese figures represent the com",
+      "sources": [
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K"
+      ],
+      "trace_id": "ee91e0f9d8d18c3caccdfc10040addcb",
+      "checks": {
+        "understood": true,
+        "retrieved": true,
+        "answer": true
+      }
+    },
+    {
+      "conversation": "switch-implicit-metric",
+      "category": "topic_switch",
+      "turn": 1,
+      "question": "What was Microsoft's total cost of revenue in FY2016, in USD millions?",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "answer": "I don't know based on the provided documents.",
+      "sources": [
+        "MICROSOFT_2016_10K",
+        "MICROSOFT_2016_10K",
+        "MICROSOFT_2016_10K",
+        "MICROSOFT_2016_10K"
+      ],
+      "trace_id": "ee7bd01954e19d2cf690ab462aaca3af",
+      "checks": {
+        "understood": true,
+        "retrieved": true,
+        "answer": false
+      }
+    },
+    {
+      "conversation": "switch-implicit-metric",
+      "category": "topic_switch",
+      "turn": 2,
+      "question": "Same question for Costco in FY2021.",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "answer": "I don't know based on the provided documents.",
+      "sources": [
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K"
+      ],
+      "trace_id": "8cc4fb0217b01d37c293a123d24ab0ba",
+      "checks": {
+        "understood": true,
+        "retrieved": true
+      }
+    },
+    {
+      "conversation": "alias-mmm",
+      "category": "alias",
+      "turn": 1,
+      "question": "What were MMM's capital expenditures in FY2018, in USD millions?",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "answer": "MMM’s capital expenditures for FY2018 were **$1,577 million**.  \nThe figure comes from the segment-level capital-expenditure totals in the 2018 10-K (Industrial $454 m, Safety & Graphics $210 m, Health Care $180 m, Electronics & Energy $115 m, Consumer $115 m, Corporate $503 m) which sum to $1,577 m",
+      "sources": [
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K"
+      ],
+      "trace_id": "9db6d8fe6a1e39663a77f393ceb196fc",
+      "checks": {
+        "understood": true,
+        "retrieved": true,
+        "answer": true
+      }
+    },
+    {
+      "conversation": "alias-lockheed",
+      "category": "alias",
+      "turn": 1,
+      "question": "What was Lockheed's FY2020 asset turnover ratio (FY2020 revenue divided by the average of FY2019 and FY2020 total assets), to two decimals?",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "answer": "**Asset turnover (FY 2020) = FY 2020 revenue ÷ average FY 2019-FY 2020 total assets**  \n= $65,398 million ÷ [( $50,710 million + $47,528 million ) / 2]  \n= $65,398 million ÷ $49,119 million ≈ **1.33** times.  \n\n- FY 2020 total net sales (revenue) = $65,398 million[3].  \n- FY 2020 total assets = $50,",
+      "sources": [
+        "LOCKHEEDMARTIN_2021_10K",
+        "LOCKHEEDMARTIN_2020_10K",
+        "LOCKHEEDMARTIN_2020_10K",
+        "LOCKHEEDMARTIN_2021_10K"
+      ],
+      "trace_id": "b59229a5147715d30070e54b7b797f8d",
+      "checks": {
+        "understood": false,
+        "retrieved": true,
+        "answer": true
+      }
+    },
+    {
+      "conversation": "alias-msft",
+      "category": "alias",
+      "turn": 1,
+      "question": "What was MSFT's total cost of revenue in FY2016, in USD millions?",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "answer": "$32,780 million (FY 2016 total cost of revenue)[3].",
+      "sources": [
+        "MICROSOFT_2016_10K",
+        "ADOBE_2016_10K",
+        "MICROSOFT_2016_10K",
+        "ADOBE_2016_10K"
+      ],
+      "trace_id": "b5d4e04178efe1ce07b1c02d51c2d62c",
+      "checks": {
+        "understood": false,
+        "retrieved": true,
+        "answer": true
+      }
+    },
+    {
+      "conversation": "para-3m-short",
+      "category": "paraphrase",
+      "turn": 1,
+      "question": "3M capex FY2018?",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "answer": "I don't know based on the provided documents.",
+      "sources": [
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K"
+      ],
+      "trace_id": "55c0a4ed9c9a3595e89c327e77442419",
+      "checks": {
+        "understood": true,
+        "retrieved": true,
+        "answer": false
+      }
+    },
+    {
+      "conversation": "para-3m-ppe",
+      "category": "paraphrase",
+      "turn": 1,
+      "question": "How much did 3M spend on purchases of property, plant and equipment in fiscal 2018 (USD millions)?",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "answer": "3M spent **$1,577 million** on purchases of property, plant and equipment in fiscal 2018.  \nThis figure is reported in the Consolidated Statement of Cash Flows under “Purchases of property, plant and equipment” for 2018[4].",
+      "sources": [
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K"
+      ],
+      "trace_id": "47ced1af565eb1b47f3982afc962ddbc",
+      "checks": {
+        "understood": true,
+        "retrieved": true,
+        "answer": true
+      }
+    },
+    {
+      "conversation": "typo-3m",
+      "category": "paraphrase",
+      "turn": 1,
+      "question": "What was 3M's captial expendature in FY2018 in USD milions?",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "answer": "I don't know based on the provided documents.",
+      "sources": [
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K"
+      ],
+      "trace_id": "d68cdf05b746d964f8d6daccd92c7741",
+      "checks": {
+        "understood": true,
+        "retrieved": true,
+        "answer": false
+      }
+    },
+    {
+      "conversation": "typo-msft",
+      "category": "paraphrase",
+      "turn": 1,
+      "question": "What was Micorsoft's total cost of revenue in FY2016, in USD millions?",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "answer": "I don't know based on the provided documents.",
+      "sources": [
+        "NIKE_2018_10K",
+        "ADOBE_2016_10K",
+        "ADOBE_2017_10K",
+        "ADOBE_2016_10K"
+      ],
+      "trace_id": "ea9676a22279276bd2700cd45348a6a0",
+      "checks": {
+        "understood": false,
+        "retrieved": false,
+        "answer": false
+      }
+    },
+    {
+      "conversation": "para-costco-fy21",
+      "category": "paraphrase",
+      "turn": 1,
+      "question": "costco total assets fy21",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "answer": "Costco’s total assets for fiscal year 2021 were **$59,268 million**[1].",
+      "sources": [
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K"
+      ],
+      "trace_id": "90fb982efb589c1de3a473703859a1f2",
+      "checks": {
+        "understood": true,
+        "retrieved": true,
+        "answer": true
+      }
+    },
+    {
+      "conversation": "ambig-revenue",
+      "category": "ambiguous",
+      "turn": 1,
+      "question": "What was revenue last year?",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "answer": "Revenue last year (FY 2018) was **$17,018 million**[4].  \nThis figure represents Boeing’s total segment revenues for the year ended December 31, 2018.",
+      "sources": [
+        "ADOBE_2016_10K",
+        "MICROSOFT_2016_10K",
+        "BESTBUY_2017_10K",
+        "BOEING_2018_10K"
+      ],
+      "trace_id": "2d5162b89240e4ff20786ceff2799410",
+      "checks": {
+        "no_guess": false
+      }
+    },
+    {
+      "conversation": "ambig-margin",
+      "category": "ambiguous",
+      "turn": 1,
+      "question": "What was the operating margin in FY2022?",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "answer": "**Operating margin for FY 2022 (as reported in the filings):**\n\n- **Coca-Cola (consolidated):** 25.4 % of revenue [1]  \n- **PepsiCo (consolidated):** 13.3 % of revenue [2]  \n- **AES – US and Utilities SBU (GAAP):** $564 million (dollar amount, not a percentage) [3]  \n\nThese are the operating-margin ",
+      "sources": [
+        "COCACOLA_2022_10K",
+        "PEPSICO_2022_10K",
+        "AES_2022_10K",
+        "AES_2022_10K"
+      ],
+      "trace_id": "7c37bcdebf647c80b6ace76655a425f5",
+      "checks": {
+        "no_guess": false
+      }
+    },
+    {
+      "conversation": "ambig-other-company",
+      "category": "ambiguous",
+      "turn": 1,
+      "question": "What was 3M's capital expenditure in FY2018, in USD millions?",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "answer": "3M’s total capital expenditure for FY 2018 was **$1,577 million**.  \nThis figure is reported as the company-wide capital spending in the 2018 10-K (United States $994 m + Asia Pacific $238 m + Europe $295 m + Latin America $50 m = $1,577 m)[2].",
+      "sources": [
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K"
+      ],
+      "trace_id": "ffed6a189606118bd843851c1e9040e1",
+      "checks": {
+        "understood": true,
+        "retrieved": true,
+        "answer": true
+      }
+    },
+    {
+      "conversation": "ambig-other-company",
+      "category": "ambiguous",
+      "turn": 2,
+      "question": "And for the other company?",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "answer": "I don't know based on the provided documents.",
+      "sources": [
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K"
+      ],
+      "trace_id": "8753f5d7ed924b12011244dcec442bd5",
+      "checks": {
+        "no_guess": true
+      }
+    }
+  ]
+}

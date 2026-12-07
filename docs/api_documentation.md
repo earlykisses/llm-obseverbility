@@ -53,7 +53,7 @@ default) returns `503` with `Retry-After: 5`.
 |---|---|---|---|
 | `question` | string | yes | trimmed; not blank; ≤ 2,000 characters (`MAX_QUESTION_CHARS`) |
 | `session_id` | string | no | `^[A-Za-z0-9._:@-]{1,128}$`. With it, the server keeps the chat history (24 h) |
-| `user_id` | string | no | same pattern; groups traces per end user in Langfuse |
+| `user_id` | string | no | same pattern; groups traces per end user in Langfuse. Stored as `key:<key fingerprint>:<user_id>`, so a client can't pose as another key's users or the service's own (`eval-bot`, `canary`) |
 | `history` | list of `{role, content}` | no | ≤ 20 messages; `role` is `user` or `assistant`; `content` ≤ 8,000 characters per message and ≤ 16,000 in total (`MAX_HISTORY_CHARS`). If sent, it is used instead of the server-side history, and the injection guard checks every message |
 
 ```json
@@ -125,6 +125,10 @@ blocked questions are normal `200`s: they are answers, not failures.
 Returns `204 No Content`. The rating becomes the Langfuse score `user_feedback` on that answer's trace. Thumbs-down
 answers can later be reviewed into regression tests (`python -m evals.feedback queue`). Only the per-IP limit applies.
 
+Only the API key that received the answer can rate it, for 7 days. Any other trace id (another key's answer, an
+expired or unknown one) gets `404 not_found`, the same answer in every case so trace ids can't be probed. If Redis,
+which records the owner, is down: `503` with `Retry-After: 5`.
+
 ## Chat UI (`/ui`)
 
 The Gradio UI calls `/v1/chat` with the server's first API key, so it is protected by its own login:
@@ -143,6 +147,10 @@ the container restarted.
 `200` when every critical check passes, else `503`. Critical: `qdrant` (alias exists and has points), `embeddings`
 (model and reranker loaded), `llm` (provider key set; it never calls the LLM, to save quota). Optional: `langfuse`,
 `redis`; Redis becomes critical when rate limits fail closed.
+
+The endpoint is unauthenticated, so with `APP_ENV=production` each check shows only `{"ok": true|false}`: no error
+text, hostnames, collection names or model ids. Failures are always logged with the detail (and so are in Loki).
+Outside production (the example below) the detail is in the response too.
 
 ```json
 {
@@ -174,7 +182,7 @@ Every error has one shape:
 | HTTP | `code` | When |
 |---|---|---|
 | 401 | `unauthorized` | missing or invalid API key |
-| 404 | `not_found` | unknown path |
+| 404 | `not_found` | unknown path; feedback on a trace this key didn't receive |
 | 422 | `validation_error` | body fails the schema; `details` say where, never echo the submitted values |
 | 429 | `rate_limited` | over the per-IP, per-key or UI login limit |
 | 500 | `internal_error` | unexpected bug; the stack trace goes to the logs only |

@@ -51,7 +51,7 @@ async def lifespan(app: FastAPI):
 
 def create_app() -> FastAPI:
     s = get_settings()
-    setup_logging(json_logs=s.log_json)
+    setup_logging(json_logs=s.log_json, log_file=s.log_file)
     production = s.app_env == "production"
     app = FastAPI(
         title="FinanceBench RAG API",

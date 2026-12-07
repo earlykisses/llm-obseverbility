@@ -269,7 +269,8 @@ At <http://127.0.0.1:9090>:
   - `sum by (status) (rate(rag_answers_total[5m]))`
   - `histogram_quantile(0.95, sum by (le) (rate(http_request_duration_seconds_bucket{route="/v1/chat"}[5m])))`
   - `sum by (model) (increase(llm_tokens_total[24h]))`
-- After editing `docker/prometheus/prometheus.yml`: `curl.exe -X POST http://127.0.0.1:9090/-/reload`
+- After editing `docker/prometheus/prometheus.yml`: `docker compose kill -s SIGHUP prometheus` (the unauthenticated
+  `/-/reload` endpoint is off)
 
 ### 9.8 Grafana (dashboards and alerts)
 
@@ -327,7 +328,7 @@ docker compose start redis
 ### 9.12 Tests and code quality
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q                 # 263 tests, no network or keys needed
+.\.venv\Scripts\python.exe -m pytest -q                 # 286 tests, no network or keys needed
 .\.venv\Scripts\pre-commit.exe run --all-files          # ruff, YAML/JSON checks, secret scan
 ```
 

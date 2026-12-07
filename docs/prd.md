@@ -62,6 +62,8 @@ it: offline evaluation with statistics, tracing, metrics, alerts, a runbook and 
 | FR-13 | Judge a sample of live answers for groundedness, off the request path | `app/rag/online_eval.py` |
 | FR-14 | Turn reviewed thumbs-down answers into regression test cases | `evals/feedback.py` |
 | FR-15 | Re-ask known questions on a schedule and alert when a known answer changes | `app/rag/canary.py` |
+| FR-16 | Evaluate follow-ups, topic switches, aliases, typos and ambiguous questions | `evals/run_conversations.py` |
+| FR-17 | Searchable logs linked to the trace of each request | Loki via Alloy; Grafana derived field |
 
 ## 6. Non-functional requirements
 
@@ -76,7 +78,7 @@ it: offline evaluation with statistics, tracing, metrics, alerts, a runbook and 
 | NFR-7 | Privacy | no question text in logs or metrics; PII masked in traces | masker 0.07% false positives, 100% recall |
 | NFR-8 | Security | keys only in `.env`; localhost ports; non-root container | secret scan in pre-commit and CI |
 | NFR-9 | Reproducibility | locked dependencies, versioned index, CI snapshot | uv locks; sha256-checked Qdrant snapshot |
-| NFR-10 | Maintainability | tests, lint, CI | 263 tests, 3 workflows |
+| NFR-10 | Maintainability | tests, lint, CI | 286 tests, 3 workflows |
 | NFR-11 | Resource fit | 6 GB VRAM, 16 GB RAM | 1 worker, fp16 models, API capped at 6 GB |
 
 ## 7. Success metrics (held-out test split, 2026-12-04)
@@ -101,9 +103,11 @@ it: offline evaluation with statistics, tracing, metrics, alerts, a runbook and 
 - Small samples: one test run's accuracy is about ±9 points, so only large changes show as significant.
 - Retrieval is the bottleneck: 72% of wrong test answers never had the gold page in context.
 - The chat UI has a single shared login (`UI_USERNAME` / `UI_PASSWORD`), not per-user accounts.
+- Questions that name no company get a guess (2 of 3 in the multi-turn set), and the small model refuses some short
+  questions it could answer.
 - Query understanding and routing are rules, tuned to this corpus.
 
 ## 10. Release status
 
-Phases 0–13 and 10 of the 13 evaluation and observability roadmap items are done. Open work is tracked in
+Phases 0–13 and 12 of the 13 evaluation and observability roadmap items are done. Open work is tracked in
 [task.md](task.md).

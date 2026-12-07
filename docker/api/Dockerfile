@@ -65,6 +65,8 @@ WORKDIR /app
 # Only what the API needs at runtime: code + the corpus manifest (company list for query understanding).
 COPY --chown=app:app app/ /app/app/
 COPY --chown=app:app data/manifest.json /app/data/manifest.json
+# LOG_FILE target (roadmap item 13). A named volume mounted here starts with this owner, so the non-root user can write.
+RUN mkdir -p /var/log/rag && chown app:app /var/log/rag
 USER app
 EXPOSE 8000
 # Healthy = ready to serve (models loaded on the GPU, Qdrant reachable). First start takes ~1-2 min.

@@ -62,7 +62,8 @@ services:
     command:
       - --config.file=/etc/prometheus/prometheus.yml
       - --storage.tsdb.retention.time=30d # the SLO error budgets are measured over 30 days
-      - --web.enable-lifecycle # POST /-/reload after editing prometheus.yml
+      # No --web.enable-lifecycle: it opens /-/quit and /-/reload with no auth (a web page in your browser could call
+      # them). After editing prometheus.yml: docker compose kill -s SIGHUP prometheus (security review 2026-12-04).
       - --enable-feature=exemplar-storage # Langfuse trace ids on latency samples (Grafana -> trace links)
     volumes:
       - ./docker/prometheus:/etc/prometheus:ro
@@ -108,6 +109,41 @@ services:
       prometheus: { condition: service_healthy }
     logging: *logging
 
+  # Logs (roadmap item 13): the API writes JSON lines to /var/log/rag/api.log (LOG_FILE, api_logs volume); Alloy
+  # tails that file read-only and pushes it to Loki; Grafana queries Loki. No Docker socket anywhere.
+  loki:
+    image: grafana/loki:3.7.11
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/config.yaml"]
+    volumes:
+      - ./docker/loki/config.yaml:/etc/loki/config.yaml:ro
+      - loki_data:/loki
+    ports:
+      - "127.0.0.1:3100:3100"
+    deploy:
+      resources:
+        limits:
+          memory: 512m # 16 GB laptop: one API's logs need far less
+    # No healthcheck: the image has no shell, wget or curl. Prometheus scrapes it (job loki), so a dead Loki
+    # fires "Scrape target down"; Alloy retries its pushes until Loki is ready.
+    logging: *logging
+
+  alloy:
+    image: grafana/alloy:v1.22.0
+    restart: unless-stopped
+    command: ["run", "--server.http.listen-addr=0.0.0.0:12345", "--storage.path=/var/lib/alloy", "/etc/alloy/config.alloy"]
+    volumes:
+      - ./docker/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - api_logs:/var/log/rag:ro
+      - alloy_data:/var/lib/alloy # read positions: a restart resumes where it stopped
+    deploy:
+      resources:
+        limits:
+          memory: 384m # measured 230 MiB at idle (2026-12-07): 256m left too little headroom
+    depends_on:
+      loki: { condition: service_started }
+    logging: *logging
+
   api:
     build:
       context: .
@@ -124,6 +160,15 @@ services:
       RAG_DATA_DIR: /app/data
       # Phase 13 safety eval: injection recall 0% -> 36.7% with 0 of 180 real questions blocked (docs/results.md).
       INJECTION_CLASSIFIER: local:protectai/deberta-v3-base-prompt-injection-v2
+      LOG_FILE: /var/log/rag/api.log # also tailed into Loki by alloy (roadmap item 13)
+      # env_file passes all of .env; blank the secrets the API never uses, so a bug or a compromised dependency in
+      # this container can't read them (security review 2026-12-04). Set GEMINI_API_KEY here only if a Gemini
+      # model is configured as generator or fallback.
+      GRAFANA_ADMIN_USER: ""
+      GRAFANA_ADMIN_PASSWORD: ""
+      GEMINI_API_KEY: ""
+    volumes:
+      - api_logs:/var/log/rag
     ports:
       - "127.0.0.1:8000:8000"
     deploy:
@@ -150,3 +195,6 @@ volumes:
   redis_data:
   prometheus_data:
   grafana_data:
+  loki_data:
+  alloy_data:
+  api_logs:

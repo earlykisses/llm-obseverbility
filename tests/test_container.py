@@ -39,6 +39,27 @@ def test_api_service_reserves_gpu0_and_binds_localhost_only():
             assert str(port).startswith("127.0.0.1:"), f"port exposed beyond localhost: {port}"
 
 
+def test_api_container_gets_no_secrets_it_does_not_use():
+    env = COMPOSE["services"]["api"]["environment"]
+    for unused in ("GRAFANA_ADMIN_USER", "GRAFANA_ADMIN_PASSWORD", "GEMINI_API_KEY"):
+        assert env[unused] == "", f"{unused} reaches the api container via env_file"
+
+
+def test_prometheus_lifecycle_endpoints_stay_off():
+    assert not any("enable-lifecycle" in arg for arg in COMPOSE["services"]["prometheus"]["command"])
+
+
+def test_logs_reach_loki_without_the_docker_socket():
+    services = COMPOSE["services"]
+    assert services["api"]["environment"]["LOG_FILE"] == "/var/log/rag/api.log"
+    assert "api_logs:/var/log/rag" in services["api"]["volumes"]
+    assert "api_logs:/var/log/rag:ro" in services["alloy"]["volumes"]  # the collector only reads
+    for service in services.values():
+        assert not any("docker.sock" in str(v) for v in service.get("volumes", [])), "no service gets the Docker API"
+    assert "memory" in services["loki"]["deploy"]["resources"]["limits"]
+    assert re.search(r"mkdir -p /var/log/rag && chown app:app /var/log/rag", runtime_stage())
+
+
 def test_api_uses_in_network_addresses():
     env = COMPOSE["services"]["api"]["environment"]
     assert env["QDRANT_URL"] == "http://qdrant:6333" and env["REDIS_URL"].startswith("redis://redis:6379")

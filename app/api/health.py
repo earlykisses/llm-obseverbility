@@ -117,4 +117,11 @@ def readiness() -> dict:
     s = get_settings()
     if s.rate_limit_enabled and not s.rate_limit_fails_open:
         critical.add("redis")  # fail-closed rate limiting: no Redis -> every /v1 call would be 503 anyway
+    for name, check in checks.items():
+        if not check["ok"]:
+            log.warning("readiness check %s failed: %s", name, check.get("error"))  # the detail always reaches the logs
+    if s.app_env == "production":
+        # /ready is unauthenticated: in production it says only what is up, never error text, hostnames, collection
+        # names or model ids (security review 2026-12-04). Operators read the detail in the logs (Loki).
+        checks = {name: {"ok": check["ok"]} for name, check in checks.items()}
     return {"ready": all(checks[n]["ok"] for n in critical), "checks": checks}

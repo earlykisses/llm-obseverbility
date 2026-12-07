@@ -1,0 +1,35 @@
+// Grafana Alloy (roadmap item 13): tail the API's JSON log file (LOG_FILE, the api_logs volume, mounted read-only)
+// and push it to Loki. A file, not the Docker socket: the collector needs no access to the Docker API.
+//
+// Labels stay low-cardinality, like Prometheus: service and level only. trace_id, request_id, route and status
+// stay in the JSON line (filter with `| json`); Grafana turns trace_id into a link to the Langfuse trace.
+
+local.file_match "api" {
+  path_targets = [{"__path__" = "/var/log/rag/api.log", "service" = "rag-api"}]
+}
+
+loki.source.file "api" {
+  targets       = local.file_match.api.targets
+  forward_to    = [loki.process.api.receiver]
+  tail_from_end = true
+}
+
+loki.process "api" {
+  stage.json {
+    expressions = {level = "level", ts = "ts"}
+  }
+  stage.labels {
+    values = {level = ""}
+  }
+  stage.timestamp {
+    source = "ts"
+    format = "RFC3339Nano"
+  }
+  forward_to = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

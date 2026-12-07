@@ -100,3 +100,16 @@ def test_grafana_trace_link_escapes_its_own_variable():
     dash = json.loads((GRAFANA / "dashboards" / "rag-service.json").read_text(encoding="utf-8"))
     latency = next(p for p in dash["panels"] if p["title"].startswith("/v1/chat latency"))
     assert any(t.get("exemplar") for t in latency["targets"])
+
+
+def test_loki_log_lines_link_to_the_same_langfuse_trace():
+    loki = yaml.safe_load((GRAFANA / "provisioning" / "datasources" / "loki.yaml").read_text(encoding="utf-8"))
+    ds = loki["datasources"][0]
+    assert ds["uid"] == "loki" and ds["url"] == "http://loki:3100"
+    field = ds["jsonData"]["derivedFields"][0]
+    line = json.dumps({"msg": "chat", "trace_id": "0123456789abcdef0123456789abcdef"})  # as JsonFormatter writes it
+    assert re.search(field["matcherRegex"], line).group(1) == "0123456789abcdef0123456789abcdef"
+    prom = yaml.safe_load((GRAFANA / "provisioning" / "datasources" / "prometheus.yaml").read_text(encoding="utf-8"))
+    assert field["url"] == prom["datasources"][0]["jsonData"]["exemplarTraceIdDestinations"][0]["url"]
+    dash = json.loads((GRAFANA / "dashboards" / "rag-service.json").read_text(encoding="utf-8"))
+    assert any(p.get("datasource", {}).get("uid") == "loki" and p["type"] == "logs" for p in dash["panels"])

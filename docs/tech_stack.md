@@ -39,6 +39,8 @@ provider. The `openai` Python package is only the HTTP client for these OpenAI-c
 | Prometheus | v3.16.0 | system metrics, 30-day retention for SLO error budgets, exemplar storage |
 | Grafana | 13.3.2 | 2 dashboards and 19 alert rules, all provisioned as code |
 | redis_exporter | v1.99.0 | Redis server metrics for Prometheus |
+| Loki | 3.7.11 | the API's JSON logs, 7-day retention, single binary on the filesystem |
+| Grafana Alloy | v1.22.0 | log collector: tails the API's log file read-only (no Docker socket) into Loki. Promtail reached end of life in 2026 |
 | prometheus-client | ≥ 0.23 | `/metrics`, OpenMetrics with exemplars (latency dot → Langfuse trace) |
 | JSON logging | stdlib `logging` | one JSON line per event, request id attached, no question text |
 
@@ -60,7 +62,7 @@ provider. The `openai` Python package is only the HTTP client for these OpenAI-c
 | API image | two-stage `python:3.11-slim`, models baked in, Hugging Face offline at runtime, non-root, 11.8 GB |
 | NVIDIA GPU | RTX 4050 Laptop, 6 GB; compose reserves device 0 for the api container |
 | uv | dependency locking (`requirements/*.in` → `*.txt`); `ci.txt` = same pins for Linux CPU |
-| pytest + fakeredis | 263 unit tests, no network or keys |
+| pytest + fakeredis | 286 unit tests, no network or keys |
 | ruff | lint and format (line length 120) |
 | pre-commit | ruff, YAML/JSON checks, large files, private keys, `scripts/check_secrets.py` |
 | Locust | load tests (`loadtest/locustfile.py`) |

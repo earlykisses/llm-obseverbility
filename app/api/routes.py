@@ -3,14 +3,15 @@
 import logging
 import time
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Request, Response, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Request, Response, status
 
-from app.api import health
+from app.api import health, trace_owner
 from app.api.metrics import RAG_ABSTENTIONS, RAG_ANSWERS, RAG_FEEDBACK, RAG_ROUTES, render
 from app.api.ratelimit import limit_ip, limit_key
 from app.api.schemas import ChatRequest, ChatResponse, ErrorResponse, FeedbackRequest, Source
 from app.api.security import require_api_key
 from app.core.observability import init_langfuse, trace_url
+from app.core.redis_client import RedisUnavailable
 from app.rag import history, online_eval, pipeline
 
 log = logging.getLogger(__name__)
@@ -50,10 +51,13 @@ def chat(
         turns = history.load(key_id, body.session_id)
     else:
         turns = []
+    # A client's user_id lives under its key: an API caller can never pose as "eval-bot", "canary" or another key's
+    # users, which the eval tools and analytics rely on (security review 2026-12-04).
+    user_id = f"key:{key_id}:{body.user_id}" if body.user_id else f"key:{key_id}"
     result = pipeline.answer(
         body.question,
         turns,
-        user_id=body.user_id or f"key:{key_id}",
+        user_id=user_id,
         session_id=body.session_id,
         tags=["api"],
         request_id=request_id,
@@ -72,6 +76,7 @@ def chat(
         RAG_ROUTES.labels(result.route, result.model or "none").inc()
     if result.trace_id:
         response.headers["X-Trace-Id"] = result.trace_id
+        trace_owner.remember(result.trace_id, key_id)  # only this key may rate the answer (/v1/feedback)
     if retry_after := OUTAGE_RETRY_AFTER_S.get(result.status):  # an outage, not an answer: clients/LBs must see it
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
         response.headers["Retry-After"] = str(retry_after)
@@ -98,7 +103,16 @@ def chat(
 @router.post("/v1/feedback", status_code=204, responses=AUTH_ERRORS, tags=["rag"], dependencies=[Depends(limit_ip)])
 def feedback(body: FeedbackRequest, key_id: str = Depends(require_api_key)) -> Response:
     """Attach a thumbs up/down to the trace of an earlier answer (Langfuse score `user_feedback`).
-    A thumbs-down is a candidate regression test: `python -m evals.feedback queue` collects them for review."""
+    A thumbs-down is a candidate regression test: `python -m evals.feedback queue` collects them for review.
+    Only the key that received the answer may rate it, within FEEDBACK_WINDOW_S; any other trace id is a 404 (the
+    same answer whether it exists or not, so trace ids can't be probed)."""
+    try:
+        if trace_owner.owner(body.trace_id) != key_id:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "no answer with this trace id for this API key")
+    except RedisUnavailable as exc:
+        raise HTTPException(
+            status.HTTP_503_SERVICE_UNAVAILABLE, "feedback is unavailable right now", headers={"Retry-After": "5"}
+        ) from exc
     RAG_FEEDBACK.labels("up" if body.value else "down").inc()
     init_langfuse().create_score(
         name="user_feedback",

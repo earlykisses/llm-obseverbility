@@ -622,7 +622,7 @@ costs, is in `docs/EVAL_OBSERVABILITY_ROADMAP.md`. Items 1, 2, 3, 6, 10, 11 and 
 | 2 | Validate the judge: ~40 human labels, Cohen's kappa | **done**: 76 blind labels, kappa 0.72 (weighted 0.80); errors cancel | none |
 | 3 | Error taxonomy of every wrong answer | **done**: 72% of failures lacked the gold page | none |
 | 4 | Noise floor: repeat a run unchanged | proposed | ~107K per rerun |
-| 5 | Multi-turn and robustness eval sets | proposed | small |
+| 5 | Multi-turn and robustness eval sets | **done**: 18 conversations, 28 turns; carry-over 10/10, topic switches 6/6; found small-model refusals on short questions, two missing aliases, guesses on questions without a company | ~50K per full run; retrieval mode free |
 | 6 | Cost per correct answer; accuracy vs coverage | **done**: `evals/coverage.py`; $0.000795 per correct answer; gate stays 0.57 | none |
 | 7 | Online evaluation: sampled live answers judged for groundedness, exported to Prometheus | **done**: 20% of fresh answers judged after the response, ≤ 30/day; Langfuse scores, Grafana row, alert below 0.85 | ~2.35K per judged answer (measured) |
 | 8 | Golden-question canary (FinanceBench questions, cache bypassed) | **done**: 4 dev questions every 6 h, numeric check, alert on 2 wrong runs in a row; live run 4/4 | ~27K/day |
@@ -630,10 +630,11 @@ costs, is in `docs/EVAL_OBSERVABILITY_ROADMAP.md`. Items 1, 2, 3, 6, 10, 11 and 
 | 10 | SLOs with burn-rate alerts | **done**: availability 99%, latency 95% < 8 s; fast and slow burn alerts | none |
 | 11 | Prometheus exemplars linking Grafana to Langfuse traces | **done**: latency dots open the trace | none |
 | 12 | Quota forecast alert (rolling 24 h window) | **done**: alert, dashboard panel, runbook entry | none |
-| 13 | Structured JSON logs in Loki | proposed | none |
+| 13 | Structured JSON logs in Loki | **done**: log file → Alloy (no Docker socket) → Loki → Grafana; trace_id links to Langfuse | none |
 
 The judge rubric fix found by item 2 was tried on 2026-12-07 and not adopted: judge prompt v2 agreed with the 76 human
-labels exactly as often as v1 (kappa 0.72 both). Item 8 (golden-question canary) followed the same day.
+labels exactly as often as v1 (kappa 0.72 both). Items 8, 5 and 13 followed the same day, with the five
+lower-severity security findings; item 4 (noise floor) is left.
 
 ## 12. Lessons learned
 

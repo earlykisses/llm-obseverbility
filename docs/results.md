@@ -355,6 +355,30 @@ version 3 = the `production` label); Grafana loaded both new rules (19 in total)
 14 unit tests cover the outcome rules, the streak (an outage neither extends nor resets it), the lock, a loop that
 survives a failing run, and that the questions are dev items.
 
+### Logs in Loki: the third pillar (2026-12-07, roadmap item 13)
+
+**Why.** Metrics say *how much*, Langfuse traces say *where in the pipeline*. What exactly happened (an exception, a
+retry, a readiness check that failed and why) was only in `docker compose logs`, which nobody can search or link.
+
+**How:** the API already wrote one JSON line per event (request id, trace id, route, status, duration; never question
+text). With `LOG_FILE` it also writes them to `/var/log/rag/api.log` (rotated, 10 MB × 4) in the `api_logs` volume.
+Grafana Alloy tails that file read-only and pushes it to Loki; Grafana queries Loki.
+
+| Decision | Choice | Why |
+|---|---|---|
+| Collector | Grafana Alloy v1.22.0 reading a shared log file (384 MB limit) | The usual Docker-socket collection hands the collector the Docker API, i.e. root on the host. A read-only file needs nothing. (Promtail reached end of life in 2026.) |
+| Store | Loki 3.7.11, single binary, filesystem, 7-day retention, 512 MB memory limit, port on 127.0.0.1 | Metrics keep 30 days and Langfuse keeps traces; logs answer "what exactly happened" for recent requests. A 16 GB laptop |
+| Labels | `service`, `level` (plus the file name) | Low cardinality, like the Prometheus rule. `trace_id`, `request_id`, `route`, `status` stay in the JSON: `{service="rag-api"} \| json \| status >= 500` |
+| Logs → traces | A Grafana derived field turns every `trace_id` into a link to the Langfuse trace | The same URL as the latency exemplars, so metrics, logs and traces all lead to the one trace |
+| Health | Prometheus scrapes Loki and Alloy (new jobs), so "Scrape target down" covers the log pipeline | The Loki image has no shell or wget for a container health check |
+
+Dashboard: a "Logs (Loki)" row with log lines per minute by level and the newest warnings and errors.
+
+**Checked live:** a question sent with `X-Request-ID: loki-check-1` showed up in Loki within seconds as two lines (the
+`chat` event and the access log) with its trace id; Grafana queried Loki through its datasource; Prometheus shows the
+`loki` and `alloy` targets up. Memory (`docker stats`): Loki 97 MiB, Alloy 230 MiB, so Alloy's limit went from 256 to
+384 MiB. Together ~330 MiB, within the roadmap's 300–500 MB estimate.
+
 ## API container (Phase 9, `docker compose up -d`)
 
 | | |
@@ -590,7 +614,19 @@ of history → 422; a forged assistant turn → `blocked`, no LLM call; a clean 
 ("3M's FY 2017 capital expenditure was $1,373 million"). The login page itself is covered by the unit tests against
 real Gradio (wrong password 400, right password 200, the UI config refused without a login, the fourth attempt 429).
 
-Still open from the review: five lower-severity findings. The UI login is one shared account, not per-user accounts.
+**The five lower-severity findings, fixed the same day** (5 new tests):
+
+| Finding | Fix | Checked |
+|---|---|---|
+| A client could set `user_id="eval-bot"`, the user the eval tools use to find their own traces | Every client-supplied `user_id` is stored as `key:<key fingerprint>:<user_id>`, so API traffic can never match an internal user (`eval-bot`, `eval`, `canary`, `online-eval`) or another key's users | unit test |
+| `/v1/feedback` let any key score any trace (and so feed fake 👎 into the regression queue) | `/v1/chat` records which key received each answer (`owner:<trace_id>` in Redis, 7 days); feedback from any other key, or on an unknown trace, is a 404 (same answer either way, so trace ids can't be probed); Redis down = 503 | unit tests; live: an unknown trace id → 404, no score written |
+| Prometheus `/-/quit` and `/-/reload` were open without auth (`--web.enable-lifecycle`) | Flag removed; reload with `docker compose kill -s SIGHUP prometheus` | live: `POST /-/reload` → 403, SIGHUP reloads |
+| `/ready` (unauthenticated) returned raw error text, hostnames, collection names, model ids | With `APP_ENV=production` it returns only `ok` per check; the detail is always logged (and so in Loki) | unit test |
+| The api container received the whole `.env`, including the Grafana admin password and the Gemini key | Those three are blanked in the api service's environment | live: empty inside the container; `GROQ_API_KEY` still set |
+
+Remaining notes from the review (not findings): a deployment must set `APP_ENV=production` (rate limits fail closed,
+`/docs` off, `/ready` terse), and behind a reverse proxy the per-IP limit must trust forwarded addresses only from the
+proxy. The UI login is one shared account, not per-user accounts.
 
 ## RAG quality
 
@@ -805,6 +841,52 @@ the code with its result, so the experiment can be repeated. The result is also 
 76 labels, so even a win here would have been optimistic. If the rubric is tried again, the next version would treat
 numbers within 1% as equal, and it should be checked on a freshly labelled sample (e.g. the dev run's answers), not
 on these 76.
+
+### Multi-turn and robustness (2026-12-07, roadmap item 5)
+
+**Why.** Every FinanceBench question is a first turn. Follow-up carry-over ("And in FY2017?") had unit tests only,
+and nothing measured aliases, paraphrases, typos or questions that name no company.
+
+**The set** (`evals/datasets/conversations.jsonl`): 18 conversations, 28 turns, built from dev filings only (no
+held-out test question; the runner refuses to start if one appears). Five categories: follow-ups, topic switches,
+aliases, paraphrases and typos, ambiguous questions. Every expectation is checkable without a judge: a gold number
+(1% tolerance, the `numeric_match` rule), the company whose filing should come back, or "don't guess". Follow-up
+gold numbers come from the prior-year columns of the same statement pages (3M capex FY2017 $1,373M and FY2016
+$1,420M; Costco total assets FY2020 $55,556M; Microsoft cost of revenue FY2015 $33,038M and FY2014 $27,078M).
+
+`python -m evals.run_conversations --mode retrieval|full --label <name>`. Retrieval mode makes no LLM calls and feeds
+the gold answers back as history; full mode replays the bot's own answers, no cache, no fallback model, budget
+pre-flight. Each conversation is a Langfuse session (`eval-mt-<label>-<id>`).
+
+| Category | Turns passed (full) | Company understood | Right filing retrieved | Right number | Didn't guess |
+|---|---|---|---|---|---|
+| Follow-ups (4 conversations) | 9/10 | 10/10 | 10/10 | 9/10 | |
+| Topic switches (3) | 4/6 | 6/6 | 6/6 | 3/5 | |
+| Aliases (3) | 1/3 | 1/3 | 3/3 | 3/3 | |
+| Paraphrases and typos (5) | 2/5 | 4/5 | 4/5 | 2/5 | |
+| Ambiguous (3) | 2/4 | 1/1 | 1/1 | 1/1 | 1/3 |
+| **All** | **18/28** | 22/25 | 24/25 | 18/24 | 1/3 |
+
+Runs: `evals/results/2026-12-07_dev_multiturn-retrieval_item5.json` (no tokens: 22/25 turns) and
+`..._multiturn-full_item5.json` (28 answers, 0 errors, gpt-oss-120b and gpt-oss-20b by route).
+
+**What it found:**
+- **Carry-over works.** All 10 follow-up turns kept the company and year, and all 6 topic switches dropped the old
+  company. 9 of 10 follow-up answers were right, including two follow-ups in a row (Microsoft FY2015, then FY2014).
+- **The small model refuses short questions.** 6 of the 7 wrong numbers were "I don't know" from gpt-oss-20b
+  (the router's simple route) with the right filing retrieved: "What was Microsoft's total cost of revenue in
+  FY2016?" (three times), "3M capex FY2018?" and the typo version. The long FinanceBench wording of the same
+  questions passes, and gpt-oss-120b answered every follow-up.
+- **Aliases:** "Lockheed" and "MSFT" are not in the alias list, so no company filter applied; retrieval still found
+  the right filing and both answers were right. "Micorsoft" (a typo in the name) retrieved Nike and Adobe filings,
+  and the bot said "I don't know": safe, not helpful.
+- **Ambiguous questions get guesses.** "What was revenue last year?" was answered with Boeing's revenue, and "What was
+  the operating margin in FY2022?" listed Coca-Cola, PepsiCo and AES. The relevance gate passes them (they are on-topic
+  for the corpus) and the prompt has no rule for a missing company. "And for the other company?" was handled right.
+
+**Not fixed here** (accuracy work, outside this phase's evaluation-and-observability scope; each one is cheap):
+aliases for short names and tickers; a prompt rule to ask which company when none is named; and a check of whether
+the router should send short questions to the small model. The set is in place to measure each of them.
 
 **v1-retrieval** (`evals/results/2026-11-29_dev_v1-retrieval.json`, 2026-11-29). Same prompt (v1, Langfuse
 `production`) and the same model as v0. The only change is the shipped retrieval: company + fiscal-year filters and

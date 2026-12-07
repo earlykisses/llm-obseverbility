@@ -1,6 +1,6 @@
 # Data stores and schemas
 
-There is no relational database. Data lives in five places, each chosen for one job:
+There is no relational database. Data lives in six places, each chosen for one job:
 
 | Store | Holds | Lifetime |
 |---|---|---|
@@ -8,6 +8,7 @@ There is no relational database. Data lives in five places, each chosen for one 
 | **Redis** | rate-limit windows, answer cache, chat history, online-eval daily counter | short-lived; every key has a TTL |
 | **Langfuse Cloud** | traces, scores, prompts, datasets, eval experiments | permanent (free tier retention) |
 | **Prometheus** | numeric time series (system health) | 30 days |
+| **Loki** | the API's JSON log lines | 7 days |
 | **Files in the repo** | manifest, splits, eval datasets, results, audits | permanent, in git (except raw data) |
 
 ## 1. Qdrant: the corpus
@@ -53,10 +54,11 @@ Every key has a TTL, and Redis runs with `maxmemory 256mb` and `allkeys-lru`.
 |---|---|---|---|---|
 | `rl:ip:<client ip>` | sorted set | one member per request, score = time in ms | 60 s | `app/api/ratelimit.py` |
 | `rl:key:<key fingerprint>` | sorted set | same, per API key (8-char sha256 fingerprint, never the key) | 60 s | `app/api/ratelimit.py` |
-| `rl:login:<client ip>` | sorted set | same, per IP, for UI login attempts | 60 s | `app/api/ratelimit.py` |
 | `cache:answer:<sha256>` | string (JSON) | cached answer, see below | 24 h (`CACHE_TTL_S`) | `app/rag/cache.py` |
 | `hist:<key fingerprint>:<session_id>` | list of JSON strings | last `2 × HISTORY_TURNS` (8) messages | 24 h, renewed each turn | `app/rag/history.py` |
 | `online_eval:<YYYY-MM-DD>` | integer | answers judged that UTC day (cap 30) | 2 days | `app/rag/online_eval.py` |
+| `owner:<trace_id>` | string | fingerprint of the API key that received this answer; `/v1/feedback` accepts only that key | 7 days | `app/api/trace_owner.py` |
+| `rl:login:<client ip>` | sorted set | UI login attempts in the last minute | 60 s | `app/api/ratelimit.py` |
 | `canary:lock` | string | Unix time the last canary run started; held = no run (one run per interval across restarts and replicas) | interval − 10 min | `app/rag/canary.py` |
 
 **Cache key material:** `sha256(normalized question | physical collection | prompt version | config fingerprint)`.
@@ -92,7 +94,9 @@ embedding model, so any change produces new keys. Only the hash of the question 
 | `generate-answer` | generation | messages, answer, model, tokens, cost, prompt version |
 
 Trace attributes: `user_id`, `session_id`, tags (`rag`, `api`), metadata (`generator_model`, `embedding_model`,
-`request_id`). PII is masked before export.
+`request_id`). PII is masked before export. User ids: `key:<key fingerprint>` or `key:<key fingerprint>:<client
+user_id>` for API traffic (the UI sends `ui:<login>`); the service's own traces use `eval-bot` (evals), `eval`
+(multi-turn eval), `canary` and `online-eval`, which API traffic can never produce.
 
 **Scores**
 
@@ -161,7 +165,20 @@ All labels are low-cardinality (model ids, stages, outcomes); never ids, keys or
 Every known label combination starts at 0 when the API starts (`init_series()`), so the first events show up in
 `rate()` and alerts.
 
-## 5. Files
+## 5. Loki: logs
+
+The API's JSON log lines (`app/core/logging_setup.py`), written to `/var/log/rag/api.log` (rotated 10 MB × 4) and
+pushed by Grafana Alloy. Retention 7 days.
+
+| Part | Content |
+|---|---|
+| Stream labels | `service` (`rag-api`), `level` (`INFO`, `WARNING`, `ERROR`, …), `filename` |
+| Line (JSON) | `ts`, `level`, `service`, `logger`, `msg`, and when present: `request_id`, `trace_id`, `method`, `path`, `route`, `status`, `duration_ms`, `client`, `key_id`, `rag_status`, `check`, `outcome`, `exc` |
+| Never | question or answer text, API keys, request bodies |
+
+Example query: `{service="rag-api"} | json | route="/v1/chat" | status >= 500`.
+
+## 6. Files
 
 | Path | In git | Format | Content |
 |---|---|---|---|

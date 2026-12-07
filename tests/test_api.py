@@ -120,11 +120,35 @@ def test_feedback(client, monkeypatch):
             scores.append(kw)
 
     monkeypatch.setattr(routes, "init_langfuse", lambda: FakeLangfuse())
+    client.post("/v1/chat", headers=KEY, json={"question": "q"})  # the answer with trace TRACE goes to this key
     r = client.post("/v1/feedback", headers=KEY, json={"trace_id": TRACE, "value": 1, "comment": "good"})
     assert r.status_code == 204
     assert scores[0]["trace_id"] == TRACE and scores[0]["value"] == 1.0 and scores[0]["name"] == "user_feedback"
     assert client.post("/v1/feedback", headers=KEY, json={"trace_id": "not-a-trace", "value": 1}).status_code == 422
     assert client.post("/v1/feedback", headers=KEY, json={"trace_id": TRACE, "value": 5}).status_code == 422
+
+
+def test_feedback_only_on_your_own_answers(client, monkeypatch, fake_redis):
+    monkeypatch.setattr(routes, "init_langfuse", lambda: pytest.fail("must not score someone else's trace"))
+    client.post("/v1/chat", headers=KEY, json={"question": "q"})  # answered to test-key
+    other = {"X-API-Key": "second-key"}
+    r = client.post("/v1/feedback", headers=other, json={"trace_id": TRACE, "value": 0})
+    unknown = client.post("/v1/feedback", headers=KEY, json={"trace_id": "f" * 32, "value": 0})
+    assert r.status_code == unknown.status_code == 404  # same answer: trace ids can't be probed
+    assert fake_redis.ttl(f"owner:{TRACE}") > 6 * 24 * 3600
+
+    from app.core import redis_client
+
+    monkeypatch.setattr(redis_client, "_client", lambda: (_ for _ in ()).throw(ConnectionError("down")))
+    redis_client.reset()
+    down = client.post("/v1/feedback", headers=KEY, json={"trace_id": TRACE, "value": 0})
+    assert down.status_code == 503 and down.headers["Retry-After"] == "5"
+
+
+def test_client_user_ids_live_under_the_key(client):
+    client.post("/v1/chat", headers=KEY, json={"question": "q", "user_id": "eval-bot"})
+    user_id = client.calls["kwargs"]["user_id"]
+    assert user_id.startswith("key:") and user_id.endswith(":eval-bot") and user_id != "eval-bot"
 
 
 def test_health_and_readiness(client, monkeypatch):
@@ -134,6 +158,19 @@ def test_health_and_readiness(client, monkeypatch):
     r = client.get("/ready")
     assert r.status_code == 503
     assert r.json()["checks"]["qdrant"]["ok"] is False and "down" in r.json()["checks"]["qdrant"]["error"]
+
+
+def test_readiness_hides_details_in_production(client, monkeypatch):
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "app_env", "production")
+    monkeypatch.setattr(get_settings(), "rate_limit_fail_mode", "open")
+    monkeypatch.setitem(health.CRITICAL, "qdrant", lambda: (_ for _ in ()).throw(RuntimeError("qdrant:6333 down")))
+    monkeypatch.setitem(health.CRITICAL, "embeddings", lambda: {"device": "cuda:0", "model": "bge"})
+    r = client.get("/ready")
+    assert r.status_code == 503
+    assert r.json()["checks"]["qdrant"] == {"ok": False} and r.json()["checks"]["embeddings"] == {"ok": True}
+    assert "qdrant:6333" not in r.text and "cuda" not in r.text  # no hostnames, devices or model ids
 
 
 def test_metrics_use_route_templates(client):

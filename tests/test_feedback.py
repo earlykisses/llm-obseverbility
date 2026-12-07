@@ -232,6 +232,10 @@ def test_feedback_endpoint_counts_thumbs_up_and_down(monkeypatch):
     def count(value):
         return REGISTRY.get_sample_value("rag_feedback_total", {"value": value}) or 0.0
 
+    from app.api import trace_owner
+    from app.api.security import key_fingerprint
+
+    trace_owner.remember(TRACE, key_fingerprint("test-key"))  # feedback only rates the caller's own answers
     up, down = count("up"), count("down")
     with TestClient(create_app()) as client:
         for value in (0, 0, 1):

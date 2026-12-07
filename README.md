@@ -63,11 +63,13 @@ Full method, every run and the bugs each test found: [docs/results.md](docs/resu
 | Online evaluation | a judge scores 20% of fresh live answers for groundedness and relevance *after* the response is sent (≤ 30/day, ~2.35K judge tokens each); scores on the answer's Langfuse trace, a Grafana row and an alert below 0.85 |
 | Monitoring | 19 alert rules as code, each with a runbook entry: SLO burn rates (availability 99%, latency 95% < 8 s), Groq quota forecast, online groundedness, a golden-question canary, dependency and quality signals |
 | Golden-question canary | every 6 h the API answers 4 dev questions with known numeric answers (no cache, both router models); 2 wrong runs in a row alert. Catches a model changed behind the same id, a wrong prompt label, a broken re-index. ~27K tokens/day, no judge |
+| Multi-turn and robustness | 18 conversations (28 turns): follow-up carry-over 10/10 and topic switches 6/6 understood; found that the small model refuses short questions, two missing aliases, and guesses on questions that name no company |
+| Logs | JSON logs → Grafana Alloy (a read-only file, no Docker socket) → Loki; every `trace_id` in a log line links to its Langfuse trace. ~330 MiB RAM |
 | PII masking | real filing chunks wrongly altered **4.8% → 0.07%** (Luhn/Verhoeff checksums); 100% recall on the synthetic PII set |
 | Prompt-injection guard | regex + local DeBERTa classifier: recall **0% → 36.7%**, precision 100%, 0 of 180 real questions blocked. A partial layer: the LLM has no tools and no secrets in its prompt, which limits what a missed injection can do |
 | API image | **14.5 → 11.8 GB** (Triton and unlinked CUDA libraries removed, fp16 weights), outputs unchanged |
 | GPU | embedding 211 vs 4.9 chunks/s on CPU (**43x**); CPU and GPU retrieval give identical eval results, so CI runs on CPU |
-| CI | lint, secret scan and 263 tests on every push; a retrieval quality gate on a Qdrant snapshot (no LLM calls) |
+| CI | lint, secret scan and 286 tests on every push; a retrieval quality gate on a Qdrant snapshot (no LLM calls) |
 
 ## Limits
 
@@ -94,7 +96,7 @@ First time on a new machine: [Setup](#setup-windows--powershell) below, or the s
 |---|---|
 | [Navigator](NAVIGATOR.md) | find which file to open for any task |
 | [Measured results](docs/results.md) | see every run, its config and what it decided |
-| [Evaluation and observability roadmap](docs/EVAL_OBSERVABILITY_ROADMAP.md) | see the 13 planned improvements; 10 are done |
+| [Evaluation and observability roadmap](docs/EVAL_OBSERVABILITY_ROADMAP.md) | see the 13 planned improvements; 12 are done |
 | [Runbook](docs/runbook.md) | handle a firing alert (one section per alert) |
 | [Product requirements](docs/prd.md) | see the users, goals, requirements and success metrics |
 | [Tech stack](docs/tech_stack.md) | see every technology, its version and why it was chosen |
@@ -121,6 +123,7 @@ client / Gradio UI ──► api :8000 (FastAPI, GPU 0) ── /v1/chat /v1/feed
                          ├──► Groq           gpt-oss-120b → fallback gpt-oss-20b   (judge: qwen3.8-27b)
                          └──► Langfuse Cloud traces · scores · cost · prompt versions · eval experiments
                        prometheus :9090 ── scrapes api, qdrant, redis-exporter ──► grafana :3000 (dashboards, 19 alerts)
+                       api log file ── alloy ──► loki :3100 ──► grafana (logs; trace_id → Langfuse)
 LAPTOP: ingestion CLI (PDF → chunks → GPU embeddings → new collection version → alias switch)
 GITHUB ACTIONS: lint/tests/config · retrieval gate on a Qdrant snapshot · manual LLM eval with token budget
 ```
@@ -166,7 +169,7 @@ Gemini is optional.
 ## Infrastructure
 
 ```powershell
-docker compose up -d          # api (GPU) + qdrant, redis, redis-exporter, prometheus, grafana
+docker compose up -d          # api (GPU) + qdrant, redis, redis-exporter, prometheus, grafana, loki, alloy
 docker compose ps             # all should be healthy; the api needs ~1-2 min to load its models
 ```
 
@@ -192,6 +195,7 @@ Point the Prometheus `api` target at `host.docker.internal:8000` if you want it 
 |---|---|---|
 | Grafana | http://127.0.0.1:3000 | `GRAFANA_ADMIN_USER` / `GRAFANA_ADMIN_PASSWORD` from `.env` |
 | Prometheus | http://127.0.0.1:9090 | none (local only) |
+| Loki | http://127.0.0.1:3100 (query it in Grafana → Explore, datasource Loki) | none (local only) |
 | Qdrant dashboard | http://127.0.0.1:6333/dashboard | `QDRANT_API_KEY` |
 
 Grafana content is code: edit `docker/grafana/dashboards/*.json` or `docker/grafana/provisioning/alerting/*.yaml`.
@@ -199,7 +203,7 @@ Dashboards reload on their own. For alert rules, call Grafana's reload API (no c
 
 ```powershell
 curl.exe -X POST -u admin:<GRAFANA_ADMIN_PASSWORD> http://127.0.0.1:3000/api/admin/provisioning/alerting/reload
-curl.exe -X POST http://127.0.0.1:9090/-/reload      # Prometheus, after editing docker/prometheus/prometheus.yml
+docker compose kill -s SIGHUP prometheus             # Prometheus, after editing docker/prometheus/prometheus.yml
 ```
 
 ### Monitoring: who answers what
@@ -209,6 +213,7 @@ curl.exe -X POST http://127.0.0.1:9090/-/reload      # Prometheus, after editing
 | Is the system healthy right now? Errors, latency, SLO error budgets, which model, cost per hour, Groq quota, cache, rate limits | Grafana → **RAG service** (28 panels) |
 | Is the infrastructure healthy? Qdrant, Redis | Grafana → **Infrastructure: Qdrant & Redis** |
 | Why was *this* answer wrong or slow? | Langfuse trace: guardrail → cache → retrieve (filters, scores) → route → generation |
+| What exactly happened (exception, retry, failed check)? | Grafana → Explore → Loki: `{service="rag-api"} \| json \| request_id="<X-Request-ID>"`; RAG service → "Logs" row |
 | Did a change make answers better? | Langfuse experiments + `evals/results/` |
 | Are live answers getting worse? | Grafana → **RAG service** → "Answer quality in production" row (online judge, 👍/👎 trend); Langfuse scores `online_groundedness` / `online_relevance` / `user_feedback` |
 
@@ -351,6 +356,9 @@ Behaviour worth knowing:
   and logs show only an 8-character fingerprint.
 - **Chat UI login:** `/ui` calls the API with the server's key, so it needs `UI_USERNAME` / `UI_PASSWORD` from `.env`.
   Without a password the UI is disabled (503). Login attempts are limited to 10 a minute per IP.
+- **Feedback and user ids:** `/v1/feedback` only accepts the caller's own answers (404 otherwise), and a client's
+  `user_id` is stored under its key (`key:<fingerprint>:<user_id>`), so it can't pose as an internal user.
+- **`/ready`:** with `APP_ENV=production` it reports only which checks pass; the error detail goes to the logs.
 - **Client-sent history:** every message (user and assistant) goes through the injection guard, and the total is
   capped at 16,000 characters (`MAX_HISTORY_CHARS`). History kept by the server per `session_id` was checked when
   each question was asked.
@@ -367,6 +375,7 @@ python -m evals.run_experiment --split dev  --label <version>         # tune on 
 python -m evals.run_experiment --split test --label <version>         # report on test (held out)
 python -m evals.run_experiment --split dev --limit 5 --no-judge       # quick smoke run
 python -m evals.run_safety --label <version>                          # injection + PII masking, no LLM calls
+python -m evals.run_conversations --mode retrieval --label <version>  # multi-turn set, no LLM calls (--mode full: answers)
 python -m evals.feedback queue                                        # 👎 answers -> review sheet (no LLM calls)
 python -m evals.feedback add evals\feedback\<date>_review.csv         # reviewed cases -> regression set
 python -m evals.run_experiment --split regression --label <version>   # run the regression set (next to dev)
@@ -488,5 +497,5 @@ compose and in the workflows agree.
 | 11 | GitHub Actions: lint/tests/config on every push and PR, retrieval gate from a Qdrant snapshot (no LLM), manual LLM eval with budget pre-flight | done |
 | 12 | results write-up, then the held-out test run (2026-12-04): 54.5% answer accuracy, 0% hallucination | done |
 | 13 | DeBERTa injection classifier (vs Prompt Guard 2, measured), LLM concurrency limit (503 overloaded), image 14.5 → 11.8 GB | done |
-| 14 | evaluation and observability roadmap: confidence intervals and significance tests, cost per correct answer, judge audit and error taxonomy, quota forecast, SLO burn-rate alerts, metric-to-trace links, online evaluation of live answers, thumbs-down feedback becomes regression tests, golden-question canary ([10 of 13 items](docs/EVAL_OBSERVABILITY_ROADMAP.md)) | done |
+| 14 | evaluation and observability roadmap: confidence intervals and significance tests, cost per correct answer, judge audit and error taxonomy, quota forecast, SLO burn-rate alerts, metric-to-trace links, online evaluation of live answers, thumbs-down feedback becomes regression tests, golden-question canary, multi-turn and robustness set, logs in Loki ([12 of 13 items](docs/EVAL_OBSERVABILITY_ROADMAP.md)) | done |
 | next | the remaining roadmap items (the judge rubric fix was tried on 2026-12-07 and kept at v1: no gain; item 8 done the same day); accuracy round 2 (12 costed improvements, report §11.1) is optional | planned |

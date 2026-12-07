@@ -95,6 +95,7 @@ def init_series(models: list[str], judge_model: str, canary_questions: tuple[str
         "ready",
         "online_eval",
         "canary",
+        "trace_owner",
     ):
         REDIS_ERRORS.labels(op)
     for op in ("search", "ready", "corpus_version"):

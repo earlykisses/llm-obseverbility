@@ -115,6 +115,8 @@ and every file in the project.
 | Change what Prometheus scrapes | [docker/prometheus/prometheus.yml](docker/prometheus/prometheus.yml) |
 | Edit a Grafana dashboard | [docker/grafana/dashboards/](docker/grafana/dashboards/) (`rag-service.json`, `infrastructure.json`) |
 | Add or change an alert | [docker/grafana/provisioning/alerting/](docker/grafana/provisioning/alerting/), plus a section in [docs/runbook.md](docs/runbook.md) |
+| Search the logs, or change how they are collected | Grafana → Explore → Loki; [docker/alloy/config.alloy](docker/alloy/config.alloy), [docker/loki/config.yaml](docker/loki/config.yaml), `LOG_FILE` in [app/core/logging_setup.py](app/core/logging_setup.py) |
+| Test follow-ups, aliases, typos, ambiguous questions | [evals/run_conversations.py](evals/run_conversations.py), set [evals/datasets/conversations.jsonl](evals/datasets/conversations.jsonl) |
 | Change Langfuse setup (masking, environment) | [app/core/observability.py](app/core/observability.py) |
 | Change LLM prices used for cost | [app/core/pricing.py](app/core/pricing.py), [scripts/register_model_prices.py](scripts/register_model_prices.py) |
 
@@ -144,7 +146,7 @@ llm-observability/
 ├── evals/                eval runners, evaluators, datasets, results
 ├── loadtest/             Locust load test, cache pre-warm, failure-drill probe
 ├── scripts/              snapshot/restore, prompts, prices, CI lock, secret scanner, benchmarks
-├── tests/                263 unit tests (no network)
+├── tests/                286 unit tests (no network)
 ├── docker/               API Dockerfile, Prometheus config, Grafana dashboards and alerts
 ├── .github/              CI workflows and shared actions
 ├── docs/                 results, runbook, handover guide, report (Markdown, Word, PDF)
@@ -171,7 +173,8 @@ llm-observability/
 | `app/api/routes.py` | `/v1/chat`, `/v1/feedback`, `/health`, `/ready`, `/metrics` |
 | `app/api/schemas.py` | request and response models |
 | `app/api/security.py` | API-key check and key fingerprint |
-| `app/api/ratelimit.py` | Redis Lua sliding-window limits per IP and per key |
+| `app/api/ratelimit.py` | Redis Lua sliding-window limits per IP and per key, and on UI logins |
+| `app/api/trace_owner.py` | which API key received which answer, so feedback only rates the caller's own answers |
 | `app/api/errors.py` | the single error format |
 | `app/api/middleware.py` | request IDs, timing, HTTP metrics |
 | `app/api/health.py` | warm-up and readiness checks |
@@ -219,6 +222,7 @@ llm-observability/
 | `evals/coverage.py` | cost per correct answer; accuracy vs coverage at the relevance gate; backfill of older runs |
 | `evals/audit.py`, `evals/audits/` | judge validation (Cohen's kappa) and error taxonomy from a blind labelling sheet; the 2026-12-04 labels |
 | `evals/rejudge.py` | re-grades the labelled answers with another judge prompt and compares agreement (rubric v2: no gain, 2026-12-07) |
+| `evals/run_conversations.py`, `evals/datasets/conversations.jsonl` | multi-turn and robustness eval: 18 conversations, retrieval or full mode |
 | `evals/feedback.py` | thumbs-down → review sheet (`evals/feedback/`, git-ignored) → `evals/datasets/regression.jsonl` → regression split |
 | `evals/eval_data.py` | eval items; Langfuse dataset upload |
 | `evals/datasets/financebench_split.json` | fixed dev/test split |
@@ -255,6 +259,8 @@ llm-observability/
 | `tests/test_feedback.py` | feedback → review queue → regression set: masking, test-split guard, sheet validation |
 | `tests/test_online_eval.py` | online evaluation: eligibility, sampling, daily cap, failures, own trace, via the API |
 | `tests/test_canary.py` | canary: outcome rules, failure streak, Redis lock, loop resilience, dev-only questions |
+| `tests/test_conversations.py` | multi-turn eval: the set, per-turn checks, both run modes |
+| `tests/test_logging.py` | JSON log lines and the rotated log file for Loki |
 | `tests/test_evaluators.py`, `test_eval_guards.py`, `test_eval_data.py` | metrics, eval safety guards, datasets |
 | `tests/test_safety.py` | injection guard, PII masking |
 | `tests/test_metrics.py` | metrics recorded and pre-created |
@@ -266,11 +272,12 @@ llm-observability/
 
 | File | What it does |
 |---|---|
-| `compose.yaml` | Qdrant, Redis, exporter, Prometheus, Grafana, API (all on 127.0.0.1) |
+| `compose.yaml` | Qdrant, Redis, exporter, Prometheus, Grafana, Loki, Alloy, API (all on 127.0.0.1) |
+| `docker/loki/config.yaml`, `docker/alloy/config.alloy` | log store (7 days) and the collector that tails the API's log file |
 | `compose.loadtest.yaml` | load-test overrides for the API |
 | `docker/api/Dockerfile` | API image: CUDA PyTorch, baked models, non-root |
 | `docker/prometheus/prometheus.yml` | scrape targets |
-| `docker/grafana/provisioning/*` | datasource, dashboard provider, alert rules |
+| `docker/grafana/provisioning/*` | datasources (Prometheus, Loki), dashboard provider, alert rules |
 | `docker/grafana/dashboards/*.json` | the two dashboards |
 | `.github/workflows/ci.yml` | lint, tests, config checks |
 | `.github/workflows/eval.yml` | retrieval gate (6 shards + merge) |

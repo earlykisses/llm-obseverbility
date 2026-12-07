@@ -142,7 +142,7 @@ def run_once() -> list[dict]:
                 "latency_s": round(time.perf_counter() - started, 2),
             }
         )
-        log.info("canary", extra={"question": golden.id, "outcome": outcome, "trace_id": result.trace_id})
+        log.info("canary", extra={"check": golden.id, "outcome": outcome, "trace_id": result.trace_id})
     CANARY_LAST_RUN.set(time.time())
     init_langfuse().flush()
     return rows

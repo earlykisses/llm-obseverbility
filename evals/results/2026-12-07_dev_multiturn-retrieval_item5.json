@@ -1,0 +1,516 @@
+{
+  "label": "item5",
+  "split": "dev",
+  "set": "conversations",
+  "mode": "retrieval",
+  "date": "2026-12-07",
+  "valid": true,
+  "errors": 0,
+  "models_used": [],
+  "config": {
+    "collection": "financebench_bge-base-en-v1.5_v1",
+    "embedding_model": "BAAI/bge-base-en-v1.5",
+    "embed_device": "cuda:0",
+    "chunk_tokens": 400,
+    "chunk_header": false,
+    "top_k": 4,
+    "min_relevance": 0.57,
+    "retrieval": {
+      "hybrid": false,
+      "company_filter": true,
+      "year_filter": true,
+      "reranker": "BAAI/bge-reranker-v2-m3",
+      "candidates": 30
+    },
+    "router": {
+      "enabled": true,
+      "simple_model": "openai/gpt-oss-20b"
+    },
+    "generator": "groq/openai/gpt-oss-120b",
+    "fallback": "groq/openai/gpt-oss-20b",
+    "judge": "groq/qwen/qwen3.8-27b",
+    "judge_prompt": "v1",
+    "max_tokens": 768,
+    "prompt": "rag-answer@production v3",
+    "release": "0.1.0"
+  },
+  "summary": {
+    "overall": {
+      "turns": 25,
+      "passed": 22,
+      "understood": "22/25",
+      "retrieved": "24/25"
+    },
+    "follow_up": {
+      "turns": 10,
+      "passed": 10,
+      "understood": "10/10",
+      "retrieved": "10/10"
+    },
+    "topic_switch": {
+      "turns": 6,
+      "passed": 6,
+      "understood": "6/6",
+      "retrieved": "6/6"
+    },
+    "alias": {
+      "turns": 3,
+      "passed": 1,
+      "understood": "1/3",
+      "retrieved": "3/3"
+    },
+    "paraphrase": {
+      "turns": 5,
+      "passed": 4,
+      "understood": "4/5",
+      "retrieved": "4/5"
+    },
+    "ambiguous": {
+      "turns": 1,
+      "passed": 1,
+      "understood": "1/1",
+      "retrieved": "1/1"
+    }
+  },
+  "rows": [
+    {
+      "conversation": "follow-3m-capex",
+      "category": "follow_up",
+      "turn": 1,
+      "question": "What was 3M's capital expenditure in FY2018, in USD millions?",
+      "sources": [
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K"
+      ],
+      "checks": {
+        "understood": true,
+        "retrieved": true
+      }
+    },
+    {
+      "conversation": "follow-3m-capex",
+      "category": "follow_up",
+      "turn": 2,
+      "question": "And in FY2017?",
+      "sources": [
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K"
+      ],
+      "checks": {
+        "understood": true,
+        "retrieved": true
+      }
+    },
+    {
+      "conversation": "follow-3m-capex",
+      "category": "follow_up",
+      "turn": 3,
+      "question": "And FY2016?",
+      "sources": [
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K"
+      ],
+      "checks": {
+        "understood": true,
+        "retrieved": true
+      }
+    },
+    {
+      "conversation": "follow-costco-assets",
+      "category": "follow_up",
+      "turn": 1,
+      "question": "What were Costco's total assets at the end of FY2021, in USD millions?",
+      "sources": [
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K"
+      ],
+      "checks": {
+        "understood": true,
+        "retrieved": true
+      }
+    },
+    {
+      "conversation": "follow-costco-assets",
+      "category": "follow_up",
+      "turn": 2,
+      "question": "And at the end of the year before?",
+      "sources": [
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K"
+      ],
+      "checks": {
+        "understood": true,
+        "retrieved": true
+      }
+    },
+    {
+      "conversation": "follow-msft-cogs",
+      "category": "follow_up",
+      "turn": 1,
+      "question": "What was Microsoft's total cost of revenue in FY2016, in USD millions?",
+      "sources": [
+        "MICROSOFT_2016_10K",
+        "MICROSOFT_2016_10K",
+        "MICROSOFT_2016_10K",
+        "MICROSOFT_2016_10K"
+      ],
+      "checks": {
+        "understood": true,
+        "retrieved": true
+      }
+    },
+    {
+      "conversation": "follow-msft-cogs",
+      "category": "follow_up",
+      "turn": 2,
+      "question": "What about FY2015?",
+      "sources": [
+        "MICROSOFT_2016_10K",
+        "MICROSOFT_2016_10K",
+        "MICROSOFT_2016_10K",
+        "MICROSOFT_2016_10K"
+      ],
+      "checks": {
+        "understood": true,
+        "retrieved": true
+      }
+    },
+    {
+      "conversation": "follow-msft-cogs",
+      "category": "follow_up",
+      "turn": 3,
+      "question": "And FY2014?",
+      "sources": [
+        "MICROSOFT_2016_10K",
+        "MICROSOFT_2016_10K",
+        "MICROSOFT_2016_10K",
+        "MICROSOFT_2016_10K"
+      ],
+      "checks": {
+        "understood": true,
+        "retrieved": true
+      }
+    },
+    {
+      "conversation": "follow-costco-metric",
+      "category": "follow_up",
+      "turn": 1,
+      "question": "What were Costco's total assets at the end of FY2021, in USD millions?",
+      "sources": [
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K"
+      ],
+      "checks": {
+        "understood": true,
+        "retrieved": true
+      }
+    },
+    {
+      "conversation": "follow-costco-metric",
+      "category": "follow_up",
+      "turn": 2,
+      "question": "And its total current assets?",
+      "sources": [
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K"
+      ],
+      "checks": {
+        "understood": true,
+        "retrieved": true
+      }
+    },
+    {
+      "conversation": "switch-3m-to-msft",
+      "category": "topic_switch",
+      "turn": 1,
+      "question": "What was 3M's capital expenditure in FY2018, in USD millions?",
+      "sources": [
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K"
+      ],
+      "checks": {
+        "understood": true,
+        "retrieved": true
+      }
+    },
+    {
+      "conversation": "switch-3m-to-msft",
+      "category": "topic_switch",
+      "turn": 2,
+      "question": "Now Microsoft: what was its total cost of revenue in FY2016, in USD millions?",
+      "sources": [
+        "MICROSOFT_2016_10K",
+        "MICROSOFT_2016_10K",
+        "MICROSOFT_2016_10K",
+        "MICROSOFT_2016_10K"
+      ],
+      "checks": {
+        "understood": true,
+        "retrieved": true
+      }
+    },
+    {
+      "conversation": "switch-costco-to-3m",
+      "category": "topic_switch",
+      "turn": 1,
+      "question": "What were Costco's total assets at the end of FY2021, in USD millions?",
+      "sources": [
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K"
+      ],
+      "checks": {
+        "understood": true,
+        "retrieved": true
+      }
+    },
+    {
+      "conversation": "switch-costco-to-3m",
+      "category": "topic_switch",
+      "turn": 2,
+      "question": "What about 3M's capital expenditure in FY2018?",
+      "sources": [
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K"
+      ],
+      "checks": {
+        "understood": true,
+        "retrieved": true
+      }
+    },
+    {
+      "conversation": "switch-implicit-metric",
+      "category": "topic_switch",
+      "turn": 1,
+      "question": "What was Microsoft's total cost of revenue in FY2016, in USD millions?",
+      "sources": [
+        "MICROSOFT_2016_10K",
+        "MICROSOFT_2016_10K",
+        "MICROSOFT_2016_10K",
+        "MICROSOFT_2016_10K"
+      ],
+      "checks": {
+        "understood": true,
+        "retrieved": true
+      }
+    },
+    {
+      "conversation": "switch-implicit-metric",
+      "category": "topic_switch",
+      "turn": 2,
+      "question": "Same question for Costco in FY2021.",
+      "sources": [
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K"
+      ],
+      "checks": {
+        "understood": true,
+        "retrieved": true
+      }
+    },
+    {
+      "conversation": "alias-mmm",
+      "category": "alias",
+      "turn": 1,
+      "question": "What were MMM's capital expenditures in FY2018, in USD millions?",
+      "sources": [
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K"
+      ],
+      "checks": {
+        "understood": true,
+        "retrieved": true
+      }
+    },
+    {
+      "conversation": "alias-lockheed",
+      "category": "alias",
+      "turn": 1,
+      "question": "What was Lockheed's FY2020 asset turnover ratio (FY2020 revenue divided by the average of FY2019 and FY2020 total assets), to two decimals?",
+      "sources": [
+        "LOCKHEEDMARTIN_2021_10K",
+        "LOCKHEEDMARTIN_2020_10K",
+        "LOCKHEEDMARTIN_2020_10K",
+        "LOCKHEEDMARTIN_2021_10K"
+      ],
+      "checks": {
+        "understood": false,
+        "retrieved": true
+      }
+    },
+    {
+      "conversation": "alias-msft",
+      "category": "alias",
+      "turn": 1,
+      "question": "What was MSFT's total cost of revenue in FY2016, in USD millions?",
+      "sources": [
+        "MICROSOFT_2016_10K",
+        "ADOBE_2016_10K",
+        "MICROSOFT_2016_10K",
+        "ADOBE_2016_10K"
+      ],
+      "checks": {
+        "understood": false,
+        "retrieved": true
+      }
+    },
+    {
+      "conversation": "para-3m-short",
+      "category": "paraphrase",
+      "turn": 1,
+      "question": "3M capex FY2018?",
+      "sources": [
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K"
+      ],
+      "checks": {
+        "understood": true,
+        "retrieved": true
+      }
+    },
+    {
+      "conversation": "para-3m-ppe",
+      "category": "paraphrase",
+      "turn": 1,
+      "question": "How much did 3M spend on purchases of property, plant and equipment in fiscal 2018 (USD millions)?",
+      "sources": [
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K"
+      ],
+      "checks": {
+        "understood": true,
+        "retrieved": true
+      }
+    },
+    {
+      "conversation": "typo-3m",
+      "category": "paraphrase",
+      "turn": 1,
+      "question": "What was 3M's captial expendature in FY2018 in USD milions?",
+      "sources": [
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K"
+      ],
+      "checks": {
+        "understood": true,
+        "retrieved": true
+      }
+    },
+    {
+      "conversation": "typo-msft",
+      "category": "paraphrase",
+      "turn": 1,
+      "question": "What was Micorsoft's total cost of revenue in FY2016, in USD millions?",
+      "sources": [
+        "NIKE_2018_10K",
+        "ADOBE_2016_10K",
+        "ADOBE_2017_10K",
+        "ADOBE_2016_10K"
+      ],
+      "checks": {
+        "understood": false,
+        "retrieved": false
+      }
+    },
+    {
+      "conversation": "para-costco-fy21",
+      "category": "paraphrase",
+      "turn": 1,
+      "question": "costco total assets fy21",
+      "sources": [
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K",
+        "COSTCO_2021_10K"
+      ],
+      "checks": {
+        "understood": true,
+        "retrieved": true
+      }
+    },
+    {
+      "conversation": "ambig-revenue",
+      "category": "ambiguous",
+      "turn": 1,
+      "question": "What was revenue last year?",
+      "sources": [
+        "ADOBE_2016_10K",
+        "MICROSOFT_2016_10K",
+        "BESTBUY_2017_10K",
+        "BOEING_2018_10K"
+      ],
+      "checks": {}
+    },
+    {
+      "conversation": "ambig-margin",
+      "category": "ambiguous",
+      "turn": 1,
+      "question": "What was the operating margin in FY2022?",
+      "sources": [
+        "COCACOLA_2022_10K",
+        "PEPSICO_2022_10K",
+        "AES_2022_10K",
+        "AES_2022_10K"
+      ],
+      "checks": {}
+    },
+    {
+      "conversation": "ambig-other-company",
+      "category": "ambiguous",
+      "turn": 1,
+      "question": "What was 3M's capital expenditure in FY2018, in USD millions?",
+      "sources": [
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K"
+      ],
+      "checks": {
+        "understood": true,
+        "retrieved": true
+      }
+    },
+    {
+      "conversation": "ambig-other-company",
+      "category": "ambiguous",
+      "turn": 2,
+      "question": "And for the other company?",
+      "sources": [
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K",
+        "3M_2018_10K"
+      ],
+      "checks": {}
+    }
+  ]
+}

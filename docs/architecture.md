@@ -18,6 +18,7 @@ Stored data: [database_schema.md](database_schema.md). The full design with diag
                                   └─► Langfuse Cloud traces, scores, prompts, datasets, experiments
 
  prometheus :9090 ─ scrapes api, qdrant, redis-exporter ─► grafana :3000  (2 dashboards, 19 alert rules)
+ api log file ─ alloy (read-only) ─► loki :3100 ─► grafana       (logs; trace_id links to Langfuse)
 
  LAPTOP (offline):  ingestion CLI   PDF → pages → chunks → GPU embeddings → new collection version → alias switch
  LAPTOP / CI:       evals           datasets → pipeline → evaluators + LLM judge → results JSON + Langfuse experiment
@@ -93,8 +94,8 @@ feedback.py       👎 in Langfuse → review sheet → regression.jsonl
 | Concern | How |
 |---|---|
 | **Resilience** | Circuit breakers on Redis and Qdrant with a background probe (`app/core/breaker.py`); LLM bulkhead of 4; fallback model; outages return 503 + `Retry-After`; Redis down degrades features instead of failing requests |
-| **Observability** | Langfuse: one trace per question, scores, cost, prompt version. Prometheus: low-cardinality RED and dependency metrics. Grafana: SLO burn-rate alerts, quota forecast, online groundedness; latency exemplars open the Langfuse trace |
-| **Security** | API keys only in `.env`, compared in constant time, logged as an 8-character fingerprint; per-IP and per-key limits; chat UI behind a login (disabled without `UI_PASSWORD`, attempts rate-limited); client-sent history checked by the injection guard and capped at 16,000 characters; ports on `127.0.0.1`; non-root container; secret scan in pre-commit and CI |
+| **Observability** | The three pillars, each leading to the same trace. Langfuse: one trace per question, scores, cost, prompt version. Prometheus: low-cardinality RED and dependency metrics; latency exemplars open the Langfuse trace. Loki: JSON log lines via Alloy; `trace_id` opens the Langfuse trace. Grafana: SLO burn-rate alerts, quota forecast, online groundedness, golden-question canary |
+| **Security** | API keys only in `.env`, compared in constant time, logged as an 8-character fingerprint; per-IP and per-key limits; chat UI behind a login (disabled without `UI_PASSWORD`, attempts rate-limited); client-sent history checked by the injection guard and capped at 16,000 characters; feedback only on the caller's own answers; client `user_id`s namespaced under the key; `/ready` terse in production; unused secrets kept out of the api container; Prometheus lifecycle API off; no service gets the Docker socket; ports on `127.0.0.1`; non-root container; secret scan in pre-commit and CI |
 | **Privacy** | No question text in logs or metrics; PII masked (Luhn/Verhoeff checks) before traces leave the machine; the cache stores only a hash of the question |
 | **Configuration** | One `Settings` class (`app/core/config.py`); every default carries the measurement that chose it |
 | **Statelessness** | Chat history and cache live in Redis, so any API replica could serve the next turn |
@@ -111,7 +112,7 @@ app/ui/       Gradio client of the API
 evals/        offline evaluation and audits (never imported by the service)
 loadtest/     Locust load test, cache pre-warm, failure-drill probe
 scripts/      one-off operations: snapshots, prompts, prices, CI lock, secret scan, benchmarks
-tests/        263 unit tests (fakeredis; no network, no keys)
+tests/        286 unit tests (fakeredis; no network, no keys)
 ```
 
 Dependencies point one way: `api` → `rag` → `core`. `ingest` and `evals` use `rag` and `core`, and nothing in `app/`
