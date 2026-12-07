@@ -166,3 +166,34 @@ contain. Offline, the same definition (faithfulness) scored 0.97 on the test spl
 fallback model, see "More than 20% of answers come from the fallback model".
 **Budget:** each judgment costs ~2.4K tokens from the judge model's daily pool, which the offline evals share.
 Set `ONLINE_EVAL_DAILY_CAP=0` (or `ONLINE_EVAL_ENABLED=false`) on a day you run a test-split eval.
+
+## Golden-question canary answer wrong
+**Meaning:** every 6 h the API answers 4 dev questions with known numeric answers through the real pipeline, without
+the cache (`app/rag/canary.py`). One of them (label `question`) has been wrong in 2 runs in a row: the number is off
+by more than 1%, the gold filing is not among the passages, or the bot refused. Every dev run answered all four
+correctly, so something changed: the model behind a Groq model id, the prompt in production, or the index.
+**Users see:** possibly nothing yet. The same change can quietly make other answers wrong.
+**Check:**
+1. Langfuse → Traces, filter tag `canary` (user `canary`): open the latest trace of that question. The score
+   `canary_pass` has the outcome as its comment (`wrong_answer`, `wrong_source` or `refused`).
+2. `wrong_source`: the `retrieve` step shows which filings came back. Was the `docs` alias moved (re-index)?
+   `/ready` shows the collection behind it.
+3. `wrong_answer` or `refused`: compare with an older passing trace of the same question. Same passages but a
+   different answer = the model or the prompt changed. Look at `rag_canary_prompt_version` (did the Langfuse
+   `production` label move?) and the model on the `generate-answer` step.
+4. Run it by hand: `python -m app.rag.canary` (laptop, ~7K tokens, prints each answer).
+
+**Fix:** roll back what changed: the prompt label, the alias, or pin a different model. If Groq changed the model,
+run a dev eval to measure how much it changed before choosing.
+**Budget:** ~1.7K generator tokens per question, ~27K a day. Set `CANARY_ENABLED=false` on a day you run a
+test-split eval.
+
+## Golden-question canary not running
+**Meaning:** no canary run has completed for 13 h (2 intervals + 1 h), counted from the last run or the API start.
+**Check:**
+1. API logs: `docker compose logs api | Select-String canary`. A "canary run failed" line has the exception.
+2. Redis: the canary runs only when it can take the lock `canary:lock`. Is Redis down (`/ready`, "Redis down")?
+3. `CANARY_ENABLED` and `CANARY_INTERVAL_S` in `.env`: an interval over 6 h needs this rule's threshold raised.
+
+**Fix:** fix the cause in the log; restart the API if the loop is stuck (`docker compose restart api`). The next run
+starts within 10 min of the lock expiring.

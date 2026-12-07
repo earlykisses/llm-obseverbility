@@ -8,10 +8,12 @@ check the Groq budget before any eval; record each measured result in `docs/resu
 
 ## In progress
 
-Nothing. Next proposed: roadmap item 8 (golden-question canary).
+Nothing. Next proposed: the five lower-severity security findings, or roadmap item 5.
 
 ## Done recently
 
+- [x] **Roadmap item 8: golden-question canary**, 2026-12-07 (`app/rag/canary.py`): 4 dev questions every 6 h,
+      2 alert rules (19 in total), dashboard row, runbook sections; live run 4/4 pass.
 - [x] **Judge rubric fix** (follow-up to roadmap items 2 and 3), 2026-12-07: judge prompt v2 (completeness and
       rounding rules) re-graded the 76 human-labelled answers. Same agreement as v1 (64 of 76 grades, kappa 0.72),
       so v1 stays. Optional retry: a rubric that treats numbers within 1% as equal, checked on a fresh labelled sample.
@@ -21,7 +23,6 @@ Nothing. Next proposed: roadmap item 8 (golden-question canary).
 
 | # | Task | Question it answers | Groq tokens | Effort |
 |---|---|---|---|---|
-| 8 | Golden-question canary | Did a model or prompt change silently? | ~20K/day at 4 runs/day | 1 day |
 | 5 | Multi-turn and robustness sets | Does it work in real conversations? | small | ½ day + runs |
 | 4 | Noise floor (repeat runs) | How much does a score move by itself? | ~107K per dev rerun | 1 day of quota |
 | 13 | Structured logs + Loki | What exactly happened in this request? | none | 1 day (+RAM) |
@@ -66,3 +67,4 @@ Nothing. Next proposed: roadmap item 8 (golden-question canary).
 | Roadmap 10 | SLOs with burn-rate alerts |
 | Roadmap 11 | Latency exemplars link metrics to Langfuse traces |
 | Roadmap 12 | Groq quota forecast alert |
+| Roadmap 8 | Golden-question canary: 4 known questions every 6 h, alert on 2 wrong runs in a row |

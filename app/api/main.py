@@ -3,6 +3,7 @@
 python -m app.api            # http://127.0.0.1:8000  (UI: /ui, docs: /docs)
 """
 
+import asyncio
 import logging
 from contextlib import asynccontextmanager
 
@@ -20,6 +21,7 @@ from app.api.routes import router
 from app.core.config import get_settings
 from app.core.logging_setup import setup_logging
 from app.core.observability import init_langfuse
+from app.rag import canary
 from app.rag.vectorstore import qdrant
 
 log = logging.getLogger(__name__)
@@ -36,7 +38,10 @@ async def lifespan(app: FastAPI):
         except Exception:
             # Start anyway: /ready reports 503 until dependencies recover, instead of a crash loop.
             log.exception("warm-up failed; serving with /ready = 503 until dependencies recover")
+    canary_task = asyncio.create_task(canary.loop()) if s.canary_enabled else None  # golden questions, every 6 h
     yield
+    if canary_task:
+        canary_task.cancel()
     try:
         init_langfuse().flush()  # don't lose the last traces on shutdown
         qdrant().close()

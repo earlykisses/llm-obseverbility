@@ -346,3 +346,52 @@ groups:
           - refId: C
             datasourceUid: __expr__
             model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: lt, params: [0.85] } }] }
+
+      # Golden-question canary (roadmap item 8): 4 dev questions with known numeric answers, every 6 h, no cache.
+      # Two wrong runs in a row (12 h), not one: answers are sampled at temperature 0.2, and one odd answer is noise.
+      # Outages and fallback answers don't count (other rules cover them). One alert instance per question.
+      - uid: rag-canary-failing
+        title: Golden-question canary answer wrong
+        condition: C
+        for: 5m
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: warning, team: rag }
+        annotations:
+          summary: "Canary question {{ $$labels.question }} answered wrong {{ humanize $$values.A.Value }} runs in a row: a model, prompt or index change altered a known answer"
+          runbook: "docs/runbook.md#golden-question-canary-answer-wrong"
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 600, to: 0 }
+            model:
+              refId: A
+              instant: true
+              expr: 'max by (question) (rag_canary_consecutive_failures)'
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [1] } }] }
+
+      # Canary silent for 2 intervals + 1 h (13 h with CANARY_INTERVAL_S=21600): stuck loop, Redis lock unreachable,
+      # or a run that crashes every time. Disabled canary = no series = OK.
+      - uid: rag-canary-stale
+        title: Golden-question canary not running
+        condition: C
+        for: 10m
+        noDataState: OK
+        execErrState: Error
+        labels: { severity: info, team: rag }
+        annotations:
+          summary: "No completed canary run for {{ humanize $$values.A.Value }} s (expected every 6 h)"
+          runbook: "docs/runbook.md#golden-question-canary-not-running"
+        data:
+          - refId: A
+            datasourceUid: prometheus
+            relativeTimeRange: { from: 600, to: 0 }
+            model:
+              refId: A
+              instant: true
+              expr: 'time() - max(rag_canary_last_run_timestamp_seconds)'
+          - refId: C
+            datasourceUid: __expr__
+            model: { refId: C, type: threshold, expression: A, conditions: [{ evaluator: { type: gt, params: [46800] } }] }

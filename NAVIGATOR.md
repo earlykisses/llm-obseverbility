@@ -56,6 +56,7 @@ and every file in the project.
 | Change the model router rules | [app/rag/router.py](app/rag/router.py) |
 | Turn thumbs-down answers into regression tests | [evals/feedback.py](evals/feedback.py) (`queue`, `add`, `upload`); cases in [evals/datasets/regression.jsonl](evals/datasets/) |
 | Change online evaluation (sample rate, daily cap, judge prompt) | [app/rag/online_eval.py](app/rag/online_eval.py) + `ONLINE_EVAL_*`; prompt `ONLINE_JUDGE_PROMPT` in [app/rag/prompts.py](app/rag/prompts.py) |
+| Change the golden-question canary (questions, interval, on/off) or run it by hand | [app/rag/canary.py](app/rag/canary.py) (`GOLDEN`) + `CANARY_*`; `python -m app.rag.canary` |
 | Change the response cache (key, TTL) | [app/rag/cache.py](app/rag/cache.py) |
 | Change chat history | [app/rag/history.py](app/rag/history.py) |
 | Change the injection guard or PII masking | [app/core/safety.py](app/core/safety.py) (regex, PII), [app/core/injection.py](app/core/injection.py) (classifier backends) + `INJECTION_CLASSIFIER` |
@@ -143,7 +144,7 @@ llm-observability/
 ├── evals/                eval runners, evaluators, datasets, results
 ├── loadtest/             Locust load test, cache pre-warm, failure-drill probe
 ├── scripts/              snapshot/restore, prompts, prices, CI lock, secret scanner, benchmarks
-├── tests/                249 unit tests (no network)
+├── tests/                263 unit tests (no network)
 ├── docker/               API Dockerfile, Prometheus config, Grafana dashboards and alerts
 ├── .github/              CI workflows and shared actions
 ├── docs/                 results, runbook, handover guide, report (Markdown, Word, PDF)
@@ -192,6 +193,8 @@ llm-observability/
 | `app/rag/llm.py` | LLM calls with fallback and metrics |
 | `app/rag/router.py` | rule-based model router |
 | `app/rag/online_eval.py` | online evaluation: judges a sample of live answers after the response |
+| `app/rag/canary.py` | golden-question canary: 4 known questions every 6 h, alerts when a known answer changes |
+| `app/rag/numeric.py` | numbers in answers: parsing and 1% matching, shared by `numeric_match` and the canary |
 | `app/rag/prompts.py` | prompt from Langfuse, with code fallbacks |
 | `app/rag/cache.py` | versioned response cache |
 | `app/rag/history.py` | chat history per key and session |
@@ -251,6 +254,7 @@ llm-observability/
 | `tests/test_router.py` | router rules |
 | `tests/test_feedback.py` | feedback → review queue → regression set: masking, test-split guard, sheet validation |
 | `tests/test_online_eval.py` | online evaluation: eligibility, sampling, daily cap, failures, own trace, via the API |
+| `tests/test_canary.py` | canary: outcome rules, failure streak, Redis lock, loop resilience, dev-only questions |
 | `tests/test_evaluators.py`, `test_eval_guards.py`, `test_eval_data.py` | metrics, eval safety guards, datasets |
 | `tests/test_safety.py` | injection guard, PII masking |
 | `tests/test_metrics.py` | metrics recorded and pre-created |

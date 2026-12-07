@@ -12,7 +12,7 @@ experiments, a Langfuse experiment link inside that file. Tune on **dev**, repor
 | Does it hold up under load? | 0 failures in 9,856 requests, ~93 req/s at 50 users; the GPU query embedding is the bottleneck past 20 users | Load and failure tests |
 | What happens when a dependency dies? | Circuit breakers: Qdrant down → cached answers keep serving, the rest get fast 503s; Redis down → no cache/history, or 503s if fail-closed; recovery 0.6 s | Failure drills |
 | How sure are the numbers? | The LLM judge agrees with blind human labels (Cohen's kappa 0.72, weighted 0.80; errors cancel, so 54.5% stands). Test accuracy 54.5% is 45.5–63.6% at 95%. Of all changes, only the retrieval fix is statistically significant; the router and prompt v2 are within noise. Cost per correct answer: $0.000795 on test; the router cuts it 11% | RAG quality (confidence intervals; cost and coverage) |
-| Will someone notice? | 17 alert rules (Grafana), each with a runbook entry. Since 2026-12-04: SLO burn-rate alerts (availability 99%, latency 95% < 8 s) instead of fixed thresholds, a quota forecast, and latency exemplars that open the Langfuse trace | Monitoring; SLOs and trace links |
+| Will someone notice? | 19 alert rules (Grafana), each with a runbook entry; a golden-question canary every 6 h. Since 2026-12-04: SLO burn-rate alerts (availability 99%, latency 95% < 8 s) instead of fixed thresholds, a quota forecast, and latency exemplars that open the Langfuse trace | Monitoring; SLOs and trace links |
 | Is live answer quality dropping? | Since 2026-12-05, an LLM judge scores a 20% sample of fresh live answers for groundedness and relevance after they are served (≤ 30/day, ~2.35K judge tokens each), with an alert below 0.85 mean groundedness | Online evaluation |
 | Do real failures become tests? | Since 2026-12-05, thumbs-down answers are queued for review (PII masked, held-out test questions excluded); reviewed cases with a human-written gold answer form a separate `regression` eval split | User feedback becomes regression tests |
 | Does CI test the real system? | Yes: same pins (CPU torch), the same index (Qdrant snapshot, sha256-checked), the same retrieval config; CPU eval = GPU eval question for question | CI |
@@ -326,6 +326,35 @@ regression`.
 
 The regression set is empty until the owner reviews a case and writes its gold answer.
 
+### Golden-question canary (2026-12-07, roadmap item 8)
+
+**Why.** Every other signal watches requests: errors, latency, a sample of live answers. None of them notices when a
+*known* answer quietly changes: Groq swapping the model behind the same id, the `production` prompt label moved to
+the wrong version, or a re-index that dropped a filing. The canary re-asks questions whose answers are known.
+
+**How** (`app/rag/canary.py`): a loop inside the API, every 6 h, answers 4 dev questions through `pipeline.answer`
+without the cache, so it exercises the real retrieval, prompt and models.
+
+| Decision | Choice | Why |
+|---|---|---|
+| Questions | 3M FY2018 capex, Costco FY2021 total assets (simple route, gpt-oss-20b); Amazon FY2016–17 revenue growth, Lockheed FY2020 asset turnover (complex route, gpt-oss-120b) | Dev items (never test) that both recent dev runs answered fully right, numerically, with the gold page in context: a failure means a change, not a hard question. Two per route, so both models are watched |
+| Check | The number within 1% of the gold answer (the `numeric_match` rule, moved to `app/rag/numeric.py` so the service and the evals share one copy), the gold filing among the sources, no refusal | No judge tokens; an exact, explainable verdict |
+| Outcomes | `pass`, `wrong_answer`, `wrong_source`, `refused` (quality); `fallback`, `outage` (availability, already alerted elsewhere, so they leave the streak alone) | The alert should mean "a known answer changed", not "Groq was down" |
+| Alert | 2 wrong runs in a row for the same question (12 h); "not running" after 13 h | Answers are sampled at temperature 0.2: one odd answer is noise, two in a row is a change |
+| Scheduling | Poll every 10 min; run when the Redis key `canary:lock` (TTL ≈ interval) is free | A restart does not run it again early, and two replicas never both run it |
+| Cost | ~1.7K generator tokens per question, ~27K a day (~14% of one model's pool), split over both models | Set `CANARY_ENABLED=false` before a test-split eval |
+
+Signals: `rag_canary_checks_total{question,outcome}`, `rag_canary_consecutive_failures{question}`,
+`rag_canary_last_run_timestamp_seconds`, `rag_canary_prompt_version`; a dashboard row; Langfuse traces with user and
+tag `canary` and a `canary_pass` score. Alert rules: 17 → 19, each with a runbook section.
+
+**Live run** (2026-12-07, `python -m app.rag.canary`, ~7K tokens): **4/4 pass.** 3M "$1,577 million" and Costco
+"$59,268 million" from gpt-oss-20b; Amazon "≈ 30.8%" and Lockheed "≈ 1.33" from gpt-oss-120b, each with its formula.
+Then in the rebuilt API container: the first scheduled run started ~2 min after startup and passed 4/4 (prompt
+version 3 = the `production` label); Grafana loaded both new rules (19 in total).
+14 unit tests cover the outcome rules, the streak (an outage neither extends nor resets it), the lock, a loop that
+survives a failing run, and that the questions are dev items.
+
 ## API container (Phase 9, `docker compose up -d`)
 
 | | |
@@ -531,7 +560,7 @@ Checks:
 
 ## Security fixes from the 2026-12-04 review (2026-12-07)
 
-The two findings that mattered before any public demo. Both are fixed, with 8 new tests (249 in total).
+The two findings that mattered before any public demo. Both are fixed, with 8 new tests (249 then).
 
 **1. The chat UI was an open door to the API.** `/ui` calls `/v1/chat` with the server's own API key and had no
 login, so anyone who could reach it could spend the Groq quota.

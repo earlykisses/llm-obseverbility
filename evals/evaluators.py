@@ -6,7 +6,7 @@ Task output (see run_experiment.task):
 
 Item evaluators
   retrieval        page_recall@5/@10/@20, doc_recall@5, rr@10 (gold evidence page = doc_name + 0-based page)
-  numeric_match    1/0 when the reference answer is a number (tolerance 1%, unit/scale aware)
+  numeric_match    1/0 when the reference answer is a number (tolerance 1%, unit/scale aware; app/rag/numeric.py)
   abstain_correct  1 if it abstained exactly when it should
   has_citation     answered items cite [n]
   llm_judge        correctness 1/0.5/0 vs reference + faithfulness 1/0 vs context (answerable & answered only)
@@ -17,12 +17,12 @@ Run evaluator
 import json
 import re
 import statistics
-import unicodedata
 
 from langfuse import Evaluation
 
 from app.core.config import get_settings
 from app.rag.llm import LLMUnavailableError, complete
+from app.rag.numeric import CITATION_RE, numbers_match, parse_numbers, reference_number  # shared with the canary
 from app.rag.prompts import JUDGE_PROMPTS
 
 ABSTAIN_RE = re.compile(
@@ -30,63 +30,13 @@ ABSTAIN_RE = re.compile(
     r"(?:documents|context|passages)))",
     re.I,
 )
-CITATION_RE = re.compile(r"\[\d+\]")
 # Infrastructure failures, not model behaviour: never scored as an answer or a refusal.
 ERROR_STATUSES = frozenset({"llm_error", "retrieval_error", "overloaded", "skipped_quota"})
-NUMBER_RE = re.compile(
-    r"(?P<neg>-|\()?(?P<cur>\$)?\s?(?P<num>\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*"
-    r"(?P<unit>%|percent|billion|bn|million|mn|thousand)?",
-    re.I,
-)
-SCALES = {"billion": 1e9, "bn": 1e9, "million": 1e6, "mn": 1e6, "thousand": 1e3}
-# A reference "1577.00" (USD millions) must match "$1.577 billion"; "15.6%" must match "0.156".
-EQUIVALENT_FACTORS = [10.0**k for k in range(-9, 10, 3)] + [100.0, 0.01]
 RETRIEVAL_K = (5, 10, 20)
-
-
-def _norm(text: str) -> str:
-    return unicodedata.normalize("NFKC", text or "").replace("‐", "-").replace("‑", "-")
 
 
 def is_abstain(output: dict) -> bool:
     return output.get("status") in ("no_context", "blocked") or bool(ABSTAIN_RE.search(output.get("answer") or ""))
-
-
-def parse_numbers(text: str) -> list[float]:
-    """Numbers with scale applied. Citation markers ([4]) and bare years (2019) are not values:
-    with scale-tolerant matching they would otherwise "match" references like 4 or 2.019."""
-    values = []
-    for m in NUMBER_RE.finditer(CITATION_RE.sub(" ", _norm(text))):
-        raw = m.group("num")
-        unit = (m.group("unit") or "").lower()
-        if not m.group("cur") and not unit and raw.isdigit() and 1990 <= int(raw) <= 2039:
-            continue  # a fiscal year, not an amount
-        value = float(raw.replace(",", ""))
-        value *= SCALES.get(unit, 1.0)
-        if m.group("neg"):
-            value = -value
-        values.append(value)
-    return values
-
-
-def reference_number(answer: str | None) -> float | None:
-    """The reference is 'numeric' when it is short and contains exactly one number (e.g. '$1577.00', '24.26%')."""
-    if not answer or len(answer) > 40:
-        return None
-    nums = parse_numbers(answer)
-    return nums[0] if len(nums) == 1 else None
-
-
-def numbers_match(expected: float, candidates: list[float], rel_tol: float = 0.01) -> bool:
-    for c in candidates:
-        for f in EQUIVALENT_FACTORS:
-            v = c * f
-            if expected == 0:
-                if abs(v) < 1e-9:
-                    return True
-            elif abs(v - expected) <= rel_tol * abs(expected):
-                return True
-    return False
 
 
 # --------------------------------------------------------------------------- item evaluators

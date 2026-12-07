@@ -49,7 +49,9 @@ def init_series() -> None:
         for tier in ("simple", "complex"):
             for model in models:
                 RAG_ROUTES.labels(tier, f"{s.generator_provider}/{model}")
-    init_core(models, s.judge_model)
+    from app.rag.canary import QUESTION_IDS
+
+    init_core(models, s.judge_model, QUESTION_IDS)
 
 
 def render(accept: str | None = None) -> tuple[bytes, str]:

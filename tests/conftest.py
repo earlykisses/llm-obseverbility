@@ -16,6 +16,8 @@ os.environ["UI_USERNAME"] = "tester"
 os.environ["UI_PASSWORD"] = "ui-test-password"  # pragma: allowlist secret
 # Online evaluation judges live answers in the background; tests that cover it switch it on themselves.
 os.environ["ONLINE_EVAL_ENABLED"] = "false"
+# The golden-question canary answers real questions on a timer; its tests call it directly.
+os.environ["CANARY_ENABLED"] = "false"
 
 
 @pytest.fixture(autouse=True)

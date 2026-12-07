@@ -157,6 +157,13 @@ class Settings(BaseSettings):
     online_eval_sample_rate: float = 0.2  # share of eligible answers judged (fresh, answered, not a cache hit)
     online_eval_daily_cap: int = 30  # judged answers per UTC day, counted in Redis (Redis down = judge nothing)
 
+    # --- Golden-question canary (app/rag/canary.py, roadmap item 8) ----------------------------------
+    # 4 dev questions with known numeric answers, answered through the real pipeline (no cache) every interval.
+    # ~1.7K generator tokens each: 4 runs/day ~ 27K tokens/day (~14% of a model's daily pool), no judge tokens.
+    # Set CANARY_ENABLED=false before a test-split eval, like ONLINE_EVAL_DAILY_CAP=0.
+    canary_enabled: bool = True
+    canary_interval_s: int = 6 * 3600
+
     @property
     def rate_limit_fails_open(self) -> bool:
         """Redis down: open = serve without limits (availability), closed = 503 (protects the LLM quota)."""

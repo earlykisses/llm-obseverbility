@@ -61,6 +61,7 @@ it: offline evaluation with statistics, tracing, metrics, alerts, a runbook and 
 | FR-12 | Provide a chat UI behind a login | Gradio at `/ui` (`app/ui/gradio_app.py`) |
 | FR-13 | Judge a sample of live answers for groundedness, off the request path | `app/rag/online_eval.py` |
 | FR-14 | Turn reviewed thumbs-down answers into regression test cases | `evals/feedback.py` |
+| FR-15 | Re-ask known questions on a schedule and alert when a known answer changes | `app/rag/canary.py` |
 
 ## 6. Non-functional requirements
 
@@ -71,11 +72,11 @@ it: offline evaluation with statistics, tracing, metrics, alerts, a runbook and 
 | NFR-3 | Latency, uncached answer | p95 < 8 s (SLO alert threshold) | p50 2.0 s, p95 14.7 s on the Groq free tier |
 | NFR-4 | Throughput | no failures at 50 users on non-LLM paths | 0 failures in 9,856 requests, ~93 req/s |
 | NFR-5 | Degradation | outages give 503 + `Retry-After` | drills pass; Qdrant recovery 0.6 s |
-| NFR-6 | Observability | every request traced; alerts with runbooks | 17 alert rules, 2 dashboards, trace links from metrics |
+| NFR-6 | Observability | every request traced; alerts with runbooks | 19 alert rules, 2 dashboards, trace links from metrics |
 | NFR-7 | Privacy | no question text in logs or metrics; PII masked in traces | masker 0.07% false positives, 100% recall |
 | NFR-8 | Security | keys only in `.env`; localhost ports; non-root container | secret scan in pre-commit and CI |
 | NFR-9 | Reproducibility | locked dependencies, versioned index, CI snapshot | uv locks; sha256-checked Qdrant snapshot |
-| NFR-10 | Maintainability | tests, lint, CI | 249 tests, 3 workflows |
+| NFR-10 | Maintainability | tests, lint, CI | 263 tests, 3 workflows |
 | NFR-11 | Resource fit | 6 GB VRAM, 16 GB RAM | 1 worker, fp16 models, API capped at 6 GB |
 
 ## 7. Success metrics (held-out test split, 2026-12-04)
@@ -104,5 +105,5 @@ it: offline evaluation with statistics, tracing, metrics, alerts, a runbook and 
 
 ## 10. Release status
 
-Phases 0–13 and 9 of the 13 evaluation and observability roadmap items are done. Open work is tracked in
+Phases 0–13 and 10 of the 13 evaluation and observability roadmap items are done. Open work is tracked in
 [task.md](task.md).

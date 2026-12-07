@@ -61,8 +61,22 @@ ONLINE_SCORE = Histogram(
 )
 ONLINE_METRICS = ("groundedness", "relevance")
 
+# --- golden-question canary (app/rag/canary.py) ----------------------------------------------------------
+# question: one of 4 fixed ids. outcome: pass | wrong_answer | wrong_source | refused (quality: count toward the alert)
+# | fallback | outage (availability: other alerts cover them, so they leave the failure streak unchanged)
+CANARY_CHECKS = Counter("rag_canary_checks_total", "Golden-question canary checks", ["question", "outcome"])
+CANARY_OUTCOMES = ("pass", "wrong_answer", "wrong_source", "refused", "fallback", "outage")
+CANARY_FAILURE_STREAK = Gauge(
+    "rag_canary_consecutive_failures", "Canary runs in a row whose answer to this question was wrong", ["question"]
+)
+# Set when the canary loop starts too: a canary that fails on every run then still shows as "not running" in time.
+CANARY_LAST_RUN = Gauge(
+    "rag_canary_last_run_timestamp_seconds", "Unix time of the last completed canary run (or of the canary's start)"
+)
+CANARY_PROMPT_VERSION = Gauge("rag_canary_prompt_version", "Langfuse version of the answer prompt (0 = code fallback)")
 
-def init_series(models: list[str], judge_model: str) -> None:
+
+def init_series(models: list[str], judge_model: str, canary_questions: tuple[str, ...] = ()) -> None:
     """Create every known label combination at 0 when the API starts.
 
     Prometheus computes rate()/increase() between two samples. A series that first appears already at 12 has no
@@ -72,7 +86,16 @@ def init_series(models: list[str], judge_model: str) -> None:
         CACHE_REQUESTS.labels(result)
     for scope in ("key", "ip", "login"):
         RATE_LIMITED.labels(scope)
-    for op in ("ratelimit", "cache_get", "cache_set", "history_load", "history_append", "ready", "online_eval"):
+    for op in (
+        "ratelimit",
+        "cache_get",
+        "cache_set",
+        "history_load",
+        "history_append",
+        "ready",
+        "online_eval",
+        "canary",
+    ):
         REDIS_ERRORS.labels(op)
     for op in ("search", "ready", "corpus_version"):
         QDRANT_ERRORS.labels(op)
@@ -100,3 +123,7 @@ def init_series(models: list[str], judge_model: str) -> None:
         ONLINE_EVALS.labels(outcome)
     for metric in ONLINE_METRICS:
         ONLINE_SCORE.labels(metric)
+    for question in canary_questions:
+        CANARY_FAILURE_STREAK.labels(question)
+        for outcome in CANARY_OUTCOMES:
+            CANARY_CHECKS.labels(question, outcome)

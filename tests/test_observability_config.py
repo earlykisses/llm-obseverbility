@@ -67,9 +67,9 @@ def test_every_alert_links_to_an_existing_runbook_section():
         if line.startswith("## ")
     }
     rules = _rules()
-    assert len(rules) == 17
+    assert len(rules) == 19
     linked = [r for r in rules if r["annotations"]["runbook"].startswith("docs/runbook.md#")]
-    assert len(linked) == 14  # every app rule; the 3 infrastructure rules carry their one-line fix inline
+    assert len(linked) == 16  # every app rule; the 3 infrastructure rules carry their one-line fix inline
     for rule in linked:
         link = rule["annotations"]["runbook"]
         assert link.split("#", 1)[1] in anchors, f"{rule['title']}: runbook anchor {link} not found"

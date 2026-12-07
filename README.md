@@ -61,12 +61,13 @@ Full method, every run and the bugs each test found: [docs/results.md](docs/resu
 | Failure drills | Qdrant down: was a 500 after 8.1 s; now cached answers keep serving and the rest get 503 + `Retry-After` in ~10 ms; recovery **0.6 s** |
 | Concurrency limit | beyond 4 in-flight generations, a fast 503 `overloaded` instead of a queue |
 | Online evaluation | a judge scores 20% of fresh live answers for groundedness and relevance *after* the response is sent (≤ 30/day, ~2.35K judge tokens each); scores on the answer's Langfuse trace, a Grafana row and an alert below 0.85 |
-| Monitoring | 17 alert rules as code, each with a runbook entry: SLO burn rates (availability 99%, latency 95% < 8 s), Groq quota forecast, online groundedness, dependency and quality signals |
+| Monitoring | 19 alert rules as code, each with a runbook entry: SLO burn rates (availability 99%, latency 95% < 8 s), Groq quota forecast, online groundedness, a golden-question canary, dependency and quality signals |
+| Golden-question canary | every 6 h the API answers 4 dev questions with known numeric answers (no cache, both router models); 2 wrong runs in a row alert. Catches a model changed behind the same id, a wrong prompt label, a broken re-index. ~27K tokens/day, no judge |
 | PII masking | real filing chunks wrongly altered **4.8% → 0.07%** (Luhn/Verhoeff checksums); 100% recall on the synthetic PII set |
 | Prompt-injection guard | regex + local DeBERTa classifier: recall **0% → 36.7%**, precision 100%, 0 of 180 real questions blocked. A partial layer: the LLM has no tools and no secrets in its prompt, which limits what a missed injection can do |
 | API image | **14.5 → 11.8 GB** (Triton and unlinked CUDA libraries removed, fp16 weights), outputs unchanged |
 | GPU | embedding 211 vs 4.9 chunks/s on CPU (**43x**); CPU and GPU retrieval give identical eval results, so CI runs on CPU |
-| CI | lint, secret scan and 249 tests on every push; a retrieval quality gate on a Qdrant snapshot (no LLM calls) |
+| CI | lint, secret scan and 263 tests on every push; a retrieval quality gate on a Qdrant snapshot (no LLM calls) |
 
 ## Limits
 
@@ -93,7 +94,7 @@ First time on a new machine: [Setup](#setup-windows--powershell) below, or the s
 |---|---|
 | [Navigator](NAVIGATOR.md) | find which file to open for any task |
 | [Measured results](docs/results.md) | see every run, its config and what it decided |
-| [Evaluation and observability roadmap](docs/EVAL_OBSERVABILITY_ROADMAP.md) | see the 13 planned improvements; 9 are done |
+| [Evaluation and observability roadmap](docs/EVAL_OBSERVABILITY_ROADMAP.md) | see the 13 planned improvements; 10 are done |
 | [Runbook](docs/runbook.md) | handle a firing alert (one section per alert) |
 | [Product requirements](docs/prd.md) | see the users, goals, requirements and success metrics |
 | [Tech stack](docs/tech_stack.md) | see every technology, its version and why it was chosen |
@@ -119,7 +120,7 @@ client / Gradio UI ──► api :8000 (FastAPI, GPU 0) ── /v1/chat /v1/feed
                          ├──► redis  :6379   rate limits · response cache · chat history  (circuit breaker)
                          ├──► Groq           gpt-oss-120b → fallback gpt-oss-20b   (judge: qwen3.8-27b)
                          └──► Langfuse Cloud traces · scores · cost · prompt versions · eval experiments
-                       prometheus :9090 ── scrapes api, qdrant, redis-exporter ──► grafana :3000 (dashboards, 17 alerts)
+                       prometheus :9090 ── scrapes api, qdrant, redis-exporter ──► grafana :3000 (dashboards, 19 alerts)
 LAPTOP: ingestion CLI (PDF → chunks → GPU embeddings → new collection version → alias switch)
 GITHUB ACTIONS: lint/tests/config · retrieval gate on a Qdrant snapshot · manual LLM eval with token budget
 ```
@@ -223,7 +224,7 @@ App metrics (`GET /metrics`, scraped every 10 s), all low-cardinality:
 
 Cost uses the same price table as Langfuse (`app/core/pricing.py`), so the two cannot disagree.
 
-**Alert rules (17)**, each with a section in [docs/runbook.md](docs/runbook.md):
+**Alert rules (19)**, each with a section in [docs/runbook.md](docs/runbook.md):
 
 | Group | Rules |
 |---|---|
@@ -231,7 +232,7 @@ Cost uses the same price table as Langfuse (`app/core/pricing.py`), so the two c
 | SLOs (30 days) | availability 99% and latency 95% within 8 s, each with a fast (14.4x over 1 h) and a slow (6x over 6 h) burn-rate alert |
 | Availability | every LLM unavailable, API can't reach Redis, dependency circuit breaker open |
 | LLM & cost | fallback share > 20%, Groq daily quota > 80%, quota runs out within 2 h (forecast), spend > $0.50/h |
-| Quality signals | online groundedness of live answers < 0.85 (6 h), cache hit ratio < 5% under traffic, questions drifting off the corpus |
+| Quality signals | online groundedness of live answers < 0.85 (6 h), golden-question canary answer wrong 2 runs in a row, canary not running (13 h), cache hit ratio < 5% under traffic, questions drifting off the corpus |
 
 Rules that need traffic report "no data → OK" when idle, so a quiet laptop never alerts.
 
@@ -487,5 +488,5 @@ compose and in the workflows agree.
 | 11 | GitHub Actions: lint/tests/config on every push and PR, retrieval gate from a Qdrant snapshot (no LLM), manual LLM eval with budget pre-flight | done |
 | 12 | results write-up, then the held-out test run (2026-12-04): 54.5% answer accuracy, 0% hallucination | done |
 | 13 | DeBERTa injection classifier (vs Prompt Guard 2, measured), LLM concurrency limit (503 overloaded), image 14.5 → 11.8 GB | done |
-| 14 | evaluation and observability roadmap: confidence intervals and significance tests, cost per correct answer, judge audit and error taxonomy, quota forecast, SLO burn-rate alerts, metric-to-trace links, online evaluation of live answers, thumbs-down feedback becomes regression tests ([9 of 13 items](docs/EVAL_OBSERVABILITY_ROADMAP.md)) | done |
-| next | the remaining roadmap items (the judge rubric fix was tried on 2026-12-07 and kept at v1: no gain; item 8 next); accuracy round 2 (12 costed improvements, report §11.1) is optional | planned |
+| 14 | evaluation and observability roadmap: confidence intervals and significance tests, cost per correct answer, judge audit and error taxonomy, quota forecast, SLO burn-rate alerts, metric-to-trace links, online evaluation of live answers, thumbs-down feedback becomes regression tests, golden-question canary ([10 of 13 items](docs/EVAL_OBSERVABILITY_ROADMAP.md)) | done |
+| next | the remaining roadmap items (the judge rubric fix was tried on 2026-12-07 and kept at v1: no gain; item 8 done the same day); accuracy round 2 (12 costed improvements, report §11.1) is optional | planned |

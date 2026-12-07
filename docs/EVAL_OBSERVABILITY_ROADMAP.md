@@ -1,6 +1,6 @@
 # Evaluation and observability roadmap: 13 improvements
 
-Status (2026-12-07): **items 1, 2, 3, 6, 7, 9, 10, 11 and 12 are done** (results in `docs/results.md`); the judge rubric fix that followed item 2 was measured and not adopted. Only item 7 spends tokens: ~2.4K judge tokens per sampled live answer, capped per day. The others are proposed.
+Status (2026-12-07): **items 1, 2, 3, 6, 7, 8, 9, 10, 11 and 12 are done** (results in `docs/results.md`); the judge rubric fix that followed item 2 was measured and not adopted. Only item 7 spends tokens: ~2.4K judge tokens per sampled live answer, capped per day. The others are proposed.
 
 The system already measures answer quality offline (LLM judge, numeric matcher, faithfulness, hallucination, page
 recall) and system health online (Prometheus, Grafana, 13 alerts, Langfuse traces). Two gaps remain:
@@ -230,6 +230,13 @@ the wrong page.
 **Cost.** ~1.7K tokens per question: 4 questions × 4 runs per day ≈ 27K gpt-oss-120b tokens (~14% of the daily
 quota). One day of work.
 
+**Status: done (2026-12-07).** `app/rag/canary.py`: a loop inside the API answers 4 dev questions (3M capex, Costco
+total assets, Amazon revenue growth, Lockheed asset turnover; two per router route) every 6 h through
+`pipeline.answer` without the cache. Each answer is `pass`, `wrong_answer` (number off by more than 1%, the
+`numeric_match` rule, now shared in `app/rag/numeric.py`), `wrong_source`, `refused`, `fallback` or `outage`. Alert
+"Golden-question canary answer wrong" at 2 wrong runs in a row; "not running" after 13 h. A Redis lock keeps one run
+per interval across restarts. Live run: 4/4 pass.
+
 ### 9. Feedback becomes test cases
 
 **What.** A thumbs-down becomes a reviewed regression test.
@@ -362,6 +369,6 @@ Example: 160K used in the window, burning 20K/hour, so 40K remaining lasts ~2 h.
 3. **Items 12 and 10.** Better alerts for the failures this project actually had (quota, outages). *(Done.)*
 4. **Items 8, 9, 6, 5, 4 and 13** as time and quota allow. *(6 and 9 done.)* The judge rubric fix from item 2 was
    tried on 2026-12-07 and not adopted: judge prompt v2 agreed with the 76 human labels exactly as often as v1
-   (kappa 0.72 both; `docs/results.md`, "Judge rubric fix"). Next: item 8.
+   (kappa 0.72 both; `docs/results.md`, "Judge rubric fix"). Item 8 is done (2026-12-07). Next: 5, 4, 13.
 
 Results of each item go into `docs/results.md`, with what was measured and why, like every other change.

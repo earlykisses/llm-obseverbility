@@ -274,7 +274,7 @@ At <http://127.0.0.1:9090>:
 ### 9.8 Grafana (dashboards and alerts)
 
 - <http://127.0.0.1:3000> → Dashboards: **RAG service** and **Infrastructure: Qdrant & Redis**.
-- Alerting → Alert rules: 17 rules. Each annotation links to a section of `docs/runbook.md`.
+- Alerting → Alert rules: 19 rules. Each annotation links to a section of `docs/runbook.md`.
 - Everything is provisioned from `docker/grafana/`. Edit those files, not the UI.
 - After changing alert files:
 
@@ -327,7 +327,7 @@ docker compose start redis
 ### 9.12 Tests and code quality
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q                 # 249 tests, no network or keys needed
+.\.venv\Scripts\python.exe -m pytest -q                 # 263 tests, no network or keys needed
 .\.venv\Scripts\pre-commit.exe run --all-files          # ruff, YAML/JSON checks, secret scan
 ```
 

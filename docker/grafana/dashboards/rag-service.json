@@ -1484,6 +1484,201 @@
         "overrides": []
       },
       "description": "Ratings from the chat UI (POST /v1/feedback). Each 👎 is a Langfuse score on the answer's trace; `python -m evals.feedback queue` turns them into a review sheet, and reviewed cases become the regression eval set."
+    },
+    {
+      "id": 43,
+      "type": "row",
+      "title": "Golden-question canary: 4 known questions every 6 h, no cache (app/rag/canary.py)",
+      "collapsed": false,
+      "gridPos": {
+        "x": 0,
+        "y": 86,
+        "w": 24,
+        "h": 1
+      },
+      "panels": []
+    },
+    {
+      "id": 44,
+      "type": "stat",
+      "title": "Wrong runs in a row, per question",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 87,
+        "w": 12,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max by (question) (rag_canary_consecutive_failures)",
+          "legendFormat": "{{question}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "noValue": "canary off",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 1
+              },
+              {
+                "color": "red",
+                "value": 2
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none"
+      },
+      "description": "0 = the last answer was right. The alert fires at 2 (two wrong runs in a row, 12 h). Outages and fallback answers don't count. Langfuse: tag canary, score canary_pass."
+    },
+    {
+      "id": 45,
+      "type": "stat",
+      "title": "Hours since the last canary run",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 12,
+        "y": 87,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "(time() - max(rag_canary_last_run_timestamp_seconds)) / 3600",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "h",
+          "decimals": 1,
+          "noValue": "canary off",
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "orange",
+                "value": 7
+              },
+              {
+                "color": "red",
+                "value": 13
+              }
+            ]
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "background",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "none"
+      },
+      "description": "Expected every 6 h; counted from the API start until the first run. Alert above 13 h."
+    },
+    {
+      "id": 46,
+      "type": "stat",
+      "title": "Answer prompt version (Langfuse)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 87,
+        "w": 6,
+        "h": 5
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "max(rag_canary_prompt_version)",
+          "legendFormat": ""
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "noValue": "no canary run yet"
+        },
+        "overrides": []
+      },
+      "options": {
+        "colorMode": "none",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ]
+        },
+        "graphMode": "area"
+      },
+      "description": "Version of the rag-answer prompt the canary was answered with (0 = the code fallback: Langfuse unreachable). A step here next to a canary failure points at a prompt promotion."
+    },
+    {
+      "id": 47,
+      "type": "timeseries",
+      "title": "Canary outcomes per 6 h",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "prometheus"
+      },
+      "gridPos": {
+        "x": 0,
+        "y": 92,
+        "w": 24,
+        "h": 8
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum by (outcome) (increase(rag_canary_checks_total[6h])) > 0",
+          "legendFormat": "{{outcome}}"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "decimals": 0,
+          "min": 0
+        },
+        "overrides": []
+      },
+      "description": "pass, wrong_answer, wrong_source, refused (quality); fallback, outage (availability, covered by other alerts)."
     }
   ]
 }

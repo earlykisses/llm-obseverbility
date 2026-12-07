@@ -27,14 +27,15 @@ health). The services run in docker compose, and the API uses GPU 0.
 - **Do not burn Groq quota casually.** Each model has 8K tokens/min and 200K tokens/day on a rolling 24 h. A dev eval
   needs ~107K tokens of gpt-oss-120b. Evals check the budget themselves (`evals/budget.py`); don't pass
   `--ignore-budget` without a reason. The running API's online eval spends the judge model's pool too (≤ 30 × ~2.35K
-  a day): set `ONLINE_EVAL_DAILY_CAP=0` before a test-split eval.
+  a day): set `ONLINE_EVAL_DAILY_CAP=0` before a test-split eval. The golden-question canary spends ~27K generator
+  tokens a day (4 questions every 6 h): set `CANARY_ENABLED=false` then too.
 - **Evals never use the fallback model or the response cache.** A mixed-model run is invalid (`*_INVALID.json`).
 - **Tune on dev, report on test.** Never reshuffle `evals/datasets/financebench_split.json`.
 
 ## Commands (Windows, PowerShell 5.1)
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q                      # 249 tests, no network or keys needed
+.\.venv\Scripts\python.exe -m pytest -q                      # 263 tests, no network or keys needed
 .\.venv\Scripts\pre-commit.exe run --all-files               # ruff, YAML/JSON, large files, secret scan
 docker compose up -d                                         # qdrant, redis, exporter, prometheus, grafana, api
 docker compose -f compose.yaml -f compose.loadtest.yaml up -d api   # load-test config; revert: docker compose up -d api
@@ -93,7 +94,7 @@ api (FastAPI, 1 uvicorn worker, GPU 0)
             → (gate < 0.57: stop) → company/year-filtered search (30) → bge-reranker-v2-m3 → top 4
   LLM: gpt-oss-120b → fallback gpt-oss-20b (Groq, OpenAI-compatible client wrapped by langfuse.openai)
 qdrant (alias "docs" → financebench_bge-base-en-v1.5_v1), redis (cache, history, rate limits, online-eval daily cap)
-prometheus → grafana (2 dashboards, 17 alert rules as code: SLO burn rates, online groundedness; latency exemplars link to Langfuse traces); Langfuse Cloud (traces, scores, prompts, datasets)
+prometheus → grafana (2 dashboards, 19 alert rules as code: SLO burn rates, online groundedness, golden-question canary; latency exemplars link to Langfuse traces); Langfuse Cloud (traces, scores, prompts, datasets)
 ```
 
 Key modules:

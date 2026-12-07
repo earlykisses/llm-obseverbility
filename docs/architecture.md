@@ -17,7 +17,7 @@ Stored data: [database_schema.md](database_schema.md). The full design with diag
                                   ├─► Groq API       gpt-oss-120b, gpt-oss-20b, judge qwen3.8-27b
                                   └─► Langfuse Cloud traces, scores, prompts, datasets, experiments
 
- prometheus :9090 ─ scrapes api, qdrant, redis-exporter ─► grafana :3000  (2 dashboards, 17 alert rules)
+ prometheus :9090 ─ scrapes api, qdrant, redis-exporter ─► grafana :3000  (2 dashboards, 19 alert rules)
 
  LAPTOP (offline):  ingestion CLI   PDF → pages → chunks → GPU embeddings → new collection version → alias switch
  LAPTOP / CI:       evals           datasets → pipeline → evaluators + LLM judge → results JSON + Langfuse experiment
@@ -44,6 +44,10 @@ request
              └─ response          answer, status, sources (1-based pages), trace link; 503 + Retry-After on outages
  └─ background task (after the response is sent)
     └─ online_eval        20% of eligible answers, ≤ 30/day: judge groundedness + relevance in its own trace
+
+background loop in the API (app/rag/canary.py)
+ └─ every 6 h (Redis lock canary:lock): 4 golden dev questions → pipeline.answer (no cache)
+    → numeric check (1%), gold filing in sources, no refusal, no fallback → rag_canary_* metrics, canary_pass score
 ```
 
 ## 3. Retrieval
@@ -107,7 +111,7 @@ app/ui/       Gradio client of the API
 evals/        offline evaluation and audits (never imported by the service)
 loadtest/     Locust load test, cache pre-warm, failure-drill probe
 scripts/      one-off operations: snapshots, prompts, prices, CI lock, secret scan, benchmarks
-tests/        249 unit tests (fakeredis; no network, no keys)
+tests/        263 unit tests (fakeredis; no network, no keys)
 ```
 
 Dependencies point one way: `api` → `rag` → `core`. `ingest` and `evals` use `rag` and `core`, and nothing in `app/`

@@ -57,6 +57,7 @@ Every key has a TTL, and Redis runs with `maxmemory 256mb` and `allkeys-lru`.
 | `cache:answer:<sha256>` | string (JSON) | cached answer, see below | 24 h (`CACHE_TTL_S`) | `app/rag/cache.py` |
 | `hist:<key fingerprint>:<session_id>` | list of JSON strings | last `2 × HISTORY_TURNS` (8) messages | 24 h, renewed each turn | `app/rag/history.py` |
 | `online_eval:<YYYY-MM-DD>` | integer | answers judged that UTC day (cap 30) | 2 days | `app/rag/online_eval.py` |
+| `canary:lock` | string | Unix time the last canary run started; held = no run (one run per interval across restarts and replicas) | interval − 10 min | `app/rag/canary.py` |
 
 **Cache key material:** `sha256(normalized question | physical collection | prompt version | config fingerprint)`.
 The config fingerprint hashes the generator, router, retrieval switches, top-k, gate, temperature, max tokens and
@@ -101,6 +102,7 @@ Trace attributes: `user_id`, `session_id`, tags (`rag`, `api`), metadata (`gener
 | `retrieval_top_score` | numeric | the pipeline |
 | `user_feedback` | boolean | `POST /v1/feedback` (👍 = 1, 👎 = 0, optional comment) |
 | `online_groundedness`, `online_relevance` | numeric 0 / 0.5 / 1 | online evaluation (judge in its own trace, user `online-eval`) |
+| `canary_pass` | boolean, comment = outcome | golden-question canary (user `canary`, tag `canary`) |
 | `correctness`, `faithfulness`, `numeric_match`, `abstain_correct`, `has_citation`, `page_recall@5/10/20`, `doc_recall@5`, `rr@10`, `judge_error` | numeric | offline eval runs |
 
 **Prompts:** `rag-answer`, served by the label `production` (prompt v2 = Langfuse version 3). A local copy in
@@ -151,6 +153,10 @@ All labels are low-cardinality (model ids, stages, outcomes); never ids, keys or
 | `rag_dependency_breaker_open` | gauge | dependency |
 | `rag_online_evals_total` | counter | outcome: judged, error, skipped_sample, skipped_budget, skipped_busy |
 | `rag_online_eval_score` | histogram | metric: groundedness, relevance |
+| `rag_canary_checks_total` | counter | question (4 fixed ids), outcome: pass, wrong_answer, wrong_source, refused, fallback, outage |
+| `rag_canary_consecutive_failures` | gauge | question |
+| `rag_canary_last_run_timestamp_seconds` | gauge | (set at the canary's start too) |
+| `rag_canary_prompt_version` | gauge | Langfuse version of the answer prompt; 0 = code fallback |
 
 Every known label combination starts at 0 when the API starts (`init_series()`), so the first events show up in
 `rate()` and alerts.

@@ -23,7 +23,7 @@ Headline results (all measured; see Section 6 and `docs/results.md`):
 | Latency | Response cache: 2,335 ms → 20 ms (~117x). Off-topic questions: 630 ms → 88 ms by skipping search and reranking below the relevance gate |
 | Resilience | Qdrant outage: before the fix, an unhandled 500 after 8.1 s. After: cached answers keep serving in 11–19 ms, everything else gets a 503 with `Retry-After` in ~10 ms, and recovery takes 0.6 s |
 | Privacy | PII masker false positives on real filing text cut from 4.8% to 0.07% of chunks, with 100% recall on synthetic PII |
-| Operations | 17 alert rules, including SLO burn-rate alerts, a quota forecast and online groundedness of sampled live answers, each with a runbook entry; latency exemplars link Grafana to Langfuse traces. Two Grafana dashboards, provisioned as code |
+| Operations | 19 alert rules, including SLO burn-rate alerts, a quota forecast, online groundedness of sampled live answers and a golden-question canary, each with a runbook entry; latency exemplars link Grafana to Langfuse traces. Two Grafana dashboards, provisioned as code |
 | Engineering | 164 automated tests and three GitHub Actions workflows; CPU-based CI gives retrieval metrics identical to the GPU, question for question |
 
 ## 2. Problem statement and goals
@@ -625,7 +625,7 @@ costs, is in `docs/EVAL_OBSERVABILITY_ROADMAP.md`. Items 1, 2, 3, 6, 10, 11 and 
 | 5 | Multi-turn and robustness eval sets | proposed | small |
 | 6 | Cost per correct answer; accuracy vs coverage | **done**: `evals/coverage.py`; $0.000795 per correct answer; gate stays 0.57 | none |
 | 7 | Online evaluation: sampled live answers judged for groundedness, exported to Prometheus | **done**: 20% of fresh answers judged after the response, ≤ 30/day; Langfuse scores, Grafana row, alert below 0.85 | ~2.35K per judged answer (measured) |
-| 8 | Golden-question canary (FinanceBench questions, cache bypassed) | proposed | ~27K/day |
+| 8 | Golden-question canary (FinanceBench questions, cache bypassed) | **done**: 4 dev questions every 6 h, numeric check, alert on 2 wrong runs in a row; live run 4/4 | ~27K/day |
 | 9 | Thumbs-down feedback becomes regression tests | **done**: `evals/feedback.py` review queue (PII masked, test questions excluded) → human gold answer → separate `regression` split | none |
 | 10 | SLOs with burn-rate alerts | **done**: availability 99%, latency 95% < 8 s; fast and slow burn alerts | none |
 | 11 | Prometheus exemplars linking Grafana to Langfuse traces | **done**: latency dots open the trace | none |
@@ -633,7 +633,7 @@ costs, is in `docs/EVAL_OBSERVABILITY_ROADMAP.md`. Items 1, 2, 3, 6, 10, 11 and 
 | 13 | Structured JSON logs in Loki | proposed | none |
 
 The judge rubric fix found by item 2 was tried on 2026-12-07 and not adopted: judge prompt v2 agreed with the 76 human
-labels exactly as often as v1 (kappa 0.72 both). Next: item 8 (golden-question canary).
+labels exactly as often as v1 (kappa 0.72 both). Item 8 (golden-question canary) followed the same day.
 
 ## 12. Lessons learned
 
