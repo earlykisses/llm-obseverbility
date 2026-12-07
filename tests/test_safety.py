@@ -1,14 +1,9 @@
+"""PII masking (app/core/pii.py) and the prompt-injection guard (app/core/injection.py)."""
+
 import pytest
 
-from app.core.safety import (
-    detect_injection,
-    detect_injection_in_messages,
-    luhn_valid,
-    mask_pii,
-    mask_text,
-    verhoeff_check_digit,
-    verhoeff_valid,
-)
+from app.core.injection import detect_injection, detect_injection_in_messages
+from app.core.pii import luhn_valid, mask_pii, mask_text, verhoeff_check_digit, verhoeff_valid
 
 AADHAAR = "23456789012" + verhoeff_check_digit("23456789012")  # synthetic, checksum-valid
 

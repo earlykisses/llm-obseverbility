@@ -59,7 +59,7 @@ and every file in the project.
 | Change the golden-question canary (questions, interval, on/off) or run it by hand | [app/rag/canary.py](app/rag/canary.py) (`GOLDEN`) + `CANARY_*`; `python -m app.rag.canary` |
 | Change the response cache (key, TTL) | [app/rag/cache.py](app/rag/cache.py) |
 | Change chat history | [app/rag/history.py](app/rag/history.py) |
-| Change the injection guard or PII masking | [app/core/safety.py](app/core/safety.py) (regex, PII), [app/core/injection.py](app/core/injection.py) (classifier backends) + `INJECTION_CLASSIFIER` |
+| Change the injection guard or PII masking | [app/core/injection.py](app/core/injection.py) (regex, then classifier backends) + `INJECTION_CLASSIFIER`; [app/core/pii.py](app/core/pii.py) (PII masking) |
 | Change the LLM concurrency limit | `llm_slot()` in [app/rag/llm.py](app/rag/llm.py) + `LLM_MAX_CONCURRENCY` / `LLM_QUEUE_TIMEOUT_S` |
 
 ### Change the API
@@ -182,8 +182,8 @@ llm-observability/
 | `app/core/config.py` | every setting, read from `.env` |
 | `app/core/logging_setup.py` | JSON logs with request IDs |
 | `app/core/observability.py` | Langfuse client with PII masking |
-| `app/core/safety.py` | injection guard (regex, then classifier) and PII masker |
-| `app/core/injection.py` | injection classifier: local DeBERTa or a Groq guard model |
+| `app/core/injection.py` | prompt-injection guard: regex, then the classifier (local DeBERTa or Groq); question and client history |
+| `app/core/pii.py` | PII masking before traces leave the process (Luhn/Verhoeff checks keep financial tables intact) |
 | `app/core/metrics.py` | LLM, retrieval, cache, Redis, Qdrant and breaker metrics |
 | `app/core/pricing.py` | Groq prices and cost calculation |
 | `app/core/breaker.py` | circuit breaker with a background health probe |
@@ -221,6 +221,7 @@ llm-observability/
 | `evals/stats.py`, `evals/compare.py` | confidence intervals, paired bootstrap, exact McNemar; compare two runs |
 | `evals/coverage.py` | cost per correct answer; accuracy vs coverage at the relevance gate; backfill of older runs |
 | `evals/audit.py`, `evals/audits/` | judge validation (Cohen's kappa) and error taxonomy from a blind labelling sheet; the 2026-12-04 labels |
+| `evals/audit_langfuse.py`, `evals/label_sheet.py`, `evals/audit_stats.py` | the audit's parts: reading a run back from Langfuse; the labelling sheet (CSV/XLSX, also used by feedback review); kappa, taxonomy, corrected accuracy |
 | `evals/rejudge.py` | re-grades the labelled answers with another judge prompt and compares agreement (rubric v2: no gain, 2026-12-07) |
 | `evals/run_conversations.py`, `evals/datasets/conversations.jsonl` | multi-turn and robustness eval: 18 conversations, retrieval or full mode |
 | `evals/feedback.py` | thumbs-down → review sheet (`evals/feedback/`, git-ignored) → `evals/datasets/regression.jsonl` → regression split |

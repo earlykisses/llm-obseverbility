@@ -16,132 +16,28 @@ seeded random order, so if you stop early, the labelled rows are still an unbias
 
 Questions that were never graded by the judge are classified automatically: refusals ("I don't know") on answerable
 questions, split by whether the gold page reached the model, and answers that failed (llm_error).
+
+This module is the CLI and the join (build_cases); the parts live in evals/audit_langfuse.py (reading the run back),
+evals/label_sheet.py (the sheet) and evals/audit_stats.py (kappa, taxonomy, corrected accuracy).
 """
 
 import argparse
 import ast
 import csv
-import io
 import json
-import random
-import statistics
 import sys
-import zipfile
-from collections import Counter, defaultdict
-from datetime import date, datetime, time, timedelta
+from datetime import date
 from pathlib import Path
-from xml.etree import ElementTree
 
-from evals import stats
+from evals.audit_langfuse import fetch_judge_reasons, fetch_traces, run_days
+from evals.audit_stats import corrected_accuracy, judge_agreement, numeric_vs_human, taxonomy
+from evals.label_sheet import CATEGORIES, SHEET_COLUMNS, labelling_rows, read_labels
 from evals.run_experiment import RESULTS_DIR
 
 AUDIT_DIR = Path(__file__).parent / "audits"
-CATEGORIES = {
-    "retrieval": "the passages don't contain the needed figures (gold page missing, or needed figures elsewhere)",
-    "misread": "right passage, wrong number picked (row, year, line item)",
-    "reasoning": "right numbers, wrong interpretation or conclusion",
-    "arithmetic": "wrong calculation from the right inputs",
-    "units": "unit, scale or sign error (millions vs billions, % vs points)",
-    "incomplete": "answers only part of the question",
-    "gold_issue": "the gold answer itself is wrong or ambiguous",
-    "other": "anything else (say what in notes)",
-}
-LABEL_COLUMNS = ["human_score", "error_category", "notes"]
-SHEET_COLUMNS = [
-    "order",
-    "id",
-    "question_type",
-    "question",
-    "gold_answer",
-    "gold_explanation",
-    "gold_page",
-    "gold_page_in_context",
-    "system_answer",
-    *LABEL_COLUMNS,
-]
 
 
 # --------------------------------------------------------------------------- prepare (reads Langfuse)
-
-
-def _run_days(record: dict) -> list[str]:
-    return sorted({m.split(" ")[0] for m in record.get("merged_from") or []} or {record["date"]})
-
-
-def _user_message(raw) -> str:
-    msgs = json.loads(raw) if isinstance(raw, str) else raw
-    return next((m.get("content", "") for m in reversed(msgs or []) if m.get("role") == "user"), "")
-
-
-def fetch_traces(days: list[str]) -> dict[str, dict]:
-    """{question text: {trace_id, answer, sources}} for every eval answer generated on those local dates."""
-    from app.core.observability import init_langfuse
-
-    lf = init_langfuse()
-    tz = datetime.now().astimezone().tzinfo
-    out: dict[str, dict] = {}
-    for day in days:
-        start = datetime.combine(date.fromisoformat(day), time(0), tzinfo=tz)
-        cursor = None
-        while True:
-            page = lf.api.observations.get_many(
-                type="GENERATION",
-                name="generate-answer",
-                user_id="eval-bot",
-                fields="core,basic,io",
-                from_start_time=start,
-                to_start_time=start + timedelta(days=1),
-                limit=100,
-                cursor=cursor,
-            )
-            for o in page.data:
-                d = o.dict()
-                user = _user_message(d.get("input"))
-                if "\n\nQuestion: " not in user:
-                    continue
-                context, question = user.split("\n\nQuestion: ", 1)
-                output = d.get("output")
-                output = json.loads(output) if isinstance(output, str) and output.startswith("{") else output
-                answer = output.get("content", "") if isinstance(output, dict) else str(output or "")
-                sources = [
-                    line.split("(source: ", 1)[1].rstrip(")") for line in context.splitlines() if "(source: " in line
-                ]
-                out[question.strip()] = {"trace_id": d["traceId"], "answer": answer.strip(), "sources": sources}
-            cursor = page.meta.cursor
-            if not cursor or not page.data:
-                break
-    return out
-
-
-def fetch_judge_reasons(days: list[str]) -> dict[str, dict[str, str]]:
-    """{trace_id: {"correctness": reason, "faithfulness": reason}} from the judge's Langfuse scores."""
-    from app.core.observability import init_langfuse
-
-    lf = init_langfuse()
-    tz = datetime.now().astimezone().tzinfo
-    out: dict[str, dict[str, str]] = defaultdict(dict)
-    for day in days:
-        start = datetime.combine(date.fromisoformat(day), time(0), tzinfo=tz)
-        for name in ("correctness", "faithfulness"):
-            cursor = None
-            while True:
-                page = lf.api.scores.get_many(
-                    name=name,
-                    fields="core,details,subject",
-                    from_timestamp=start,
-                    to_timestamp=start + timedelta(days=1),
-                    limit=100,
-                    cursor=cursor,
-                )
-                for s in page.data:
-                    d = s.dict()
-                    trace = (d.get("subject") or {}).get("traceId")
-                    if trace:
-                        out[trace][name] = d.get("comment") or ""
-                cursor = getattr(page.meta, "cursor", None)
-                if not cursor or not page.data:
-                    break
-    return out
 
 
 def build_cases(record: dict, items: list[dict], traces: dict[str, dict], reasons: dict[str, dict]) -> list[dict]:
@@ -183,34 +79,11 @@ def build_cases(record: dict, items: list[dict], traces: dict[str, dict], reason
     return cases
 
 
-def labelling_rows(cases: list[dict], seed: int = 7) -> list[dict]:
-    """The blind sheet: answered questions the judge graded, in a seeded random order, without the verdict."""
-    graded = [c for c in cases if c["status"] == "ok" and not c["refused"] and c["answer"]]
-    random.Random(seed).shuffle(graded)
-    return [
-        {
-            "order": i,
-            "id": c["id"],
-            "question_type": c["question_type"],
-            "question": c["question"],
-            "gold_answer": c["gold_answer"],
-            "gold_explanation": c["gold_explanation"],
-            "gold_page": ", ".join(c["gold_pages"]),
-            "gold_page_in_context": "yes" if c["gold_in_context"] else "no",
-            "system_answer": c["answer"],
-            "human_score": "",
-            "error_category": "",
-            "notes": "",
-        }
-        for i, c in enumerate(graded, 1)
-    ]
-
-
 def prepare(result_file: Path) -> tuple[Path, Path]:
     from evals.eval_data import load_items
 
     record = json.loads(result_file.read_text(encoding="utf-8"))
-    days = _run_days(record)
+    days = run_days(record)
     traces, reasons = fetch_traces(days), fetch_judge_reasons(days)
     cases = build_cases(record, load_items(record["split"]), traces, reasons)
     missing = [c["id"] for c in cases if c["status"] == "ok" and not c["trace_id"]]
@@ -231,156 +104,7 @@ def prepare(result_file: Path) -> tuple[Path, Path]:
     return sheet, cases_file
 
 
-# --------------------------------------------------------------------------- score (pure, unit-tested)
-
-
-def _xlsx_rows(path: Path) -> list[dict]:
-    """First worksheet of an .xlsx as dicts keyed by the header row. Standard library only: an .xlsx is a zip of
-    XML parts, and adding openpyxl would mean re-locking every requirements file for one Save As."""
-    ns = {"m": "http://schemas.openxmlformats.org/spreadsheetml/2006/main"}
-    with zipfile.ZipFile(path) as z:
-        shared = []
-        if "xl/sharedStrings.xml" in z.namelist():
-            for si in ElementTree.fromstring(z.read("xl/sharedStrings.xml")).findall("m:si", ns):
-                shared.append("".join(t.text or "" for t in si.iter(f"{{{ns['m']}}}t")))
-        sheet_name = sorted(n for n in z.namelist() if n.startswith("xl/worksheets/sheet"))[0]
-        root = ElementTree.fromstring(z.read(sheet_name))
-    table = []
-    for row in root.iter(f"{{{ns['m']}}}row"):
-        cells = {}
-        for c in row.findall("m:c", ns):
-            col = "".join(ch for ch in c.get("r", "") if ch.isalpha())
-            kind, v = c.get("t"), c.find("m:v", ns)
-            if kind == "s" and v is not None:
-                value = shared[int(v.text)]
-            elif kind == "inlineStr":
-                value = "".join(t.text or "" for t in c.iter(f"{{{ns['m']}}}t"))
-            else:
-                value = v.text if v is not None else ""
-            cells[col] = value or ""
-        table.append(cells)
-    if not table:
-        return []
-    header = {col: name for col, name in table[0].items()}
-    return [{name: r.get(col, "") for col, name in header.items()} for r in table[1:]]
-
-
-def _sheet_rows(sheet: Path) -> list[dict]:
-    if sheet.suffix.lower() == ".xlsx":
-        return _xlsx_rows(sheet)
-    raw = sheet.read_bytes()
-    text = raw.decode("utf-8-sig") if raw[:3] == b"\xef\xbb\xbf" else _decode(raw)
-    dialect = csv.Sniffer().sniff(text.splitlines()[0], delimiters=",;\t")
-    return list(csv.DictReader(io.StringIO(text, newline=""), dialect=dialect))  # answers span several lines
-
-
-def read_labels(sheet: Path) -> dict[str, dict]:
-    """{id: {human_score, error_category, notes}} for labelled rows. Reads the CSV as written, Excel's CSV re-saves
-    (';' separators, '0,5', cp1252) and Excel workbooks (.xlsx)."""
-    labels = {}
-    for row in _sheet_rows(sheet):
-        if not (row.get("id") or "").strip():
-            continue
-        score = str(row.get("human_score") or "").strip().replace(",", ".")
-        if not score:
-            continue
-        value = float(score)
-        if value not in (0.0, 0.5, 1.0):
-            raise ValueError(f"{row['id']}: human_score must be 1, 0.5 or 0 (got {score!r})")
-        category = (row.get("error_category") or "").strip().lower()
-        if value < 1.0 and category and category not in CATEGORIES:
-            raise ValueError(f"{row['id']}: unknown error_category {category!r}; use one of {sorted(CATEGORIES)}")
-        labels[row["id"]] = {
-            "human_score": value,
-            "error_category": category,
-            "notes": (row.get("notes") or "").strip(),
-        }
-    return labels
-
-
-def _decode(raw: bytes) -> str:
-    try:
-        return raw.decode("utf-8")
-    except UnicodeDecodeError:
-        return raw.decode("cp1252")  # Excel "CSV (Comma delimited)" on Windows
-
-
-def _grade(x: float) -> str:
-    return {1.0: "correct", 0.5: "partial", 0.0: "wrong"}[x]
-
-
-def judge_agreement(cases: list[dict], labels: dict[str, dict]) -> dict:
-    pairs = [(c["judge_score"], labels[c["id"]]["human_score"], c) for c in cases if c["id"] in labels]
-    pairs = [(j, h, c) for j, h, c in pairs if j is not None]
-    if not pairs:
-        raise ValueError("no labelled rows yet")
-    judge, human = [j for j, _, _ in pairs], [h for _, h, _ in pairs]
-    jb, hb = [j == 1.0 for j in judge], [h == 1.0 for h in human]
-    confusion = Counter((_grade(j), _grade(h)) for j, h in zip(judge, human, strict=True))
-    lenient = [c["id"] for j, h, c in pairs if j > h]
-    strict = [c["id"] for j, h, c in pairs if j < h]
-    return {
-        "n": len(pairs),
-        "raw_agreement": sum(j == h for j, h in zip(judge, human, strict=True)) / len(pairs),
-        "kappa_binary": stats.cohen_kappa(jb, hb),
-        "kappa_binary_ci": stats.kappa_ci(jb, hb),
-        "kappa_3class_linear": stats.cohen_kappa(judge, human, "linear"),
-        "kappa_3class_linear_ci": stats.kappa_ci(judge, human, "linear"),
-        "judge_accuracy_on_labelled": statistics.mean(judge),
-        "human_accuracy_on_labelled": statistics.mean(human),
-        "confusion_judge_vs_human": {f"judge {a} / human {b}": n for (a, b), n in sorted(confusion.items())},
-        "judge_more_lenient": lenient,
-        "judge_stricter": strict,
-    }
-
-
-def numeric_vs_human(cases: list[dict], labels: dict[str, dict]) -> dict | None:
-    rows = [(c["numeric_match"], labels[c["id"]]["human_score"]) for c in cases if c["id"] in labels]
-    rows = [(m, h) for m, h in rows if m is not None]
-    if not rows:
-        return None
-    return {"n": len(rows), "agreement": sum((m == 1.0) == (h == 1.0) for m, h in rows) / len(rows)}
-
-
-def taxonomy(cases: list[dict], labels: dict[str, dict]) -> dict:
-    """Why each answerable question was not fully correct. Human labels win; the rest is classified automatically."""
-    counts: Counter = Counter()
-    per_case = {}
-    for c in cases:
-        lab = labels.get(c["id"])
-        if c["status"] != "ok":
-            cat = "answer failed (llm_error, e.g. truncated)"
-        elif c["refused"]:
-            cat = "refused: gold page in context" if c["gold_in_context"] else "refused: gold page not retrieved"
-        elif lab is not None:
-            if lab["human_score"] == 1.0:
-                if (c["judge_score"] or 0) < 1.0:
-                    per_case[c["id"]] = "judge error: answer was right"
-                    counts["judge error: answer was right"] += 1
-                continue
-            cat = lab["error_category"] or ("retrieval" if not c["gold_in_context"] else "unlabelled category")
-        elif (c["judge_score"] or 0) == 1.0:
-            continue
-        else:  # judged below 1, not labelled yet
-            cat = "retrieval (auto: gold page not in context)" if not c["gold_in_context"] else "not labelled yet"
-        per_case[c["id"]] = cat
-        counts[cat] += 1
-    return {"counts": dict(counts.most_common()), "per_case": per_case}
-
-
-def corrected_accuracy(cases: list[dict], labels: dict[str, dict]) -> dict:
-    """Answer accuracy with human grades replacing the judge's where available (refusals and failures stay 0)."""
-    scores = []
-    for c in cases:
-        if c["id"] in labels:
-            scores.append(labels[c["id"]]["human_score"])
-        else:
-            scores.append(c["judge_score"] or 0.0)
-    return {
-        "judge_only": statistics.mean(c["judge_score"] or 0.0 for c in cases),
-        "human_corrected": statistics.mean(scores),
-        "n": len(cases),
-    }
+# --------------------------------------------------------------------------- score
 
 
 def score(sheet: Path) -> dict:

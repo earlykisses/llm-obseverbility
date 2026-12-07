@@ -49,7 +49,7 @@ it: offline evaluation with statistics, tracing, metrics, alerts, a runbook and 
 |---|---|---|
 | FR-1 | Answer a question about the filings with cited sources (document, 1-based page) | `app/rag/pipeline.py` |
 | FR-2 | Answer "I don't know" when the filings do not support an answer | relevance gate (0.57) + prompt rule |
-| FR-3 | Refuse prompt-injection attempts, in the question and in client-sent history | regex + DeBERTa classifier (`app/core/safety.py`, `injection.py`) |
+| FR-3 | Refuse prompt-injection attempts, in the question and in client-sent history | regex + DeBERTa classifier (`app/core/injection.py`) |
 | FR-4 | Support follow-up questions within a session | Redis history + `query_understanding.contextualize()` |
 | FR-5 | Record user feedback (👍/👎) on an answer | `POST /v1/feedback` → Langfuse score |
 | FR-6 | Authenticate clients by API key | `app/api/security.py` |

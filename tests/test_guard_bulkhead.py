@@ -10,7 +10,7 @@ from app.api import routes
 from app.api.main import create_app
 from app.core import injection
 from app.core.config import get_settings
-from app.core.safety import detect_injection
+from app.core.injection import detect_injection
 from app.rag import llm
 from app.rag import pipeline as rag
 from app.rag.pipeline import RagResult

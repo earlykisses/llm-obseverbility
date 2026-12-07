@@ -2,7 +2,7 @@
 
   python -m evals.run_safety [--corpus-sample 3000]
 
-1. Prompt injection: app.core.safety.detect_injection on deepset/prompt-injections (test split, Apache-2.0).
+1. Prompt injection: app.core.injection.detect_injection on deepset/prompt-injections (test split, Apache-2.0).
    Note: the dataset mixes English and German; the regex guard is English-only.
 2. PII masking recall on synthetic positives (all values fake), per type.
 3. False positives: synthetic financial sentences + real FinanceBench chunks from Qdrant. Masking a
@@ -19,7 +19,8 @@ from collections import Counter
 from datetime import date
 
 from app.core.config import get_settings
-from app.core.safety import detect_injection, mask_text, verhoeff_check_digit
+from app.core.injection import detect_injection
+from app.core.pii import mask_text, verhoeff_check_digit
 from app.rag.vectorstore import qdrant
 from evals.run_experiment import RESULTS_DIR
 

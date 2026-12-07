@@ -13,7 +13,7 @@ Flow:
   → add: appended to evals/datasets/regression.jsonl → upload → its own Langfuse dataset and eval split.
 
 Rules (docs/EVAL_OBSERVABILITY_ROADMAP.md, item 9):
-- PII is masked (app.core.safety.mask_text) when the sheet is written and again when a row is added, so a value
+- PII is masked (app.core.pii.mask_text) when the sheet is written and again when a row is added, so a value
   pasted in during review is caught too.
 - The held-out test split stays untouched: a question that matches a test question is never queued or added. The
   regression set is used next to tuning runs, so a test answer inside it would leak.
@@ -28,10 +28,10 @@ from collections import Counter
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
-from app.core.safety import mask_text
+from app.core.pii import mask_text
 from app.rag.cache import normalize
-from evals.audit import _sheet_rows
 from evals.eval_data import REGRESSION_PATH, load_items, load_regression
+from evals.label_sheet import sheet_rows
 
 FEEDBACK_DIR = Path(__file__).parent / "feedback"  # review sheets: git-ignored (real users' questions)
 DECISIONS = ("add", "skip")
@@ -265,7 +265,7 @@ def reviewed_items(rows: list[dict], known: dict[str, dict], added: str) -> tupl
 
 def add(sheet: Path) -> Counter:
     existing_ids = {it["metadata"]["id"] for it in load_regression()}
-    items, counts = reviewed_items(_sheet_rows(sheet), known_questions(), date.today().isoformat())
+    items, counts = reviewed_items(sheet_rows(sheet), known_questions(), date.today().isoformat())
     new = [it for it in items if it["metadata"]["id"] not in existing_ids]  # same case id, edited question
     if duplicates := len(items) - len(new):
         counts["already in the regression set"] += duplicates

@@ -24,7 +24,9 @@ from datetime import date
 from pathlib import Path
 
 from evals import budget, stats
-from evals.audit import _user_message, judge_agreement, read_labels
+from evals.audit_langfuse import user_message
+from evals.audit_stats import judge_agreement
+from evals.label_sheet import read_labels
 
 SAFETY_MARGIN = budget.SAFETY_MARGIN
 _PASSAGE_RE = re.compile(r"^\[(\d+)\] \(source: [^\n]*\)\n", re.M)
@@ -153,7 +155,7 @@ def fetch_passages(trace_id: str) -> list[str] | None:
         trace_id=trace_id, type="GENERATION", name="generate-answer", fields="core,basic,io", limit=10
     )
     for o in page.data:
-        user = _user_message(o.dict().get("input"))
+        user = user_message(o.dict().get("input"))
         if "\n\nQuestion: " in user:
             return split_passages(user)
     return None

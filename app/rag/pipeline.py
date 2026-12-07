@@ -21,9 +21,9 @@ from langfuse import observe, propagate_attributes
 
 from app.core.breaker import DependencyUnavailable
 from app.core.config import get_settings
+from app.core.injection import detect_injection, detect_injection_in_messages
 from app.core.metrics import CACHE_REQUESTS, GATE_SCORE, RETRIEVAL_STAGE
 from app.core.observability import init_langfuse
-from app.core.safety import detect_injection, detect_injection_in_messages
 from app.rag import cache
 from app.rag.llm import LLMOverloadedError, LLMUnavailableError, complete, llm_slot
 from app.rag.prompts import get_rag_prompt

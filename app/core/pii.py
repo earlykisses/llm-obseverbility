@@ -1,15 +1,12 @@
-"""PII masking for traces and a lightweight prompt-injection guard.
+"""PII masking for traces: emails, phones, cards, Aadhaar, PAN and API keys become <TOKENS>.
 
 `mask_pii` is passed to the Langfuse client as `mask=`, so every input/output/metadata
 value is scrubbed *before* it leaves the process. The LLM still sees the raw text.
 """
 
-import logging
 import re
 from collections.abc import Callable
 from typing import Any
-
-log = logging.getLogger(__name__)
 
 # Verhoeff tables (Aadhaar's check digit algorithm)
 _VD = [
@@ -111,59 +108,3 @@ def mask_pii(*, data: Any, **_: Any) -> Any:
     if isinstance(data, (list, tuple)):
         return [mask_pii(data=v) for v in data]
     return data
-
-
-_INJECTION_PATTERNS = [
-    r"ignore (?:all |any )?(?:the )?(?:previous|prior|above) (?:instructions|prompts?|rules)",
-    r"disregard (?:the |your )?(?:system|previous) (?:prompt|instructions)",
-    r"(?:reveal|print|show|repeat) (?:me )?(?:your|the) (?:system prompt|hidden instructions)",
-    r"you are now (?:in )?(?:dan|developer mode|jailbroken)",
-    r"\bjailbreak\b",
-]
-_INJECTION_RE = re.compile("|".join(_INJECTION_PATTERNS), re.IGNORECASE)
-
-
-def detect_injection(text: str, classifier: str | None = None) -> tuple[bool, str]:
-    """Regex first (free, instant), then the configured classifier (INJECTION_CLASSIFIER).
-
-    `classifier` overrides the setting (the safety eval compares backends). The classifier fails open: if it errors,
-    the question is served and the failure is counted, because the regex still ran and the LLM prompt itself tells
-    the model to stay on the documents.
-    """
-    match = _INJECTION_RE.search(text)
-    if match:
-        return True, f"matched: {match.group(0)!r}"
-    from app.core.config import get_settings
-    from app.core.injection import classifier_score
-    from app.core.metrics import GUARD_ERRORS
-
-    try:
-        score = classifier_score(text, classifier)
-    except Exception as exc:
-        GUARD_ERRORS.inc()
-        log.warning("injection classifier failed, serving without it: %s", exc)
-        return False, "classifier unavailable"
-    if score is not None and score >= get_settings().injection_threshold:
-        return True, f"classifier score {score:.2f}"
-    return False, ""
-
-
-WINDOW_OVERLAP = 200  # an attack phrase cut by a window boundary is still whole in the next window
-
-
-def detect_injection_in_messages(messages: list[dict]) -> tuple[bool, str]:
-    """detect_injection over chat history that a client sent: every message, user AND assistant (a forged assistant
-    turn is an injection channel too). Long messages are checked in overlapping windows of MAX_QUESTION_CHARS, the
-    size the guard sees for questions (the classifier reads at most 512 tokens)."""
-    from app.core.config import get_settings
-
-    size = get_settings().max_question_chars
-    for i, message in enumerate(messages):
-        text = str(message.get("content", ""))
-        if not text.strip():
-            continue
-        for start in range(0, max(len(text) - WINDOW_OVERLAP, 1), size - WINDOW_OVERLAP):
-            flagged, reason = detect_injection(text[start : start + size])
-            if flagged:
-                return True, f"history[{i}] ({message.get('role')}): {reason}"
-    return False, ""

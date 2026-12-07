@@ -9,7 +9,7 @@ import logging
 from langfuse import Langfuse
 
 from app.core.config import get_settings
-from app.core.safety import mask_pii
+from app.core.pii import mask_pii
 
 log = logging.getLogger(__name__)
 _client: Langfuse | None = None

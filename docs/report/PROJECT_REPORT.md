@@ -803,8 +803,8 @@ The system is a single service, a **modular monolith**, backed by managed infras
 | `config.py` | `Settings` (pydantic-settings, `.env`); every tunable in one place |
 | `_env.py` | Process environment defaults set before any library import (caches on D:, HF Xet off) |
 | `observability.py` | Langfuse client (masking, environment, release), trace URLs |
-| `safety.py` | Injection guard (regex, then the classifier); PII masker (email, phone, cards with Luhn, Aadhaar with Verhoeff, PAN, keys) |
-| `injection.py` | Injection classifier backends: `local:<HF model>` (GPU fp16) or `groq:<model>`; latency metric; warm-up |
+| `pii.py` | PII masker for traces (email, phone, cards with Luhn, Aadhaar with Verhoeff, PAN, keys) |
+| `injection.py` | Injection guard: regex, then the classifier (`local:<HF model>` on GPU fp16, or `groq:<model>`); question and client-sent history; latency metric; warm-up |
 | `breaker.py` | `Breaker`: trip, check, background probe, status, reset; `DependencyUnavailable` |
 | `redis_client.py` | Redis client (short timeouts, 0 retries) behind the Redis breaker |
 | `metrics.py` | LLM, retrieval, cache, rate-limit, Redis, Qdrant and breaker metrics; `init_series()` |
@@ -828,6 +828,7 @@ The system is a single service, a **modular monolith**, backed by managed infras
 | `evals/run_retrieval.py` | LLM-free retrieval eval of named configs; per-item rows; shard + merge; gates |
 | `evals/run_router.py`, `run_safety.py` | Router coverage and cost; injection and PII evaluation |
 | `evals/evaluators.py`, `budget.py`, `merge_results.py`, `eval_data.py` | Metrics; token budget; shard merge; dataset sync |
+| `evals/audit.py` + `audit_langfuse.py`, `label_sheet.py`, `audit_stats.py` | Judge audit CLI and join; reading a run back from Langfuse; the blind labelling sheet (CSV/XLSX); kappa, taxonomy, corrected accuracy |
 | `loadtest/` | Locust user mix, cache pre-warm, drill probe |
 | `scripts/` | Prompt seeding, model prices, Qdrant snapshot/restore, CI lock, secret scanner, benchmarks |
 
