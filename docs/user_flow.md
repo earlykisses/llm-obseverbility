@@ -7,7 +7,8 @@ HTTP details are in [api_documentation.md](api_documentation.md).
 
 ```mermaid
 flowchart TD
-    A[Open http://127.0.0.1:8000/ui] --> B[Type a question, press Enter]
+    A0[Open http://127.0.0.1:8000/ui] --> A[Log in: UI_USERNAME / UI_PASSWORD]
+    A --> B[Type a question, press Enter]
     B --> C{Injection?}
     C -- yes --> C1[Refusal message]
     C -- no --> D{Same first question asked before?}
@@ -22,8 +23,9 @@ flowchart TD
     H --> K[Ask a follow-up in the same chat]
 ```
 
-1. The analyst opens `http://127.0.0.1:8000/ui` (the root URL redirects there). Each browser tab gets its own
-   session id. The User ID box defaults to `demo-user` and only groups traces per user.
+1. The analyst opens `http://127.0.0.1:8000/ui` (the root URL redirects there) and logs in with `UI_USERNAME` /
+   `UI_PASSWORD` from `.env` (10 attempts a minute per IP). Without `UI_PASSWORD` the UI is disabled and shows a
+   503 message. Each browser tab gets its own session id, and traces carry the login name as `ui:<name>`.
 2. They type a question, for example "What was 3M's FY2018 capital expenditure?".
 3. The UI sends it to `POST /v1/chat` with the session id. The API keeps the history; the UI sends no history.
 4. The answer appears with `[n]` citations. The "Sources & trace" panel shows the status, model, cache flag, request

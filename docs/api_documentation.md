@@ -11,6 +11,7 @@ FinanceBench RAG API. Base URL: `http://127.0.0.1:8000` (local only). Interactiv
 | `GET` | `/ready` | none | Readiness: can this instance serve traffic now |
 | `GET` | `/metrics` | none | Prometheus metrics (text, or OpenMetrics with exemplars) |
 | `GET` | `/` | none | Redirects to the chat UI at `/ui` |
+| `GET` | `/ui` | UI login | Gradio chat UI; needs `UI_USERNAME` / `UI_PASSWORD`, disabled (503) when no password is set |
 
 ## Authentication
 
@@ -28,6 +29,7 @@ Sliding 60-second windows in Redis.
 |---|---|---|---|
 | Client IP | every `/v1/*` call, **before** auth (failed logins count too) | 60 / min | `RATE_LIMIT_IP_PER_MIN` |
 | API key | `/v1/chat` | 20 / min | `RATE_LIMIT_KEY_PER_MIN` |
+| Client IP | `POST /ui/login`, every attempt (right or wrong) | 10 / min | `RATE_LIMIT_LOGIN_PER_MIN` |
 
 Responses carry `X-RateLimit-Ip-Limit`, `X-RateLimit-Ip-Remaining`, and on `/v1/chat` also `X-RateLimit-Key-Limit`
 and `X-RateLimit-Key-Remaining`. Over the limit: `429 rate_limited` with `Retry-After` (seconds). If Redis is down,
@@ -52,7 +54,7 @@ default) returns `503` with `Retry-After: 5`.
 | `question` | string | yes | trimmed; not blank; ≤ 2,000 characters (`MAX_QUESTION_CHARS`) |
 | `session_id` | string | no | `^[A-Za-z0-9._:@-]{1,128}$`. With it, the server keeps the chat history (24 h) |
 | `user_id` | string | no | same pattern; groups traces per end user in Langfuse |
-| `history` | list of `{role, content}` | no | ≤ 20 messages; `role` is `user` or `assistant`; `content` ≤ 8,000 characters. If sent, it is used instead of the server-side history |
+| `history` | list of `{role, content}` | no | ≤ 20 messages; `role` is `user` or `assistant`; `content` ≤ 8,000 characters per message and ≤ 16,000 in total (`MAX_HISTORY_CHARS`). If sent, it is used instead of the server-side history, and the injection guard checks every message |
 
 ```json
 {"question": "What was 3M's FY2018 capital expenditure?", "session_id": "s-123", "user_id": "analyst-7"}
@@ -94,7 +96,7 @@ default) returns `503` with `Retry-After: 5`.
 |---|---|---|---|
 | `ok` | 200 | Answered (this includes the model saying "I don't know") | |
 | `no_context` | 200 | Relevance gate: no passage is close enough, so "I don't know" without an LLM call | |
-| `blocked` | 200 | Prompt injection detected; refused | |
+| `blocked` | 200 | Prompt injection detected in the question or in client-sent history; refused | |
 | `overloaded` | 503 | More than 4 generations already in flight | 5 |
 | `retrieval_error` | 503 | Qdrant unavailable (cached answers still work) | 10 |
 | `llm_error` | 503 | Every LLM provider failed (quota, network, bad key) | 30 |
@@ -106,6 +108,9 @@ blocked questions are normal `200`s: they are answers, not failures.
 - First turns can be served from the cache. The cache key includes the index version, prompt version and config, so a
   change never serves a stale answer.
 - Follow-ups that name no company inherit the previous turn's company and years.
+- History sent by the client is untrusted: every message, user and assistant (a forged assistant turn is an
+  injection channel too), goes through the injection guard. History the server keeps per `session_id` is not
+  re-checked: its questions passed the guard when they were asked, and its answers are the service's own.
 - After the response is sent, about 20% of fresh answers (at most 30 a day) are scored by an LLM judge for
   groundedness and relevance. This adds no latency.
 
@@ -119,6 +124,14 @@ blocked questions are normal `200`s: they are answers, not failures.
 
 Returns `204 No Content`. The rating becomes the Langfuse score `user_feedback` on that answer's trace. Thumbs-down
 answers can later be reviewed into regression tests (`python -m evals.feedback queue`). Only the per-IP limit applies.
+
+## Chat UI (`/ui`)
+
+The Gradio UI calls `/v1/chat` with the server's first API key, so it is protected by its own login:
+`UI_USERNAME` (default `admin`) and `UI_PASSWORD` from `.env`, compared in constant time. Without `UI_PASSWORD` the
+UI is not mounted and every `/ui` path answers `503 unavailable` (it fails closed, like `API_KEYS`). Login attempts
+are limited per IP (`429 rate_limited` with `Retry-After`). The logged-in name becomes the trace's `user_id`
+(`ui:<name>`).
 
 ## `GET /health`
 
@@ -163,9 +176,9 @@ Every error has one shape:
 | 401 | `unauthorized` | missing or invalid API key |
 | 404 | `not_found` | unknown path |
 | 422 | `validation_error` | body fails the schema; `details` say where, never echo the submitted values |
-| 429 | `rate_limited` | over the per-IP or per-key limit |
+| 429 | `rate_limited` | over the per-IP, per-key or UI login limit |
 | 500 | `internal_error` | unexpected bug; the stack trace goes to the logs only |
-| 503 | `unavailable` | no API keys configured, or the rate limiter is down while failing closed |
+| 503 | `unavailable` | no API keys configured, the rate limiter is down while failing closed, or `/ui` without `UI_PASSWORD` |
 
 ## Examples
 

@@ -34,7 +34,7 @@ request
           └─ limit_key            Redis sliding window per API key
              └─ routes.chat       history from the request, or from Redis by session_id
                 └─ pipeline.answer        one Langfuse trace "rag-chat"
-                   ├─ guardrail           regex, then DeBERTa classifier → "blocked" (200, never cached)
+                   ├─ guardrail           question + client-sent history: regex, then DeBERTa → "blocked" (200)
                    ├─ cache-lookup        first turns only; versioned key → HIT returns here
                    ├─ retrieve            contextualize → embed → gate probe → filtered search (30) → rerank → top 4
                    ├─ relevance gate      top-1 cosine < 0.57 → "I don't know" without an LLM call
@@ -90,7 +90,7 @@ feedback.py       👎 in Langfuse → review sheet → regression.jsonl
 |---|---|
 | **Resilience** | Circuit breakers on Redis and Qdrant with a background probe (`app/core/breaker.py`); LLM bulkhead of 4; fallback model; outages return 503 + `Retry-After`; Redis down degrades features instead of failing requests |
 | **Observability** | Langfuse: one trace per question, scores, cost, prompt version. Prometheus: low-cardinality RED and dependency metrics. Grafana: SLO burn-rate alerts, quota forecast, online groundedness; latency exemplars open the Langfuse trace |
-| **Security** | API keys only in `.env`, compared in constant time, logged as an 8-character fingerprint; per-IP and per-key limits; ports on `127.0.0.1`; non-root container; secret scan in pre-commit and CI |
+| **Security** | API keys only in `.env`, compared in constant time, logged as an 8-character fingerprint; per-IP and per-key limits; chat UI behind a login (disabled without `UI_PASSWORD`, attempts rate-limited); client-sent history checked by the injection guard and capped at 16,000 characters; ports on `127.0.0.1`; non-root container; secret scan in pre-commit and CI |
 | **Privacy** | No question text in logs or metrics; PII masked (Luhn/Verhoeff checks) before traces leave the machine; the cache stores only a hash of the question |
 | **Configuration** | One `Settings` class (`app/core/config.py`); every default carries the measurement that chose it |
 | **Statelessness** | Chat history and cache live in Redis, so any API replica could serve the next turn |
@@ -107,7 +107,7 @@ app/ui/       Gradio client of the API
 evals/        offline evaluation and audits (never imported by the service)
 loadtest/     Locust load test, cache pre-warm, failure-drill probe
 scripts/      one-off operations: snapshots, prompts, prices, CI lock, secret scan, benchmarks
-tests/        241 unit tests (fakeredis; no network, no keys)
+tests/        249 unit tests (fakeredis; no network, no keys)
 ```
 
 Dependencies point one way: `api` → `rag` → `core`. `ingest` and `evals` use `rag` and `core`, and nothing in `app/`

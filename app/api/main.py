@@ -7,7 +7,7 @@ import logging
 from contextlib import asynccontextmanager
 
 import gradio as gr
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import RedirectResponse
 from starlette.concurrency import run_in_threadpool
@@ -15,6 +15,7 @@ from starlette.concurrency import run_in_threadpool
 from app.api import errors, health
 from app.api.metrics import init_series
 from app.api.middleware import RequestContextMiddleware
+from app.api.ratelimit import LoginRateLimitMiddleware
 from app.api.routes import router
 from app.core.config import get_settings
 from app.core.logging_setup import setup_logging
@@ -71,11 +72,25 @@ def create_app() -> FastAPI:
             allow_headers=["Content-Type", "X-API-Key", "X-Request-ID"],
             expose_headers=["X-Request-ID", "X-Trace-Id"],
         )
+    app.add_middleware(LoginRateLimitMiddleware)  # inside the request context, so a 429 carries the request id
     app.add_middleware(RequestContextMiddleware)  # added last = outermost: wraps CORS, routes and /ui
 
-    from app.ui.gradio_app import build_ui  # imported late: the UI is an API client, not part of the API core
+    if not s.ui_password:
+        # Fail closed: the UI uses the server's API key, so without a login it would hand the API to anyone.
+        log.warning("UI_PASSWORD is not set: the chat UI at /ui is disabled")
 
-    return gr.mount_gradio_app(app, build_ui(), path="/ui")
+        @app.api_route("/ui", methods=["GET", "POST"], include_in_schema=False)
+        @app.api_route("/ui/{path:path}", methods=["GET", "POST"], include_in_schema=False)
+        def ui_disabled(path: str = "") -> None:
+            raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "the chat UI is disabled: set UI_PASSWORD in .env")
+
+        return app
+
+    from app.ui.gradio_app import build_ui, check_login  # imported late: the UI is an API client, not the API core
+
+    return gr.mount_gradio_app(
+        app, build_ui(), path="/ui", auth=check_login, auth_message="FinanceBench RAG: log in with UI_USERNAME"
+    )
 
 
 app = create_app()

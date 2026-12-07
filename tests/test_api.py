@@ -148,3 +148,53 @@ def test_ui_is_mounted(client):
     assert client.get("/", follow_redirects=False).headers["location"] == "/ui"
     text = client.get("/metrics").text
     assert 'route="/ui"' in text and "/assets/" not in text  # Gradio's internal routes don't leak into labels
+
+
+def test_history_has_a_total_length_cap(client):
+    turn = {"role": "user", "content": "x" * 8000}  # each message is within its own 8,000 limit...
+    r = client.post("/v1/chat", headers=KEY, json={"question": "q", "history": [turn, turn, turn]})
+    assert r.status_code == 422 and "x" * 50 not in r.text  # ...but 24,000 in total is over MAX_HISTORY_CHARS
+
+
+def test_only_client_sent_history_is_untrusted(client):
+    client.post("/v1/chat", headers=KEY, json={"question": "q", "history": [{"role": "user", "content": "hi"}]})
+    assert client.calls["kwargs"]["history_trusted"] is False  # the guard checks it
+    client.post("/v1/chat", headers=KEY, json={"question": "q", "session_id": "s-1"})
+    assert client.calls["kwargs"]["history_trusted"] is True  # server-side history (Redis)
+
+
+def _login(client, password="ui-test-password"):  # pragma: allowlist secret
+    return client.post("/ui/login", data={"username": "tester", "password": password})
+
+
+def test_ui_requires_login(client):
+    assert _login(client, "wrong").status_code in (400, 401)
+    assert _login(client).status_code == 200
+    # Gradio's config (and its API) answer only to a logged-in session
+    from fastapi.testclient import TestClient
+
+    from app.api.main import create_app
+
+    with TestClient(create_app()) as anonymous:
+        assert anonymous.get("/ui/config").status_code in (401, 403)
+
+
+def test_ui_login_attempts_are_rate_limited(client, monkeypatch):
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "rate_limit_login_per_min", 3)
+    assert [_login(client, "guess").status_code for _ in range(3)] == [400, 400, 400]
+    r = _login(client)  # even the right password: the IP is over its limit
+    assert r.status_code == 429 and int(r.headers["Retry-After"]) >= 1
+    assert r.json()["error"]["code"] == "rate_limited" and r.json()["error"]["request_id"]
+    assert 'rate_limited_total{scope="login"} 1.0' in client.get("/metrics").text
+
+
+def test_ui_without_a_password_is_disabled(monkeypatch):
+    from app.core.config import get_settings
+
+    monkeypatch.setattr(get_settings(), "ui_password", "")
+    with TestClient(create_app()) as c:
+        r = c.get("/ui/")
+        assert r.status_code == 503 and "UI_PASSWORD" in r.json()["error"]["message"]
+        assert c.post("/ui/login", data={"username": "tester", "password": ""}).status_code == 503

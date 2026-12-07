@@ -637,7 +637,8 @@ costs, is in `docs/EVAL_OBSERVABILITY_ROADMAP.md`. Items 1, 2, 3, 6, 10, 11 and 
 | 12 | Quota forecast alert (rolling 24 h window) | **done**: alert, dashboard panel, runbook entry | none |
 | 13 | Structured JSON logs in Loki | proposed | none |
 
-Order for the rest: the judge rubric fix found by item 2, then 8 (golden-question canary).
+The judge rubric fix found by item 2 was tried on 2026-12-07 and not adopted: judge prompt v2 agreed with the 76 human
+labels exactly as often as v1 (kappa 0.72 both). Next: item 8 (golden-question canary).
 
 ## 12. Lessons learned
 
@@ -732,7 +733,7 @@ Every step is traced in Langfuse and measured in Prometheus.
 | NFR-7 | Privacy | No question text in logs or metrics; PII masked in traces | Masker 0.07% false positives, 100% recall |
 | NFR-8 | Security | Keys only in `.env`; ports on localhost; non-root container | Secret scan in CI; history audited |
 | NFR-9 | Reproducibility | Locked dependencies; versioned index; snapshot for CI | uv locks; sha256-checked snapshot |
-| NFR-10 | Maintainability | Tests, lint, CI; documented decisions | 241 tests; 3 workflows; this document |
+| NFR-10 | Maintainability | Tests, lint, CI; documented decisions | 249 tests; 3 workflows; this document |
 | NFR-11 | Resource fit | Run on 6 GB VRAM / 16 GB RAM | 1 worker, fp16; API container capped at 6 GB |
 
 ## 4. Architecture
@@ -999,7 +1000,7 @@ The full metric catalogue is in Appendix B.
 
 | Level | What | Where |
 |---|---|---|
-| Unit | 241 tests: API, security, rate limits, cache, history, retrieval, router, evaluators, guards, breakers, eval statistics, online evaluation, feedback-to-regression, metrics, config, containers, CI consistency | `tests/` (no network, fakeredis) |
+| Unit | 249 tests: API, security, rate limits, cache, history, retrieval, router, evaluators, guards, breakers, eval statistics, online evaluation, feedback-to-regression, metrics, config, containers, CI consistency | `tests/` (no network, fakeredis) |
 | Retrieval eval | 9 configs; serving-config gate in CI | `evals/run_retrieval.py`, `eval.yml` |
 | Answer eval | judge + numeric + abstention; dev/test; experiments in Langfuse | `evals/run_experiment.py` |
 | Safety eval | injection recall, PII recall, false positives on real text | `evals/run_safety.py` |
@@ -1163,7 +1164,7 @@ All settings are read from `.env` or environment variables (upper-case names).
 | `evals/` | evaluation tools, datasets, results |
 | `loadtest/` | Locust file, pre-warm, probe |
 | `scripts/` | operational scripts |
-| `tests/` | 241 tests |
+| `tests/` | 249 tests |
 | `docker/` | API Dockerfile, Prometheus and Grafana provisioning |
 | `.github/` | workflows and composite actions |
 | `docs/` | results, runbook, report, handover guide |

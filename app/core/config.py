@@ -68,6 +68,14 @@ class Settings(BaseSettings):
     api_warmup: bool = True  # load the embedding model + Qdrant client at startup (tests turn it off)
     cors_origins: str = ""  # comma-separated browser origins allowed to call the API; empty = none
     max_question_chars: int = 2000
+    # Client-sent history (ChatRequest.history), all messages together. The prompt only uses the last 2 x HISTORY_TURNS
+    # (8) messages: 4 questions (<= 2,000 chars) + 4 answers (avg 30 tokens, max_tokens 768) fit well within it. Without
+    # a total cap, 20 x 8,000 chars = 160K reached retrieval and the guard (security review 2026-12-04).
+    max_history_chars: int = 16_000
+    # Chat UI login (/ui). The UI calls the API with the server's own key, so an open UI is an open API: it needs a
+    # login, and without UI_PASSWORD it is not mounted at all (fails closed, like API_KEYS). Security review 2026-12-04.
+    ui_username: str = "admin"
+    ui_password: str = ""
     # Prompt-injection classifier behind the regex guard: "" (regex only) | "local:<HF model>" | "groq:<model>".
     # Chosen from the safety eval (docs/results.md, Phase 13); fails open (counted) if the classifier errors.
     injection_classifier: str = ""
@@ -81,6 +89,7 @@ class Settings(BaseSettings):
     rate_limit_enabled: bool = True
     rate_limit_key_per_min: int = 20  # /v1/chat per API key (Groq free tier: 30 requests/min per model)
     rate_limit_ip_per_min: int = 60  # /v1/* per client IP, also counts failed auth (slows key guessing)
+    rate_limit_login_per_min: int = 10  # UI login attempts per client IP (Gradio's login form has no limit of its own)
     rate_limit_fail_mode: str = ""  # open | closed; "" = closed in production, open elsewhere
     cache_enabled: bool = True
     cache_ttl_s: int = 24 * 3600

@@ -632,7 +632,8 @@ costs, is in `docs/EVAL_OBSERVABILITY_ROADMAP.md`. Items 1, 2, 3, 6, 10, 11 and 
 | 12 | Quota forecast alert (rolling 24 h window) | **done**: alert, dashboard panel, runbook entry | none |
 | 13 | Structured JSON logs in Loki | proposed | none |
 
-Order for the rest: the judge rubric fix found by item 2, then 8 (golden-question canary).
+The judge rubric fix found by item 2 was tried on 2026-12-07 and not adopted: judge prompt v2 agreed with the 76 human
+labels exactly as often as v1 (kappa 0.72 both). Next: item 8 (golden-question canary).
 
 ## 12. Lessons learned
 

@@ -58,6 +58,7 @@ def chat(
         tags=["api"],
         request_id=request_id,
         use_cache=True,
+        history_trusted=not body.history,  # client-sent history is checked by the injection guard
     )
     if body.session_id and result.status in ("ok", "no_context"):
         history.append(key_id, body.session_id, body.question, result.answer)

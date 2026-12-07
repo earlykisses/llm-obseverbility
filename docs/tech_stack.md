@@ -60,7 +60,7 @@ provider. The `openai` Python package is only the HTTP client for these OpenAI-c
 | API image | two-stage `python:3.11-slim`, models baked in, Hugging Face offline at runtime, non-root, 11.8 GB |
 | NVIDIA GPU | RTX 4050 Laptop, 6 GB; compose reserves device 0 for the api container |
 | uv | dependency locking (`requirements/*.in` → `*.txt`); `ci.txt` = same pins for Linux CPU |
-| pytest + fakeredis | 241 unit tests, no network or keys |
+| pytest + fakeredis | 249 unit tests, no network or keys |
 | ruff | lint and format (line length 120) |
 | pre-commit | ruff, YAML/JSON checks, large files, private keys, `scripts/check_secrets.py` |
 | Locust | load tests (`loadtest/locustfile.py`) |

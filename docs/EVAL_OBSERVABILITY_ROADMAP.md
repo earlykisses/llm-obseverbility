@@ -1,6 +1,6 @@
 # Evaluation and observability roadmap: 13 improvements
 
-Status (2026-12-05): **items 1, 2, 3, 6, 7, 9, 10, 11 and 12 are done** (results in `docs/results.md`). Only item 7 spends tokens: ~2.4K judge tokens per sampled live answer, capped per day. The others are proposed.
+Status (2026-12-07): **items 1, 2, 3, 6, 7, 9, 10, 11 and 12 are done** (results in `docs/results.md`); the judge rubric fix that followed item 2 was measured and not adopted. Only item 7 spends tokens: ~2.4K judge tokens per sampled live answer, capped per day. The others are proposed.
 
 The system already measures answer quality offline (LLM judge, numeric matcher, faithfulness, hallucination, page
 recall) and system health online (Prometheus, Grafana, 13 alerts, Langfuse traces). Two gaps remain:
@@ -360,7 +360,8 @@ Example: 160K used in the window, burning 20K/hour, so 40K remaining lasts ~2 h.
 1. **Items 1, 2 and 3.** Free, fast, and they make every number already published defensible. *(Done.)*
 2. **Items 7 and 11.** Quality monitored live, and an alert leads straight to the trace. *(Done.)*
 3. **Items 12 and 10.** Better alerts for the failures this project actually had (quota, outages). *(Done.)*
-4. **Items 8, 9, 6, 5, 4 and 13** as time and quota allow. *(6 and 9 done.)* Next: the judge rubric fix from item
-   2, re-checked against the 76 human labels.
+4. **Items 8, 9, 6, 5, 4 and 13** as time and quota allow. *(6 and 9 done.)* The judge rubric fix from item 2 was
+   tried on 2026-12-07 and not adopted: judge prompt v2 agreed with the 76 human labels exactly as often as v1
+   (kappa 0.72 both; `docs/results.md`, "Judge rubric fix"). Next: item 8.
 
 Results of each item go into `docs/results.md`, with what was measured and why, like every other change.

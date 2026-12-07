@@ -1,4 +1,4 @@
-"""Sliding-window rate limits in Redis: per API key on /v1/chat, per client IP on all /v1 routes.
+"""Sliding-window rate limits in Redis: per API key on /v1/chat, per client IP on all /v1 routes and on UI logins.
 
 One Lua script does trim + count + add atomically (correct with many API workers). Rejected requests are not
 recorded, so a client that backs off recovers on time. 429 responses carry Retry-After. If Redis is down,
@@ -10,7 +10,11 @@ import uuid
 from dataclasses import dataclass
 
 from fastapi import Depends, HTTPException, Request, Response, status
+from fastapi.responses import JSONResponse
+from starlette.concurrency import run_in_threadpool
+from starlette.types import ASGIApp, Receive, Scope, Send
 
+from app.api.errors import CODES
 from app.api.security import require_api_key
 from app.core.config import get_settings
 from app.core.metrics import RATE_LIMIT_BYPASSED, RATE_LIMITED
@@ -88,3 +92,47 @@ def limit_key(response: Response, key_id: str = Depends(require_api_key)) -> str
     """Auth + per-key limit for /v1/chat (the expensive route). Returns the key fingerprint."""
     _enforce("key", key_id, get_settings().rate_limit_key_per_min, response)
     return key_id
+
+
+UI_LOGIN_PATH = "/ui/login"
+
+
+def login_block(client: str) -> tuple[int, str, dict[str, str]] | None:
+    """(status, message, headers) when a UI login attempt from this IP must be refused, else None. Every attempt
+    counts, right or wrong: at 10 a minute a password can't be guessed by trying."""
+    s = get_settings()
+    if not s.rate_limit_enabled:
+        return None
+    decision = check("login", client, s.rate_limit_login_per_min)
+    if decision is None:
+        if s.rate_limit_fails_open:
+            RATE_LIMIT_BYPASSED.inc()
+            return None
+        return 503, "rate limiter unavailable", {"Retry-After": "5"}
+    if decision.allowed:
+        return None
+    RATE_LIMITED.labels("login").inc()
+    return (
+        429,
+        f"too many login attempts ({decision.limit} per minute); retry in {decision.retry_after_s} s",
+        {"Retry-After": str(decision.retry_after_s)},
+    )
+
+
+class LoginRateLimitMiddleware:
+    """Per-IP limit on POST /ui/login, the mounted Gradio app's login form. Pure ASGI (like RequestContextMiddleware),
+    so it never buffers Gradio's streaming responses; every other request passes straight through."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and scope.get("method") == "POST" and scope.get("path") == UI_LOGIN_PATH:
+            client = (scope.get("client") or ("unknown", 0))[0]
+            if blocked := await run_in_threadpool(login_block, client):
+                code, message, headers = blocked
+                request_id = scope.get("state", {}).get("request_id")
+                body = {"error": {"code": CODES.get(code, "error"), "message": message, "request_id": request_id}}
+                await JSONResponse(body, status_code=code, headers=headers)(scope, receive, send)
+                return
+        await self.app(scope, receive, send)

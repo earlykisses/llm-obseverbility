@@ -49,7 +49,7 @@ it: offline evaluation with statistics, tracing, metrics, alerts, a runbook and 
 |---|---|---|
 | FR-1 | Answer a question about the filings with cited sources (document, 1-based page) | `app/rag/pipeline.py` |
 | FR-2 | Answer "I don't know" when the filings do not support an answer | relevance gate (0.57) + prompt rule |
-| FR-3 | Refuse prompt-injection attempts | regex + DeBERTa classifier (`app/core/safety.py`, `injection.py`) |
+| FR-3 | Refuse prompt-injection attempts, in the question and in client-sent history | regex + DeBERTa classifier (`app/core/safety.py`, `injection.py`) |
 | FR-4 | Support follow-up questions within a session | Redis history + `query_understanding.contextualize()` |
 | FR-5 | Record user feedback (👍/👎) on an answer | `POST /v1/feedback` → Langfuse score |
 | FR-6 | Authenticate clients by API key | `app/api/security.py` |
@@ -58,7 +58,7 @@ it: offline evaluation with statistics, tracing, metrics, alerts, a runbook and 
 | FR-9 | Re-index the corpus without downtime, with rollback | versioned Qdrant collections + alias switch |
 | FR-10 | Evaluate retrieval and answers on fixed splits, with statistics | `evals/` |
 | FR-11 | Expose health, readiness and metrics endpoints | `/health`, `/ready`, `/metrics` |
-| FR-12 | Provide a chat UI | Gradio at `/ui` |
+| FR-12 | Provide a chat UI behind a login | Gradio at `/ui` (`app/ui/gradio_app.py`) |
 | FR-13 | Judge a sample of live answers for groundedness, off the request path | `app/rag/online_eval.py` |
 | FR-14 | Turn reviewed thumbs-down answers into regression test cases | `evals/feedback.py` |
 
@@ -75,7 +75,7 @@ it: offline evaluation with statistics, tracing, metrics, alerts, a runbook and 
 | NFR-7 | Privacy | no question text in logs or metrics; PII masked in traces | masker 0.07% false positives, 100% recall |
 | NFR-8 | Security | keys only in `.env`; localhost ports; non-root container | secret scan in pre-commit and CI |
 | NFR-9 | Reproducibility | locked dependencies, versioned index, CI snapshot | uv locks; sha256-checked Qdrant snapshot |
-| NFR-10 | Maintainability | tests, lint, CI | 241 tests, 3 workflows |
+| NFR-10 | Maintainability | tests, lint, CI | 249 tests, 3 workflows |
 | NFR-11 | Resource fit | 6 GB VRAM, 16 GB RAM | 1 worker, fp16 models, API capped at 6 GB |
 
 ## 7. Success metrics (held-out test split, 2026-12-04)
@@ -99,8 +99,7 @@ it: offline evaluation with statistics, tracing, metrics, alerts, a runbook and 
 
 - Small samples: one test run's accuracy is about ±9 points, so only large changes show as significant.
 - Retrieval is the bottleneck: 72% of wrong test answers never had the gold page in context.
-- The chat UI calls the API with the server's own key and has no login: fine locally, not for a public demo.
-- Client-sent `history` is not checked by the injection guard and has no total length cap.
+- The chat UI has a single shared login (`UI_USERNAME` / `UI_PASSWORD`), not per-user accounts.
 - Query understanding and routing are rules, tuned to this corpus.
 
 ## 10. Release status

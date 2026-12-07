@@ -34,7 +34,7 @@ GATE_SCORE = Histogram(
 
 # --- cache / rate limits / Redis -------------------------------------------------------------------
 CACHE_REQUESTS = Counter("rag_cache_requests_total", "Response cache lookups", ["result"])  # hit|miss|bypass|error
-RATE_LIMITED = Counter("rate_limited_total", "Requests rejected by the rate limiter", ["scope"])  # key|ip
+RATE_LIMITED = Counter("rate_limited_total", "Requests rejected by the rate limiter", ["scope"])  # key|ip|login
 RATE_LIMIT_BYPASSED = Counter("rate_limit_bypassed_total", "Requests let through because Redis was down")
 # Not "redis_errors_total": redis_exporter already publishes that name (Redis server error stats).
 REDIS_ERRORS = Counter("rag_redis_errors_total", "Failed Redis operations in the API", ["op"])
@@ -70,7 +70,7 @@ def init_series(models: list[str], judge_model: str) -> None:
     """
     for result in ("hit", "miss", "bypass", "error"):
         CACHE_REQUESTS.labels(result)
-    for scope in ("key", "ip"):
+    for scope in ("key", "ip", "login"):
         RATE_LIMITED.labels(scope)
     for op in ("ratelimit", "cache_get", "cache_set", "history_load", "history_append", "ready", "online_eval"):
         REDIS_ERRORS.labels(op)

@@ -42,6 +42,14 @@ class ChatRequest(BaseModel):
             raise ValueError(f"question is longer than {limit} characters")
         return v
 
+    @field_validator("history")
+    @classmethod
+    def _history(cls, v: list[Message]) -> list[Message]:
+        limit = get_settings().max_history_chars
+        if sum(len(m.content) for m in v) > limit:
+            raise ValueError(f"history is longer than {limit} characters in total")
+        return v
+
 
 class Source(BaseModel):
     doc_name: str

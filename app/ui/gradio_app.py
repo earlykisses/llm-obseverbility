@@ -1,12 +1,16 @@
 """Gradio chat UI: a client of the HTTP API (same auth, validation, metrics and logs as any other client).
 
-Mounted by the API at /ui (python -m app.api). Standalone against a running API: python -m app.ui.gradio_app
+Mounted by the API at /ui (python -m app.api), behind a login (UI_USERNAME / UI_PASSWORD): the UI calls the API with
+the server's own key, so an open UI would be an open API. Standalone against a running API: python -m app.ui.gradio_app
 
 - each browser tab gets its own session_id (turns grouped in Langfuse Sessions)
+- the logged-in user is the trace's user_id (per-user analytics that a visitor can't spoof)
 - 👍/👎 call POST /v1/feedback, which scores that answer's trace
 """
 
+import hmac
 import logging
+import re
 import uuid
 
 import gradio as gr
@@ -16,6 +20,23 @@ from app.core.config import get_settings
 
 log = logging.getLogger(__name__)
 TIMEOUT = httpx.Timeout(90.0, connect=5.0)  # an answer can wait on Groq rate limits
+_UNSAFE_ID_CHARS = re.compile(r"[^A-Za-z0-9._:@-]")  # the API's user_id pattern (app/api/schemas.py)
+
+
+def check_login(username: str, password: str) -> bool:
+    """Gradio auth callback. Constant-time comparisons; no password configured = nobody gets in."""
+    s = get_settings()
+    if not s.ui_password:
+        return False
+    user_ok = hmac.compare_digest((username or "").encode(), s.ui_username.encode())
+    password_ok = hmac.compare_digest((password or "").encode(), s.ui_password.encode())
+    return user_ok and password_ok
+
+
+def ui_user_id(request: gr.Request | None) -> str | None:
+    """`ui:<login name>`, made safe for the API's user_id pattern; None when nobody is logged in."""
+    name = getattr(request, "username", None) if request is not None else None
+    return f"ui:{_UNSAFE_ID_CHARS.sub('_', name)[:100]}" if name else None
 
 
 def _client() -> httpx.Client:
@@ -58,13 +79,13 @@ def _error_text(resp: httpx.Response) -> str:
         return f"⚠️ HTTP {resp.status_code}"
 
 
-def respond(message: str, chat: list, session_id: str, user_id: str, trace_map: dict):
+def respond(message: str, chat: list, session_id: str, trace_map: dict, request: gr.Request):
     session_id = session_id or str(uuid.uuid4())
     message = (message or "").strip()
     if not message:
         return "", chat, session_id, trace_map, gr.update()
     # No history in the payload: the API keeps it server-side per session (stateless API, any replica can answer).
-    payload = {"question": message, "session_id": session_id, "user_id": (user_id or "").strip() or None}
+    payload = {"question": message, "session_id": session_id, "user_id": ui_user_id(request)}
     try:
         with _client() as client:
             resp = client.post("/v1/chat", json=payload)
@@ -106,21 +127,19 @@ def build_ui() -> gr.Blocks:
         )
         session_id = gr.State("")
         trace_map = gr.State({})
-        with gr.Row():
-            user_id = gr.Textbox(label="User ID (for per-user analytics)", value="demo-user", scale=3)
-            clear = gr.Button("New chat", scale=1)
+        clear = gr.Button("New chat")
         chatbot = gr.Chatbot(height=460, label="Chat")
         msg = gr.Textbox(placeholder="e.g. What was 3M's FY2018 capital expenditure?", show_label=False, autofocus=True)
         with gr.Accordion("Sources & trace", open=False):
             sources = gr.Markdown()
 
-        msg.submit(
-            respond, [msg, chatbot, session_id, user_id, trace_map], [msg, chatbot, session_id, trace_map, sources]
-        )
+        msg.submit(respond, [msg, chatbot, session_id, trace_map], [msg, chatbot, session_id, trace_map, sources])
         chatbot.like(on_feedback, [trace_map], None)
         clear.click(new_chat, None, [chatbot, session_id, trace_map, sources])
     return demo
 
 
 if __name__ == "__main__":
-    build_ui().queue(default_concurrency_limit=8).launch()
+    if not get_settings().ui_password:
+        raise SystemExit("Set UI_PASSWORD in .env: the UI calls the API with the server's key, so it needs a login.")
+    build_ui().queue(default_concurrency_limit=8).launch(auth=check_login)

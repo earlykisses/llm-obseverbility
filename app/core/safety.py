@@ -146,3 +146,24 @@ def detect_injection(text: str, classifier: str | None = None) -> tuple[bool, st
     if score is not None and score >= get_settings().injection_threshold:
         return True, f"classifier score {score:.2f}"
     return False, ""
+
+
+WINDOW_OVERLAP = 200  # an attack phrase cut by a window boundary is still whole in the next window
+
+
+def detect_injection_in_messages(messages: list[dict]) -> tuple[bool, str]:
+    """detect_injection over chat history that a client sent: every message, user AND assistant (a forged assistant
+    turn is an injection channel too). Long messages are checked in overlapping windows of MAX_QUESTION_CHARS, the
+    size the guard sees for questions (the classifier reads at most 512 tokens)."""
+    from app.core.config import get_settings
+
+    size = get_settings().max_question_chars
+    for i, message in enumerate(messages):
+        text = str(message.get("content", ""))
+        if not text.strip():
+            continue
+        for start in range(0, max(len(text) - WINDOW_OVERLAP, 1), size - WINDOW_OVERLAP):
+            flagged, reason = detect_injection(text[start : start + size])
+            if flagged:
+                return True, f"history[{i}] ({message.get('role')}): {reason}"
+    return False, ""

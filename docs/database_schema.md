@@ -53,6 +53,7 @@ Every key has a TTL, and Redis runs with `maxmemory 256mb` and `allkeys-lru`.
 |---|---|---|---|---|
 | `rl:ip:<client ip>` | sorted set | one member per request, score = time in ms | 60 s | `app/api/ratelimit.py` |
 | `rl:key:<key fingerprint>` | sorted set | same, per API key (8-char sha256 fingerprint, never the key) | 60 s | `app/api/ratelimit.py` |
+| `rl:login:<client ip>` | sorted set | same, per IP, for UI login attempts | 60 s | `app/api/ratelimit.py` |
 | `cache:answer:<sha256>` | string (JSON) | cached answer, see below | 24 h (`CACHE_TTL_S`) | `app/rag/cache.py` |
 | `hist:<key fingerprint>:<session_id>` | list of JSON strings | last `2 × HISTORY_TURNS` (8) messages | 24 h, renewed each turn | `app/rag/history.py` |
 | `online_eval:<YYYY-MM-DD>` | integer | answers judged that UTC day (cap 30) | 2 days | `app/rag/online_eval.py` |
@@ -142,7 +143,7 @@ All labels are low-cardinality (model ids, stages, outcomes); never ids, keys or
 | `rag_retrieval_stage_seconds` | histogram | stage: embed, search, rerank |
 | `rag_retrieval_gate_score` | histogram | |
 | `rag_cache_requests_total` | counter | result: hit, miss, bypass, error |
-| `rate_limited_total` | counter | scope: key, ip |
+| `rate_limited_total` | counter | scope: key, ip, login |
 | `rate_limit_bypassed_total` | counter | |
 | `rag_redis_errors_total`, `rag_qdrant_errors_total` | counter | op |
 | `rag_guard_classifier_seconds` | histogram | backend: local, groq |

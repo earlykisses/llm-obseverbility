@@ -23,7 +23,7 @@ from app.core.breaker import DependencyUnavailable
 from app.core.config import get_settings
 from app.core.metrics import CACHE_REQUESTS, GATE_SCORE, RETRIEVAL_STAGE
 from app.core.observability import init_langfuse
-from app.core.safety import detect_injection
+from app.core.safety import detect_injection, detect_injection_in_messages
 from app.rag import cache
 from app.rag.llm import LLMOverloadedError, LLMUnavailableError, complete, llm_slot
 from app.rag.prompts import get_rag_prompt
@@ -94,9 +94,13 @@ def _mark(level: str, message: str) -> None:
 
 
 @observe(name="guardrail", as_type="guardrail")
-def _guard(question: str) -> dict:
+def _guard(question: str, untrusted_history: list[dict] | None = None) -> dict:
+    """The question, plus any history the client sent. History kept by the server is not re-checked: each of its
+    questions passed this guard when it was asked (blocked turns are never stored), and its answers are our own."""
     flagged, reason = detect_injection(question)
-    return {"flagged": flagged, "reason": reason}
+    if not flagged and untrusted_history:
+        flagged, reason = detect_injection_in_messages(untrusted_history)
+    return {"flagged": flagged, "reason": reason, "history_checked": len(untrusted_history or [])}
 
 
 @observe(name="retrieve", as_type="retriever")
@@ -176,8 +180,10 @@ def answer(
     tags: list[str] | None = None,
     request_id: str | None = None,
     use_cache: bool = False,
+    history_trusted: bool = True,
 ) -> RagResult:
-    """use_cache: the API turns it on for first turns; evals leave it off so every item is really answered."""
+    """use_cache: the API turns it on for first turns; evals leave it off so every item is really answered.
+    history_trusted=False: the history came from the client (not from the server's Redis), so the guard checks it."""
     s = get_settings()
     metadata = {"generator_model": s.generator_model, "embedding_model": s.embedding_model}
     if request_id:  # correlates API logs (request_id) with this trace
@@ -191,7 +197,7 @@ def answer(
     ):
         trace_id = langfuse.get_current_trace_id()
 
-        guard = _guard(question)
+        guard = _guard(question, None if history_trusted else history)
         _score("prompt_injection", float(guard["flagged"]), data_type="BOOLEAN")
         if guard["flagged"]:
             _mark("WARNING", guard["reason"])

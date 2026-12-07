@@ -529,6 +529,40 @@ Checks:
   stored dtype.
 - **Ownership:** models are now owned by the `app` user, which removed a "Permission denied" warning at load.
 
+## Security fixes from the 2026-12-04 review (2026-12-07)
+
+The two findings that mattered before any public demo. Both are fixed, with 8 new tests (249 in total).
+
+**1. The chat UI was an open door to the API.** `/ui` calls `/v1/chat` with the server's own API key and had no
+login, so anyone who could reach it could spend the Groq quota.
+- `/ui` now needs a login: `UI_USERNAME` / `UI_PASSWORD` from `.env`, compared in constant time
+  (`app/ui/gradio_app.py`, Gradio's `auth`).
+- **Fails closed:** without `UI_PASSWORD` the UI is not mounted, and every `/ui` path answers 503 "set UI_PASSWORD
+  in .env", the same rule as `API_KEYS`.
+- **Login attempts limited:** 10 a minute per IP, right or wrong (`RATE_LIMIT_LOGIN_PER_MIN`; Redis sliding window,
+  pure ASGI so Gradio's streaming is untouched). Gradio's login form has no limit of its own.
+  `rate_limited_total{scope="login"}` counts refusals.
+- The logged-in name becomes the trace's `user_id` (`ui:<name>`). The old free-text "User ID" box, which any visitor
+  could set, is gone.
+
+**2. Client-sent history skipped the injection guard and had no total cap.** `ChatRequest.history` allowed
+20 × 8,000 = 160,000 characters, and only the question went through the guard. A forged *assistant* turn could
+carry instructions into the prompt.
+- **Total cap:** 16,000 characters across all messages (`MAX_HISTORY_CHARS`), else 422. The prompt uses only the last
+  8 messages (4 questions of ≤ 2,000 characters plus 4 short answers), so real conversations fit with room to spare.
+- **Guarded:** every client-sent message, user and assistant, goes through the same guard as questions (regex, then
+  DeBERTa), in 2,000-character windows that overlap by 200, so long messages are read whole and an attack phrase
+  cut by a window edge is still caught. A hit returns `blocked` (200) naming the message, e.g. `history[1] (assistant)`.
+- History the server keeps per `session_id` (Redis) is not re-checked: its questions passed the guard when they were
+  asked (blocked turns are never stored), and its answers are the service's own.
+
+**Checked live** (API on the laptop, 2026-12-07): `/ui` without a password → 503 with the message; 24,000 characters
+of history → 422; a forged assistant turn → `blocked`, no LLM call; a clean client history → a normal answer
+("3M's FY 2017 capital expenditure was $1,373 million"). The login page itself is covered by the unit tests against
+real Gradio (wrong password 400, right password 200, the UI config refused without a login, the fourth attempt 429).
+
+Still open from the review: five lower-severity findings. The UI login is one shared account, not per-user accounts.
+
 ## RAG quality
 
 | Version | Split | answer acc. | numeric acc. | faithfulness | hallucination | false refusal | page R@5 | doc R@5 | p50 / p95 latency |
@@ -667,7 +701,8 @@ unanswerable questions 0.661 (0.573–0.773).
 - **Agreement by question type:** metrics 24/27, novel 20/23, domain 20/26. "Judgment" questions are where judges
   and humans disagree most, as expected.
 - **What would improve the judge:** a rubric line that "missing a requested part = 0.5" and a rounding tolerance for
-  computed metrics. Re-check against these 76 labels before switching.
+  computed metrics. Re-check against these 76 labels before switching. *(Tried on 2026-12-07 as judge prompt v2:
+  no change in agreement; see "Judge rubric fix" below.)*
 
 **2. Why the 53 not-fully-correct test answers failed (human labels + automatic classes):**
 
@@ -700,10 +735,47 @@ evidence (3).
 1. **Retrieval is still the lever.** Table-aware parsing and in-filing navigation (`docs/RAG_ARCHITECTURE_OPTIONS.md`)
    come first.
 2. **Then a calculator step for arithmetic.**
-3. **Then a judge rubric fix for partial answers.**
+3. **Then a judge rubric fix for partial answers.** *(Tried on 2026-12-07: no gain, see below.)*
 
 The LLM judge can keep being used for every eval. Its agreement with a human is substantial (kappa 0.72), it never
 confuses right with wrong, and its errors cancel in the aggregate.
+
+### Judge rubric fix: tried, measured, not adopted (2026-12-07)
+
+The audit above suggested two rubric rules. Judge prompt **v2** (`app/rag/prompts.py`, `JUDGE_PROMPTS["v2"]`) added
+them to v1, with the output format, faithfulness rule and judge model unchanged:
+- **Completeness:** list every part the question asks for; an answer missing one gets at most 0.5.
+- **Rounding:** two numbers are the same when they match after rounding both to the less precise one
+  (1.17 = 1.2, $1,577 million = $1.6 billion).
+
+`python -m evals.rejudge` re-graded the same 76 human-labelled test answers with v2: the same answers, the same 4
+passages (recovered from each answer's Langfuse trace), the same judge model (`qwen/qwen3.8-27b`). It ran in two
+shards on two quota days (209,936 judge tokens, 2,762 per answer; the budget estimate is now 2,750).
+Result: `evals/results/2026-12-07_test_v2-final_judge-rubric-v2.json`.
+
+| Agreement with the human (76 answers) | v1 | v2 |
+|---|---|---|
+| Same grade | 84.2% (64) | 84.2% (64) |
+| Cohen's kappa, correct vs not (95% CI) | 0.72 (0.55–0.87) | 0.72 (0.55–0.87) |
+| Weighted kappa, 1 / 0.5 / 0 (95% CI) | 0.80 (0.67–0.90) | 0.80 (0.68–0.90) |
+| Mean judge score (human: 71.1%) | 71.1% | 69.7% |
+| Judge more lenient / stricter than the human | 6 / 6 | 5 / 7 |
+
+Only 2 of 76 grades changed, one in each direction (McNemar p = 1.00):
+- **Fixed:** an AMD answer that left out requested product categories, 1 → 0.5, as the human graded it.
+- **Broken:** 39.8% against a reference of 39.7%, 1 → 0.5, where the human gave full marks.
+
+**Why it didn't work.** The rounding rule targets numbers of *different* precision (1.17 vs 1.2). The human's
+disagreements were numbers of the *same* precision that differ slightly because a calculation rounded at another step:
+42.71 vs 42.69 days, 93.91 vs 93.86 days, $4.63 billion vs $4.60 billion, 39.8% vs 39.7%. All are within 1% of the
+reference, the same tolerance `numeric_match` already uses. The completeness rule caught 1 of the 4 incomplete
+answers the judge had passed.
+
+**Decision:** keep v1 (`JUDGE_PROMPT_VERSION=v1`, unchanged), so every published number stays as it is. v2 stays in
+the code with its result, so the experiment can be repeated. The result is also in-sample: v2 was written from these
+76 labels, so even a win here would have been optimistic. If the rubric is tried again, the next version would treat
+numbers within 1% as equal, and it should be checked on a freshly labelled sample (e.g. the dev run's answers), not
+on these 76.
 
 **v1-retrieval** (`evals/results/2026-11-29_dev_v1-retrieval.json`, 2026-11-29). Same prompt (v1, Langfuse
 `production`) and the same model as v0. The only change is the shipped retrieval: company + fiscal-year filters and

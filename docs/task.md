@@ -8,14 +8,14 @@ check the Groq budget before any eval; record each measured result in `docs/resu
 
 ## In progress
 
-- [ ] **Judge rubric fix** (follow-up to roadmap items 2 and 3)
-  - [x] Judge prompt v2: completeness rule and rounding rule; `JUDGE_PROMPT_VERSION` setting (v1 stays default)
-  - [x] `evals/rejudge.py`: re-grade the 76 human-labelled test answers with exact passages from Langfuse
-  - [x] Half 1 (38 answers, 104K judge tokens): v1 and v2 both agree with the human on 29 of 38
-  - [ ] Half 2 (38 answers, ~104K judge tokens) on the next quota day
-  - [ ] `python -m evals.rejudge compare ...`: kappa, same-grade rate, McNemar on all 76 (in-sample)
-  - [ ] Owner decides: switch to v2, write a v3 (numbers within 1% count as equal), or keep v1
-  - [ ] Write it up in `docs/results.md` and the roadmap; rebuild the report .docx/.pdf
+Nothing. Next proposed: roadmap item 8 (golden-question canary).
+
+## Done recently
+
+- [x] **Judge rubric fix** (follow-up to roadmap items 2 and 3), 2026-12-07: judge prompt v2 (completeness and
+      rounding rules) re-graded the 76 human-labelled answers. Same agreement as v1 (64 of 76 grades, kappa 0.72),
+      so v1 stays. Optional retry: a rubric that treats numbers within 1% as equal, checked on a fresh labelled sample.
+- [x] **Security fixes** (below), 2026-12-07.
 
 ## Open: evaluation and observability roadmap
 
@@ -28,8 +28,10 @@ check the Groq budget before any eval; record each measured result in `docs/resu
 
 ## Open: security review findings (2026-12-04)
 
-- [ ] The chat UI at `/ui` calls the API with the server's own key and has no login. Fix before any public demo.
-- [ ] Client-sent `history` skips the injection guard and has no total length cap.
+- [x] The chat UI at `/ui` called the API with the server's own key and had no login. Fixed 2026-12-07: login
+      (`UI_USERNAME` / `UI_PASSWORD`), disabled without a password, 10 login attempts a minute per IP.
+- [x] Client-sent `history` skipped the injection guard and had no total length cap. Fixed 2026-12-07: every
+      client-sent message is guarded (user and assistant), 16,000 characters in total.
 - [ ] Five lower-severity findings from the same review.
 
 ## Open: decisions for the owner

@@ -1,0 +1,111 @@
+{
+  "date": "2026-12-07",
+  "prompt": "v2",
+  "n": 76,
+  "v1": {
+    "n": 76,
+    "raw_agreement": 0.8421052631578947,
+    "kappa_binary": 0.7214076246334311,
+    "kappa_binary_ci": [
+      0.5525024533856724,
+      0.8665730337078652
+    ],
+    "kappa_3class_linear": 0.8,
+    "kappa_3class_linear_ci": [
+      0.6730848013109381,
+      0.899736147757256
+    ],
+    "judge_accuracy_on_labelled": 0.7105263157894737,
+    "human_accuracy_on_labelled": 0.7105263157894737,
+    "confusion_judge_vs_human": {
+      "judge correct / human correct": 42,
+      "judge correct / human partial": 6,
+      "judge partial / human correct": 4,
+      "judge partial / human partial": 8,
+      "judge wrong / human partial": 2,
+      "judge wrong / human wrong": 14
+    },
+    "judge_more_lenient": [
+      "financebench_id_00288",
+      "financebench_id_00566",
+      "financebench_id_00685",
+      "financebench_id_00995",
+      "financebench_id_01346",
+      "financebench_id_01935"
+    ],
+    "judge_stricter": [
+      "financebench_id_00216",
+      "financebench_id_01279",
+      "financebench_id_01484",
+      "financebench_id_04980",
+      "financebench_id_06247",
+      "financebench_id_06655"
+    ]
+  },
+  "v2": {
+    "n": 76,
+    "raw_agreement": 0.8421052631578947,
+    "kappa_binary": 0.7246376811594203,
+    "kappa_binary_ci": [
+      0.5526315789473684,
+      0.865819209039548
+    ],
+    "kappa_3class_linear": 0.8013937282229966,
+    "kappa_3class_linear_ci": [
+      0.6764236295902075,
+      0.8997739261492087
+    ],
+    "judge_accuracy_on_labelled": 0.6973684210526315,
+    "human_accuracy_on_labelled": 0.7105263157894737,
+    "confusion_judge_vs_human": {
+      "judge correct / human correct": 41,
+      "judge correct / human partial": 5,
+      "judge partial / human correct": 5,
+      "judge partial / human partial": 9,
+      "judge wrong / human partial": 2,
+      "judge wrong / human wrong": 14
+    },
+    "judge_more_lenient": [
+      "financebench_id_00288",
+      "financebench_id_00566",
+      "financebench_id_00685",
+      "financebench_id_01346",
+      "financebench_id_01935"
+    ],
+    "judge_stricter": [
+      "financebench_id_00216",
+      "financebench_id_01279",
+      "financebench_id_01484",
+      "financebench_id_04980",
+      "financebench_id_06247",
+      "financebench_id_06655",
+      "financebench_id_09724"
+    ]
+  },
+  "same_grade_as_human": {
+    "v1": 64,
+    "v2": 64
+  },
+  "mcnemar": {
+    "only_v1_agrees": 1,
+    "only_v2_agrees": 1,
+    "p": 1.0
+  },
+  "changed_verdicts": [
+    {
+      "id": "financebench_id_00995",
+      "human": 0.5,
+      "v1": 1.0,
+      "v2": 0.5,
+      "reason": "The answer omits specific product categories listed in the reference, such as chipsets for desktop/notebook PCs and embedded CPUs/GPUs/APUs, and incorrectly includes 'software platforms' and 'IP licensing' as major products/services, which are not listed in the reference answer's scope of major products."
+    },
+    {
+      "id": "financebench_id_09724",
+      "human": 1.0,
+      "v1": 1.0,
+      "v2": 0.5,
+      "reason": "The calculated figure of 39.8% differs from the reference answer of 39.7% (15,357/38,655 = 39.728%, which rounds to 39.7% at one decimal place)."
+    }
+  ],
+  "in_sample": true
+}

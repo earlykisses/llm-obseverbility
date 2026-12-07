@@ -66,7 +66,7 @@ Full method, every run and the bugs each test found: [docs/results.md](docs/resu
 | Prompt-injection guard | regex + local DeBERTa classifier: recall **0% → 36.7%**, precision 100%, 0 of 180 real questions blocked. A partial layer: the LLM has no tools and no secrets in its prompt, which limits what a missed injection can do |
 | API image | **14.5 → 11.8 GB** (Triton and unlinked CUDA libraries removed, fp16 weights), outputs unchanged |
 | GPU | embedding 211 vs 4.9 chunks/s on CPU (**43x**); CPU and GPU retrieval give identical eval results, so CI runs on CPU |
-| CI | lint, secret scan and 241 tests on every push; a retrieval quality gate on a Qdrant snapshot (no LLM calls) |
+| CI | lint, secret scan and 249 tests on every push; a retrieval quality gate on a Qdrant snapshot (no LLM calls) |
 
 ## Limits
 
@@ -348,6 +348,11 @@ Behaviour worth knowing:
   `Retry-After: 10`), `/v1/chat` returns **503**, not a 200. "I don't know" and blocked injections are normal 200s.
 - **Auth:** it fails closed. With no `API_KEYS` configured, `/v1/*` answers 503. Keys are compared in constant time,
   and logs show only an 8-character fingerprint.
+- **Chat UI login:** `/ui` calls the API with the server's key, so it needs `UI_USERNAME` / `UI_PASSWORD` from `.env`.
+  Without a password the UI is disabled (503). Login attempts are limited to 10 a minute per IP.
+- **Client-sent history:** every message (user and assistant) goes through the injection guard, and the total is
+  capped at 16,000 characters (`MAX_HISTORY_CHARS`). History kept by the server per `session_id` was checked when
+  each question was asked.
 - **Warm-up:** the embedding model is loaded onto the GPU at startup (~23 s), not on the first request.
   `/ready` stays 503 until it is done.
 - **Logs:** JSON lines with metadata only. Question text is never logged.
@@ -483,4 +488,4 @@ compose and in the workflows agree.
 | 12 | results write-up, then the held-out test run (2026-12-04): 54.5% answer accuracy, 0% hallucination | done |
 | 13 | DeBERTa injection classifier (vs Prompt Guard 2, measured), LLM concurrency limit (503 overloaded), image 14.5 → 11.8 GB | done |
 | 14 | evaluation and observability roadmap: confidence intervals and significance tests, cost per correct answer, judge audit and error taxonomy, quota forecast, SLO burn-rate alerts, metric-to-trace links, online evaluation of live answers, thumbs-down feedback becomes regression tests ([9 of 13 items](docs/EVAL_OBSERVABILITY_ROADMAP.md)) | done |
-| next | the remaining roadmap items (the judge rubric fix first); accuracy round 2 (12 costed improvements, report §11.1) is optional | planned |
+| next | the remaining roadmap items (the judge rubric fix was tried on 2026-12-07 and kept at v1: no gain; item 8 next); accuracy round 2 (12 costed improvements, report §11.1) is optional | planned |

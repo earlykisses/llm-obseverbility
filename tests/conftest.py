@@ -11,6 +11,9 @@ os.environ["API_KEYS"] = "test-key,second-key"
 os.environ["API_WARMUP"] = "false"
 os.environ["LOG_JSON"] = "false"
 os.environ["APP_ENV"] = "test"
+# The chat UI is mounted only behind a login; tests log in with these (fake) credentials.
+os.environ["UI_USERNAME"] = "tester"
+os.environ["UI_PASSWORD"] = "ui-test-password"  # pragma: allowlist secret
 # Online evaluation judges live answers in the background; tests that cover it switch it on themselves.
 os.environ["ONLINE_EVAL_ENABLED"] = "false"
 
