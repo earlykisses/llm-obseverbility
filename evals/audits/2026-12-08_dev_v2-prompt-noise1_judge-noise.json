@@ -1,0 +1,1275 @@
+{
+  "result_file": "2026-12-08_dev_v2-prompt-noise1.json",
+  "judge_model": "qwen/qwen3.8-27b",
+  "judge_prompt_version": "v1",
+  "cases": [
+    {
+      "id": "financebench_id_00215",
+      "question_type": "domain-relevant",
+      "question": "Is Verizon a capital intensive business based on FY 2022 data?",
+      "gold_answer": "Yes. Verizon's capital intensity ratio was approximately 2.774729. This means that it took approximately $2.77 of assets to generate $1 of revenue and thus, Verizon can be considered capital intensive.",
+      "gold_explanation": "capital intensity ratio = total asset / revenue = 379680/ 136835 = 2.774729, which is relatively high",
+      "gold_pages": [
+        "VERIZON_2022_10K p.56",
+        "VERIZON_2022_10K p.23"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "Yes. Verizon\u2019s 2022 filing emphasizes that it is a capital\u2011intensive business, noting a \u201cpeak year of capital investment\u201d to deploy C\u2011Band spectrum and other network upgrades\u202f[1] and reporting roughly\u202f$130.6\u202fbillion of unsecured debt plus $20\u202fbillion of secured debt, underscoring the large financing needs required to fund its networks and infrastructure\u202f[4].",
+      "sources": [
+        "VERIZON_2022_10K p.21",
+        "VERIZON_2022_10K p.4",
+        "VERIZON_2022_10K p.22",
+        "VERIZON_2022_10K p.18"
+      ],
+      "gold_in_context": false,
+      "trace_id": "942e8e196c46884e81a9a915a20da9b8",
+      "judge_score": 0.5,
+      "judge_reason": "The answer correctly concludes that Verizon is capital intensive and cites valid qualitative and debt figures from the context, but it fails to provide the specific capital intensity ratio (approx. 2.77) or the underlying asset/revenue figures required by the reference answer.",
+      "faithfulness": 1.0,
+      "numeric_match": null,
+      "route": "complex"
+    },
+    {
+      "id": "financebench_id_00283",
+      "question_type": "novel-generated",
+      "question": "How much does Pfizer expect to pay to spin off Upjohn in the future in USD million?",
+      "gold_answer": "77.78",
+      "gold_explanation": "10% cost is remaining amount in the future. Calculation: 700/9 is 10% of the cost remaining",
+      "gold_pages": [
+        "Pfizer_2023Q2_10Q p.41"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "Pfizer expects to incur about **$700\u202fmillion** in costs related to the Upjohn separation\u30102\u3011.",
+      "sources": [
+        "PFIZER_2021_10K p.76",
+        "Pfizer_2023Q2_10Q p.41",
+        "PFIZER_2021_10K p.71",
+        "PFIZER_2021_10K p.71"
+      ],
+      "gold_in_context": true,
+      "trace_id": "68870945039b80d9256131957463c531",
+      "judge_score": 0.0,
+      "judge_reason": "The answer provides the total expected cost ($700 million) rather than the specific future remaining cost ($77.78 million) requested by the question, although the figure cited is present in the context.",
+      "faithfulness": 1.0,
+      "numeric_match": 0.0,
+      "route": "complex"
+    },
+    {
+      "id": "financebench_id_00407",
+      "question_type": "novel-generated",
+      "question": "Which type of debt received the largest investment among the short term investments for MGM in H1 FY2023?",
+      "gold_answer": "the biggest short term investment is in corporate bonds (almost 82% of the total investment)",
+      "gold_explanation": "416420/509921",
+      "gold_pages": [
+        "MGMRESORTS_2023Q2_10Q p.11"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "Corporate bonds \u2013 $416\u202fmillion (the largest among the short\u2011term investment categories)\u30101\u3011.  \nThe other short\u2011term categories were U.S. government securities ($57\u202fmillion), U.S. agency securities ($29\u202fmillion), and commercial paper & CDs ($4.5\u202fmillion).",
+      "sources": [
+        "MGMRESORTS_2023Q2_10Q p.11",
+        "MGMRESORTS_2023Q2_10Q p.33",
+        "MGMRESORTS_2023Q2_10Q p.3",
+        "MGMRESORTS_2023Q2_10Q p.37"
+      ],
+      "gold_in_context": true,
+      "trace_id": "931940e80f47c925ac4060abcbbb5eb2",
+      "judge_score": 1.0,
+      "judge_reason": "The answer correctly identifies corporate bonds as the largest short-term investment with the correct figure of $416 million (rounded from $416,420 thousand) and lists the other categories accurately based on the provided context.",
+      "faithfulness": 1.0,
+      "numeric_match": null,
+      "route": "simple"
+    },
+    {
+      "id": "financebench_id_00499",
+      "question_type": "domain-relevant",
+      "question": "Is 3M a capital-intensive business based on FY2022 data?",
+      "gold_answer": "No, the company is managing its CAPEX and Fixed Assets pretty efficiently, which is evident from below key metrics:\nCAPEX/Revenue Ratio: 5.1%\nFixed assets/Total Assets: 20%\nReturn on Assets= 12.4%",
+      "gold_explanation": "CAPEX/Revenue\nFixed Assets/Total Assets\nROA=Net Income/Total Assets",
+      "gold_pages": [
+        "3M_2022_10K p.48",
+        "3M_2022_10K p.50",
+        "3M_2022_10K p.52"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "Yes, 3M incurs significant capital spending \u2013 in FY\u202f2022 it expended approximately **$317\u202fmillion on environmental capital projects** such as waste\u2011reduction and pollution\u2011control equipment\u30103\u3011. However, the filing does not disclose total capital expenditures or revenue for FY\u202f2022, so a full capital\u2011intensity ratio (e.g., capex\u2011to\u2011sales) cannot be calculated. Consequently, while the disclosed spending suggests a capital\u2011intensive component, the data are insufficient to definitively label the entire business as capital\u2011intensive.",
+      "sources": [
+        "3M_2022_10K p.37",
+        "3M_2022_10K p.15",
+        "3M_2022_10K p.7",
+        "3M_2022_10K p.4"
+      ],
+      "gold_in_context": false,
+      "trace_id": "d516e988428c6c1e5bde5b4b988f57fb",
+      "judge_score": 0.0,
+      "judge_reason": "The answer concludes 'Yes' (or suggests it is capital-intensive) which contradicts the reference answer's conclusion of 'No' based on efficiency metrics, although the specific figure cited ($317 million) is present in the context.",
+      "faithfulness": 1.0,
+      "numeric_match": null,
+      "route": "complex"
+    },
+    {
+      "id": "financebench_id_00517",
+      "question_type": "domain-relevant",
+      "question": "Are there any product categories / service categories that represent more than 20% of Boeing's revenue for FY2022?",
+      "gold_answer": "Yes. Boeing has product and service categories that represent more than 20% of Boeing's revenue for FY2022. These categories are Commercial Airplanes which comprises 39% of total revenue, Defence which comprises 35% of total revenue and Services which comprises 26% of total revenue.",
+      "gold_explanation": "Commercial Airplanes%=Revenues: Commercial Airplanes/Total revenues*100=25,867/66,608*100=39%. Defence%=Defense, Space & Security/Total revenues*100=23,162/66,608*100=35%. Services%=Global Services/Total revenues*100=17,611/66,608*100=26%.",
+      "gold_pages": [
+        "BOEING_2022_10K p.62"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "Yes. In FY\u202f2022 three of Boeing\u2019s reportable segments each contributed more than 20\u202f% of total revenue:\n\n- **Commercial Airplanes:**\u202f$25,867\u202fm \u00f7 $66,608\u202fm\u202f\u00d7\u202f100\u202f=\u202f\u2248\u202f38.9\u202f% of revenue.  \n- **Defense, Space & Security:**\u202f$23,162\u202fm \u00f7 $66,608\u202fm\u202f\u00d7\u202f100\u202f=\u202f\u2248\u202f34.8\u202f% of revenue.  \n- **Global Services:**\u202f$17,611\u202fm \u00f7 $66,608\u202fm\u202f\u00d7\u202f100\u202f=\u202f\u2248\u202f26.4\u202f% of revenue.  \n\nBoeing Capital\u2019s share was only about 0.3\u202f% and therefore below the 20\u202f% threshold. All figures are from the segment revenue table in the 2022 Form\u202f10\u2011K\u202f[1].",
+      "sources": [
+        "BOEING_2022_10K p.62",
+        "BOEING_2022_10K p.3",
+        "BOEING_2022_10K p.55",
+        "BOEING_2022_10K p.24"
+      ],
+      "gold_in_context": true,
+      "trace_id": "1550c983292fb844ad3cde0075fee476",
+      "judge_score": 1.0,
+      "judge_reason": "The answer correctly identifies the three segments exceeding 20% of revenue with accurate calculations derived directly from the provided context.",
+      "faithfulness": 1.0,
+      "numeric_match": null,
+      "route": "complex"
+    },
+    {
+      "id": "financebench_id_00563",
+      "question_type": "novel-generated",
+      "question": "From FY21 to FY22, excluding Embedded, in which AMD reporting segment did sales proportionally increase the most?",
+      "gold_answer": "Data Center",
+      "gold_explanation": "Data center: \nFY22: 6,043\nFY21: 3,694 \n6,043/3,694-1 = 63,59%\n\nClient: \nFY22: 6,201\nFY21: 6,887 \n6,201/6,887-1 = -9,96%\n\n\nGaming: \nFY22: 6,805\nFY21: 5,607 \n6,805/5,607-1 = 21,37%",
+      "gold_pages": [
+        "AMD_2022_10K p.48"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "**Data Center** \u2013 sales grew by about\u202f64% year\u2011over\u2011year (from $3,694\u202fM in 2021 to $6,043\u202fM in 2022)\u202f[2].  \n\n- Data Center: ((6,043\u20113,694)\u202f\u00f7\u202f3,694)\u202f\u2248\u202f63.6% increase.  \n- Gaming grew ~21% and Client declined ~10%, so Data Center had the biggest proportional rise.",
+      "sources": [
+        "AMD_2022_10K p.43",
+        "AMD_2022_10K p.48",
+        "AMD_2022_10K p.49",
+        "AMD_2022_10K p.6"
+      ],
+      "gold_in_context": true,
+      "trace_id": "5c23231ae628919288d0ea08e4fbd6e3",
+      "judge_score": 1.0,
+      "judge_reason": "The answer correctly identifies Data Center as the segment with the highest proportional increase (approx 64%) excluding Embedded, and all figures cited are directly supported by the provided context.",
+      "faithfulness": 1.0,
+      "numeric_match": null,
+      "route": "complex"
+    },
+    {
+      "id": "financebench_id_00591",
+      "question_type": "novel-generated",
+      "question": "Does Adobe have an improving Free cashflow conversion as of FY2022?",
+      "gold_answer": "Yes, the FCF conversion (using net income as the denominator) for Adobe has improved by ~13% from 143% in 2021 to 156% in 2022",
+      "gold_explanation": "FCF Conversion: (Net cash provided by operating activities - Purchases of property and equipment)/Net income\n(7838-442)/4756\n(7230-348)/4822",
+      "gold_pages": [
+        "ADOBE_2022_10K p.57"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "Yes. Adobe\u2019s free\u2011cash\u2011flow (FCF) conversion rose in FY\u202f2022.\n\n- FY\u202f2022:\u202fFCF\u202f=\u202fOperating cash\u202f$7,838\u202fm\u202f\u2013\u202fCapex\u202f$442\u202fm\u202f=\u202f$7,396\u202fm;\u202fConversion\u202f=\u202f$7,396\u202fm\u202f/\u202fNet income\u202f$4,756\u202fm\u202f\u2248\u202f155\u202f%\u202f[1].  \n- FY\u202f2021:\u202fFCF\u202f=\u202fOperating cash\u202f$7,230\u202fm\u202f\u2013\u202fCapex\u202f$348\u202fm\u202f=\u202f$6,882\u202fm;\u202fConversion\u202f=\u202f$6,882\u202fm\u202f/\u202fNet income\u202f$4,822\u202fm\u202f\u2248\u202f143\u202f%\u202f[1].\n\nThe conversion increased from about 143\u202f% in FY\u202f2021 to roughly 155\u202f% in FY\u202f2022, indicating an improvement.",
+      "sources": [
+        "ADOBE_2022_10K p.57",
+        "ADOBE_2022_10K p.90",
+        "ADOBE_2022_10K p.39",
+        "ADOBE_2022_10K p.40"
+      ],
+      "gold_in_context": true,
+      "trace_id": "5e80f7de4fa64c4d297899f704fb1fa0",
+      "judge_score": 1.0,
+      "judge_reason": "The answer correctly identifies the improvement in FCF conversion and provides figures (143% to 155%) that align with the reference answer (143% to 156%) within acceptable rounding differences, using data directly from the context.",
+      "faithfulness": 1.0,
+      "numeric_match": null,
+      "route": "complex"
+    },
+    {
+      "id": "financebench_id_00603",
+      "question_type": "novel-generated",
+      "question": "What drove the increase in Ulta Beauty's merchandise inventories balance at end of FY2023?",
+      "gold_answer": "Increase in Merchandise inventories balance was driven by the opening of 47 new stores. The answer here assumes FY2023 refers to the 12 months ended on January 28, 2023 (although the company refers to this period as its fiscal 2022.",
+      "gold_explanation": "Fiscal 2022 = FY2023. Fiscal 2021 = FY2022.",
+      "gold_pages": [
+        "ULTABEAUTY_2023Q4_EARNINGS p.3"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "Ulta\u2019s merchandise\u2011inventory balance rose to\u202f$1,603\u202fmillion at FY\u202f2023 end, up\u202f$104\u202fmillion from FY\u202f2022 ($1,603,451\u202f\u2013\u202f$1,499,218\u202f=\u202f$104,233\u202fthousands)\u30103\u3011. The company attributes the higher inventory to the \u201crobust demand and best\u2011in\u2011class execution\u201d that produced record sales, including \u201cretail price increases, the impact of new brands and product innovation\u201d in the fourth quarter and throughout the year\u30101\u3011. In short, stronger sales growth and an expanded, innovative product mix drove the inventory increase.",
+      "sources": [
+        "ULTABEAUTY_2023Q4_EARNINGS p.1",
+        "ULTABEAUTY_2023_10K p.54",
+        "ULTABEAUTY_2023Q4_EARNINGS p.7",
+        "ULTABEAUTY_2023_10K p.10"
+      ],
+      "gold_in_context": false,
+      "trace_id": "11f78d8558eaae813e9356eef9e9dcbb",
+      "judge_score": 0.0,
+      "judge_reason": "The answer incorrectly attributes the inventory increase to sales growth and product innovation, whereas the reference answer states it was driven by the opening of 47 new stores.",
+      "faithfulness": 1.0,
+      "numeric_match": null,
+      "route": "complex"
+    },
+    {
+      "id": "financebench_id_00651",
+      "question_type": "novel-generated",
+      "question": "Is growth in JnJ's adjusted EPS expected to accelerate in FY2023?",
+      "gold_answer": "No, rate of growth in adjusted EPS is expected to decelerate slightly from 3.6% in FY2022 to 3.5% in FY2023.",
+      "gold_explanation": "FY2023 adjusted EPS growth of 3.5% is slightly lower than FY2022 adjusted EPS growth of 3.6%.",
+      "gold_pages": [
+        "JOHNSON_JOHNSON_2022Q4_EARNINGS p.1"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "Yes. Johnson\u202f&\u202fJohnson now projects its adjusted EPS to grow about **12.5\u202f%** in FY\u202f2023 (mid\u2011point), up from the roughly **5\u202f%** year\u2011over\u2011year increase reflected in its prior\u2011year guidance\u30101\u2020L7-L9\u3011\u30104\u2020L9-L12\u3011. This higher growth rate indicates an acceleration in adjusted EPS growth for the full year.",
+      "sources": [
+        "JOHNSON_JOHNSON_2023_8K_dated-2023-08-30 p.4",
+        "JOHNSON_JOHNSON_2023Q2_EARNINGS p.1",
+        "JOHNSON_JOHNSON_2023_8K_dated-2023-08-30 p.17",
+        "JOHNSON_JOHNSON_2023Q2_EARNINGS p.5"
+      ],
+      "gold_in_context": false,
+      "trace_id": "9b442a8d0bfb2cfc47db3d689d4a9b21",
+      "judge_score": 0.0,
+      "judge_reason": "The answer incorrectly claims growth is accelerating to 12.5% (which is the reported EPS growth, not adjusted operational EPS) and cites a prior guidance figure of 5% that is not supported by the context (which shows 4.0% for adjusted operational EPS in April 2023), contradicting the reference answer which states growth is expected to decelerate slightly.",
+      "faithfulness": 0.0,
+      "numeric_match": null,
+      "route": "complex"
+    },
+    {
+      "id": "financebench_id_00678",
+      "question_type": "domain-relevant",
+      "question": "Does Boeing have an improving gross margin profile as of FY2022? If gross margin is not a useful metric for a company like this, then state that and explain why.",
+      "gold_answer": "Yes. Boeing has an improving gross margin profile as of FY2022. Gross profit improved from $3,017 million in FY2021 to $3,502 million in FY2022. Gross margin % improved from 4.8% in FY2021 to 5.3% in FY2022.",
+      "gold_explanation": "Gross margin%=Gross margin/Total revenues*100=3,502/66,608*100=5.3% for 2022 and 3,017/62,286*100=4.8% for 2021.",
+      "gold_pages": [
+        "BOEING_2022_10K p.55"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "**Answer:** Yes. Boeing\u2019s gross\u2011margin has been improving each year, moving from a negative margin in 2020 to a modest positive margin in 2022.\n\n**Calculation (FY\u202f2022 vs. FY\u202f2021 vs. FY\u202f2020)**  \n\nGross margin\u202f=\u202f(Revenue\u202f\u2013\u202fCost of products\u202f\u2013\u202fCost of services)\u202f\u00f7\u202fRevenue  \n\n- FY\u202f2022: (66,608\u202f\u2013\u202f53,969\u202f\u2013\u202f9,109)\u202f\u00f7\u202f66,608\u202f=\u202f3,530\u202f\u00f7\u202f66,608\u202f\u2248\u202f5.3\u202f%  \n- FY\u202f2021: (62,286\u202f\u2013\u202f49,954\u202f\u2013\u202f9,283)\u202f\u00f7\u202f62,286\u202f=\u202f3,049\u202f\u00f7\u202f62,286\u202f\u2248\u202f4.9\u202f%  \n- FY\u202f2020: (58,158\u202f\u2013\u202f54,568\u202f\u2013\u202f9,232)\u202f\u00f7\u202f58,158\u202f=\u202f\u20115,642\u202f\u00f7\u202f58,158\u202f\u2248\u202f\u20119.7\u202f%  \n\n(Revenue, cost of products and cost of services are from the Consolidated Statements of Operations\u202f[2].)\n\n**Why gross margin still matters:**  \nEven though Boeing\u2019s business includes large R&D, defense contracts, and service components, gross margin still reflects how efficiently the company turns production and service costs into revenue. However, because a substantial portion of Boeing\u2019s expenses are non\u2011manufacturing (e.g., R&D, G&A, aerospace\u2011program penalties), operating margin or segment\u2011level operating results are often more telling of overall profitability.",
+      "sources": [
+        "BOEING_2022_10K p.24",
+        "BOEING_2022_10K p.55",
+        "BOEING_2022_10K p.62",
+        "BOEING_2022_10K p.3"
+      ],
+      "gold_in_context": true,
+      "trace_id": "f5390150ea3f0f5ef11a41e40bdb3506",
+      "judge_score": 0.5,
+      "judge_reason": "The answer correctly identifies the improving trend and provides the correct FY2022 gross margin, but it calculates the FY2021 gross margin as 4.9% (using a gross profit of $3,049M) whereas the reference and context imply $3,017M (4.8%), and it includes FY2020 data which was not requested.",
+      "faithfulness": 1.0,
+      "numeric_match": null,
+      "route": "complex"
+    },
+    {
+      "id": "financebench_id_00702",
+      "question_type": "novel-generated",
+      "question": "Were there any potential events that are not in Pfizer's standard business operations that substantially increased net income in 2019?",
+      "gold_answer": "Yes, the gain on completion of Consumer Healthcare JV Transaction",
+      "gold_explanation": "Income statement shows the gain on completion of Consumer Healthcare JV transaction occured in FY19. In FY21, this event did not affect the net income at all due to the seemingly one time nature of the line item",
+      "gold_pages": [
+        "PFIZER_2021_10K p.57"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "Yes. In 2019 Pfizer recorded a large non\u2011operating gain from the completion of the Consumer\u202fHealthcare joint\u2011venture transaction, amounting to **$8,107\u202fmillion** (shown under \u201cOther (income)/deductions\u2013\u2013net\u201d)\u30102\u2020L13-L15\u3011. This one\u2011time event, outside of its regular business activities, substantially boosted net income for that year.",
+      "sources": [
+        "PFIZER_2021_10K p.58",
+        "PFIZER_2021_10K p.57",
+        "PFIZER_2021_10K p.84",
+        "PFIZER_2021_10K p.64"
+      ],
+      "gold_in_context": true,
+      "trace_id": "69c2946a38c85609fab744248f55b8fe",
+      "judge_score": 1.0,
+      "judge_reason": "The answer correctly identifies the event and amount, but incorrectly states the gain is shown under 'Other (income)/deductions\u2013\u2013net' when the context explicitly lists it as a separate line item above that category.",
+      "faithfulness": 0.0,
+      "numeric_match": null,
+      "route": "complex"
+    },
+    {
+      "id": "financebench_id_00705",
+      "question_type": "novel-generated",
+      "question": "By how much did Pepsico increase its unsecured five year revolving credit agreement on May 26, 2023?",
+      "gold_answer": "$400,000,000 increase.",
+      "gold_explanation": "Increase in five year unsecured revolving credit agreement = May 26, 2023, five year unsecured revolving credit agreement amount of $4,200,000,000 - May 27, 2022, five year unsecured revolving credit agreement amount of $3,800,000,000 = $400,000,000",
+      "gold_pages": [
+        "PEPSICO_2023_8K_dated-2023-05-30 p.2"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "PepsiCo increased its unsecured five\u2011year revolving credit facility by **$400\u202fmillion** (from $3.8\u202fbillion to $4.2\u202fbillion) on May\u202f26\u202f2023.  \n\nFormula: $4,200,000,000\u202f\u2013\u202f$3,800,000,000\u202f=\u202f$400,000,000.  \n\n- Prior five\u2011year agreement amount: $3,800,000,000\u202f[3].  \n- New five\u2011year agreement amount: $4,200,000,000\u202f[3]\u202fand\u202f[4].",
+      "sources": [
+        "PEPSICO_2023_8K_dated-2023-05-30 p.2",
+        "PEPSICO_2023_8K_dated-2023-05-30 p.2",
+        "PEPSICO_2023_8K_dated-2023-05-30 p.2",
+        "PEPSICO_2023_8K_dated-2023-05-30 p.85"
+      ],
+      "gold_in_context": true,
+      "trace_id": "d5c4369f6e2c17134c16867ae9927d35",
+      "judge_score": 1.0,
+      "judge_reason": "The answer correctly identifies the increase as $400 million based on the difference between the new $4.2 billion agreement and the terminated $3.8 billion agreement, both of which are explicitly stated in the context.",
+      "faithfulness": 1.0,
+      "numeric_match": 1.0,
+      "route": "complex"
+    },
+    {
+      "id": "financebench_id_00723",
+      "question_type": "domain-relevant",
+      "question": "Does AMEX have an improving operating margin profile as of 2022? If operating margin is not a useful metric for a company like this, then state that and explain why.",
+      "gold_answer": "Performance is not measured through operating margin",
+      "gold_explanation": "It's a financial services company and performance is measured through the Net Interest Margin.",
+      "gold_pages": [
+        "AMERICANEXPRESS_2022_10K p.96"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "I don\u2019t have enough information in the provided documents to assess whether American\u202fExpress\u2019s operating margin improved in 2022. The 10\u2011K excerpt reports net income of $7.5\u202fbillion for 2022 versus $8.1\u202fbillion in 2021 [1], but it does not disclose operating income or an operating\u2011margin figure.  \n\nBecause American\u202fExpress is a diversified financial\u2011services firm, operating margin (operating income \u00f7 revenue) is less commonly used than metrics such as net income, net interest margin, or return on risk\u2011adjusted equity, which better capture the profitability of credit\u2011card and payment\u2011network businesses. Without operating\u2011margin data, we cannot determine the trend, and the metric itself is not the primary gauge of performance for this type of company.",
+      "sources": [
+        "AMERICANEXPRESS_2022_10K p.45",
+        "AMERICANEXPRESS_2022_10K p.92",
+        "AMERICANEXPRESS_2022_10K p.64",
+        "AMERICANEXPRESS_2022_10K p.39"
+      ],
+      "gold_in_context": false,
+      "trace_id": "a259bebe9f4fad4db9b00b1e6b68786d",
+      "judge_score": 1.0,
+      "judge_reason": "The answer correctly concludes that operating margin is not the primary metric for a financial services company like AMEX, aligning with the reference answer's conclusion, and all facts cited are supported by the context.",
+      "faithfulness": 1.0,
+      "numeric_match": null,
+      "route": "complex"
+    },
+    {
+      "id": "financebench_id_00757",
+      "question_type": "novel-generated",
+      "question": "Did AMD report customer concentration in FY22?",
+      "gold_answer": "Yes, one customer accounted for 16% of consolidated net revenue",
+      "gold_explanation": "One customer ccounting for 16% of net evenue is a high customer concenration",
+      "gold_pages": [
+        "AMD_2022_10K p.12"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "Yes \u2013 AMD disclosed customer concentration in FY\u202f2022.  The MD&A notes that \u201ca small number of customers will continue to account for a substantial part of AMD\u2019s revenue in the future\u201d\u30103\u3011.  This indicates that revenue is concentrated among a limited customer base.",
+      "sources": [
+        "AMD_2022_10K p.5",
+        "AMD_2022_10K p.14",
+        "AMD_2022_10K p.4",
+        "AMD_2022_10K p.43"
+      ],
+      "gold_in_context": false,
+      "trace_id": "ab701829824fdc7db0341a7d102cc6f6",
+      "judge_score": 0.5,
+      "judge_reason": "The answer correctly identifies that AMD reported customer concentration and cites the relevant text from the context, but it fails to provide the specific key figure (16% for one customer) mentioned in the reference answer.",
+      "faithfulness": 1.0,
+      "numeric_match": null,
+      "route": "simple"
+    },
+    {
+      "id": "financebench_id_00822",
+      "question_type": "novel-generated",
+      "question": "Were there any board member nominees who had substantially more votes against joining than the other nominees?",
+      "gold_answer": "Yes, his name is Richard A. Johnson",
+      "gold_explanation": "Richard A. Johnson had roughly 16.1 million votes against him joining whereas the maximum votes against joining among all other candidates was roughly 6.1 million.",
+      "gold_pages": [
+        "FOOTLOCKER_2022_8K_dated-2022-05-20 p.2"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "Yes.\u202fDona\u202fD.\u202fYoung received the most \u201cvotes against\u201d \u2013\u202f6,074,467 \u2013 which is roughly\u202f1.1\u202fmillion higher than the next\u2011highest against total (Ulice\u202fPayne,\u202fJr.\u202fat\u202f4,950,917) and well above the other nominees whose against votes ranged from\u202f4.4\u202fto\u202f4.9\u202fmillion\u30101\u3011.",
+      "sources": [
+        "FOOTLOCKER_2022_8K_dated-2022-05-20 p.2",
+        "WALMART_2020_10K p.92",
+        "LOCKHEEDMARTIN_2021_10K p.116",
+        "MGMRESORTS_2020_10K p.119"
+      ],
+      "gold_in_context": true,
+      "trace_id": "b161c88dd6dc85154a4c2eb7f98fa674",
+      "judge_score": 0.0,
+      "judge_reason": "The answer identifies Dona D. Young as the nominee with substantially more votes against, whereas the reference answer identifies Richard A. Johnson, who is not even listed in the provided context data.",
+      "faithfulness": 1.0,
+      "numeric_match": null,
+      "route": "complex"
+    },
+    {
+      "id": "financebench_id_00839",
+      "question_type": "novel-generated",
+      "question": "Does Foot Locker's new CEO have previous CEO experience in a similar company to Footlocker?",
+      "gold_answer": "Yes. She was previous CEO of Ulta Beauty which means she had to manage a large retail company that has brick and mortar + online business. So yes she was a CEO in a similar company to Foot Locker before this.",
+      "gold_explanation": "",
+      "gold_pages": [
+        "FOOTLOCKER_2022_8K_dated_2022-08-19 p.2"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "No.  \nMary\u202fN.\u202fDillon\u2019s only prior CEO role was at Ulta\u202fBeauty, Inc., a beauty\u2011retail company, which is not in the same athletic\u2011apparel/footwear retail sector as Foot\u202fLocker\u30103\u3011.  She has no documented CEO experience in a company that operates in Foot\u202fLocker\u2019s industry.",
+      "sources": [
+        "FOOTLOCKER_2022_8K_dated_2022-08-19 p.29",
+        "FOOTLOCKER_2022_8K_dated_2022-08-19 p.29",
+        "FOOTLOCKER_2022_8K_dated_2022-08-19 p.30",
+        "FOOTLOCKER_2022_8K_dated_2022-08-19 p.2"
+      ],
+      "gold_in_context": true,
+      "trace_id": "bb4e0c8873f2b9b4b8c79411940d24f0",
+      "judge_score": 0.0,
+      "judge_reason": "The answer incorrectly concludes 'No' by arguing Ulta Beauty is not in the same sector, whereas the reference answer concludes 'Yes' because Ulta is a similar large retail company with brick-and-mortar and online operations.",
+      "faithfulness": 1.0,
+      "numeric_match": null,
+      "route": "simple"
+    },
+    {
+      "id": "financebench_id_00956",
+      "question_type": "domain-relevant",
+      "question": "Are JnJ's FY2022 financials that of a high growth company?",
+      "gold_answer": "No, JnJ's FY2022 financials are not of a high growth company as sales grew by 1.3% in FY2022.",
+      "gold_explanation": "",
+      "gold_pages": [
+        "JOHNSON_JOHNSON_2022_10K p.28"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "No. Johnson\u202f&\u202fJohnson\u2019s FY\u202f2022 results show only modest growth. Reported sales rose from $93,775\u202fmillion in 2021 to $94,943\u202fmillion in 2022, a 1.3% increase\u202f[1]. Adjusted net earnings (after tax) grew from $26.195\u202fbillion to $27.038\u202fbillion, roughly a 3.2% rise (\u202f$27.038\u202fB\u202f\u00f7\u202f$26.195\u202fB\u202f\u2212\u202f1\u202f\u2248\u202f3.2%\u202f)\u202f[2]. These low single\u2011digit gains are far below what is typically considered \u201chigh\u2011growth\u201d (double\u2011digit) performance.",
+      "sources": [
+        "JOHNSON_JOHNSON_2022Q4_EARNINGS p.1",
+        "JOHNSON_JOHNSON_2022Q4_EARNINGS p.12",
+        "JOHNSON_JOHNSON_2022Q4_EARNINGS p.23",
+        "JOHNSON_JOHNSON_2022Q4_EARNINGS p.13"
+      ],
+      "gold_in_context": false,
+      "trace_id": "7cc90f374e1f85c3ccbe6424804a72b9",
+      "judge_score": 1.0,
+      "judge_reason": "The answer correctly concludes that JnJ is not a high-growth company based on the 1.3% sales growth figure found in the context, and all other figures cited are accurately derived from the provided text.",
+      "faithfulness": 1.0,
+      "numeric_match": null,
+      "route": "complex"
+    },
+    {
+      "id": "financebench_id_01009",
+      "question_type": "domain-relevant",
+      "question": "What are the geographies that Pepsico primarily operates in as of FY2022?",
+      "gold_answer": "As of FY2022, Pepsico primarily operates in the following geographies: North America, Latin America, Europe, Africa, Middle East, South Asia, Asia Pacific, Australia, New Zealand and China.",
+      "gold_explanation": "",
+      "gold_pages": [
+        "PEPSICO_2022_10K p.4",
+        "PEPSICO_2022_10K p.5"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "PepsiCo\u2019s FY\u202f2022 operations are concentrated in three main geographic regions:\n\n- **North America** \u2013 United States and Canada (Frito\u2011Lay North America, Quaker Foods North America, PepsiCo Beverages North America)  \n- **Latin America** \u2013 all beverage and convenient\u2011food businesses in Latin America (LatAm)  \n- **Europe** \u2013 all beverage and convenient\u2011food businesses in Europe  \n\nThese three regions comprise the company\u2019s seven reportable segments and represent its primary geographic focus as of FY\u202f2022. [1]",
+      "sources": [
+        "PEPSICO_2022_10K p.4",
+        "PEPSICO_2022_10K p.28",
+        "PEPSICO_2022_10K p.489",
+        "PEPSICO_2022_10K p.482"
+      ],
+      "gold_in_context": true,
+      "trace_id": "280b32998ebf459c06aff4a95951f5dd",
+      "judge_score": 0.5,
+      "judge_reason": "The answer correctly identifies North America, Latin America, and Europe based on the provided context, but it incorrectly claims these comprise all seven reportable segments and omits the other four segments (Africa, Middle East, South Asia, Asia Pacific, Australia, New Zealand, and China) which are part of the reference answer's list of primary geographies.",
+      "faithfulness": 1.0,
+      "numeric_match": null,
+      "route": "simple"
+    },
+    {
+      "id": "financebench_id_01163",
+      "question_type": "domain-relevant",
+      "question": "Among operations, investing, and financing activities, which brought in the most (or lost the least) cash flow for Nike in FY2023?",
+      "gold_answer": "Among the three, cash flow from operations was the highest for Nike in FY2023.",
+      "gold_explanation": "",
+      "gold_pages": [
+        "NIKE_2023_10K p.62"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "**Operations** brought in the most cash flow in FY\u202f2023, providing $5,841\u202fmillion in cash (vs. $564\u202fmillion from investing and a $7,447\u202fmillion outflow from financing)\u30102\u3011.  \nInvesting activities generated a smaller positive cash flow of $564\u202fmillion\u30102\u3011, while financing activities resulted in the largest cash outflow of $7,447\u202fmillion\u30101\u3011.",
+      "sources": [
+        "NIKE_2023_10K p.49",
+        "NIKE_2023_10K p.62",
+        "NIKE_2023_10K p.32",
+        "NIKE_2023_10K p.32"
+      ],
+      "gold_in_context": true,
+      "trace_id": "d8fa245d1316a9917bf162d1d4aa45a6",
+      "judge_score": 1.0,
+      "judge_reason": "The answer correctly identifies operations as the source of the highest cash flow and provides accurate figures for all three activities that are directly supported by the context passages.",
+      "faithfulness": 1.0,
+      "numeric_match": null,
+      "route": "simple"
+    },
+    {
+      "id": "financebench_id_01290",
+      "question_type": "domain-relevant",
+      "question": "Who are the primary customers of Boeing as of FY2022?",
+      "gold_answer": "Boeing's primary customers as of FY2022 are a limited number of commercial airlines and the US government. The US government accounted for 40% of Boeing's total revenues in FY2022.",
+      "gold_explanation": "",
+      "gold_pages": [
+        "BOEING_2022_10K p.8",
+        "BOEING_2022_10K p.10",
+        "BOEING_2022_10K p.14"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "Boeing\u2019s main customers in FY\u202f2022 are\u202fthe worldwide commercial airline industry for its Commercial Airplanes segment and\u202fgovernment\u2011military customers for its Defense, Space & Security segment, with the Global Services segment also serving both commercial airlines and defense clients\u202f[1].",
+      "sources": [
+        "BOEING_2022_10K p.3",
+        "BOEING_2022_10K p.43",
+        "BOEING_2022_10K p.41",
+        "BOEING_2022_10K p.62"
+      ],
+      "gold_in_context": false,
+      "trace_id": "6019c2be44eb68a6fd56c87402dd6f2a",
+      "judge_score": 0.5,
+      "judge_reason": "The answer correctly identifies the customer types (commercial airlines and government/defense) based on the context, but it fails to mention the specific key figure from the reference answer that the US government accounted for 40% of total revenues.",
+      "faithfulness": 1.0,
+      "numeric_match": null,
+      "route": "complex"
+    },
+    {
+      "id": "financebench_id_01474",
+      "question_type": "novel-generated",
+      "question": "As of FY2023Q1, why did Pepsico raise full year guidance for FY2023?",
+      "gold_answer": "Pepsico experienced a strong start to FY2023.",
+      "gold_explanation": "",
+      "gold_pages": [
+        "PEPSICO_2023Q1_EARNINGS p.1"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "PepsiCo raised its FY\u202f2023 outlook because the first\u2011quarter results showed a \u201cvery pleased\u2026performance and business momentum\u201d with categories and geographies remaining resilient, giving the company a strong start to the year and prompting it to lift its full\u2011year organic\u2011revenue and core\u2011EPS targets\u30101\u3011. The company cited the momentum from its \u201cFaster, even Stronger, and even Better\u201d initiatives (pep+) as laying the foundation for durable growth, reinforcing the decision to increase guidance.",
+      "sources": [
+        "PEPSICO_2023Q1_EARNINGS p.1",
+        "PEPSICO_2023Q1_EARNINGS p.3",
+        "PEPSICO_2023Q1_EARNINGS p.1",
+        "PEPSICO_2023Q1_EARNINGS p.16"
+      ],
+      "gold_in_context": true,
+      "trace_id": "460a13b5b039556cff5b96a426a19423",
+      "judge_score": 1.0,
+      "judge_reason": "The answer correctly identifies the strong start to the year and business momentum as the reasons for raising guidance, which aligns with the reference answer and is fully supported by the context.",
+      "faithfulness": 1.0,
+      "numeric_match": null,
+      "route": "complex"
+    },
+    {
+      "id": "financebench_id_01487",
+      "question_type": "novel-generated",
+      "question": "Did JnJ's net earnings as a percent of sales increase in Q2 of FY2023 compared to Q2 of FY2022?",
+      "gold_answer": "Yes, net earnings as a percent of sales increased from 20% in Q2 of FY2022 to 20.1% in Q2 of FY2023.",
+      "gold_explanation": "",
+      "gold_pages": [
+        "JOHNSON_JOHNSON_2023Q2_EARNINGS p.10"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "No. Johnson\u202f&\u202fJohnson\u2019s net earnings as a share of sales fell in Q2\u202f2023 versus Q2\u202f2022.\n\n- Q2\u202f2023: Net earnings\u202f$5,144\u202fM \u00f7 Sales\u202f$25,530\u202fM = **20.2\u202f%** of sales\u30101\u3011.  \n- Q2\u202f2022: Net earnings (continuing)\u202f$4,262\u202fM \u00f7 Sales\u202f$20,215\u202fM = **21.1\u202f%** of sales\u30103\u3011.  \n\nThus the earnings\u2011to\u2011sales ratio declined from about 21.1\u202f% to 20.2\u202f%.",
+      "sources": [
+        "JOHNSON_JOHNSON_2023Q2_EARNINGS p.1",
+        "JOHNSON_JOHNSON_2023_8K_dated-2023-08-30 p.12",
+        "JOHNSON_JOHNSON_2023_8K_dated-2023-08-30 p.13",
+        "JOHNSON_JOHNSON_2023_8K_dated-2023-08-30 p.17"
+      ],
+      "gold_in_context": false,
+      "trace_id": "c26021f84109f6b0c0bd48576567239b",
+      "judge_score": 0.0,
+      "judge_reason": "The answer incorrectly concludes that net earnings as a percent of sales decreased, whereas the reference states it increased (from 20% to 20.1%), and the answer uses inconsistent metrics (total net earnings for 2023 vs. continuing operations for 2022) to reach the wrong conclusion.",
+      "faithfulness": 1.0,
+      "numeric_match": null,
+      "route": "complex"
+    },
+    {
+      "id": "financebench_id_01490",
+      "question_type": "novel-generated",
+      "question": "What is the amount of the gain accruing to JnJ as a result of the separation of its Consumer Health business segment, as of August 30, 2023?",
+      "gold_answer": "JnJ will make a gain of approximately $20 billion from the separation of its Consumer Health business segment.",
+      "gold_explanation": "",
+      "gold_pages": [
+        "JOHNSON_JOHNSON_2023_8K_dated-2023-08-30 p.4"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "The gain attributable to the separation of the Consumer Health business is approximately **$20\u202fbillion** as of August\u202f30,\u202f2023.  \nThis figure is disclosed in the August\u202f30,\u202f2023 8\u2011K filing, where J&J reports a gain of about $20\u202fbillion in the third quarter of 2023. [1]",
+      "sources": [
+        "JOHNSON_JOHNSON_2023_8K_dated-2023-08-30 p.4",
+        "JOHNSON_JOHNSON_2023_8K_dated-2023-08-30 p.4",
+        "JOHNSON_JOHNSON_2023Q2_EARNINGS p.12",
+        "JOHNSON_JOHNSON_2023Q2_EARNINGS p.23"
+      ],
+      "gold_in_context": true,
+      "trace_id": "9944571cbe9c4616ab799cc437f1b41c",
+      "judge_score": 1.0,
+      "judge_reason": "The answer correctly identifies the gain as approximately $20 billion, which matches the reference answer and is explicitly stated in the provided context.",
+      "faithfulness": 1.0,
+      "numeric_match": null,
+      "route": "simple"
+    },
+    {
+      "id": "financebench_id_01911",
+      "question_type": "novel-generated",
+      "question": "What was MGM's interest coverage ratio using FY2022 Adjusted EBIT as the numerator and annual Interest Expense as the denominator?",
+      "gold_answer": "As adjusted EBIT is negative, coverage ratio is zero",
+      "gold_explanation": "",
+      "gold_pages": [
+        "MGMRESORTS_2022Q4_EARNINGS p.14"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "**Interest coverage ratio (FY\u202f2022) = Adjusted EBITDAR \u00f7 Total interest expense**  \n= $3,497,254\u202f(Adjusted EBITDAR,\u202f$\u202fthousands) \u00f7 $595,692\u202f(Total interest incurred,\u202f$\u202fthousands) \u2248 **5.87\u202ftimes**\u30103\u2020L1-L4\u3011\u30104\u2020L9-L12\u3011\n\nThus, MGM\u2019s FY\u202f2022 interest coverage ratio was about 5.9\u202f\u00d7.",
+      "sources": [
+        "MGMRESORTS_2022_10K p.84",
+        "MGMRESORTS_2022_10K p.74",
+        "MGMRESORTS_2022_10K p.41",
+        "MGMRESORTS_2022_10K p.83"
+      ],
+      "gold_in_context": false,
+      "trace_id": "2423d3c4fd5dc36333be3e286df50488",
+      "judge_score": 0.0,
+      "judge_reason": "The answer uses Adjusted EBITDAR instead of the requested Adjusted EBIT, and the resulting ratio (5.87) contradicts the reference answer which states the ratio is zero due to negative Adjusted EBIT.",
+      "faithfulness": 0.0,
+      "numeric_match": null,
+      "route": "complex"
+    },
+    {
+      "id": "financebench_id_01930",
+      "question_type": "novel-generated",
+      "question": "How much was the Real change in Sales for AMCOR in FY 2023 vs FY 2022, if we exclude the impact of FX movement, passthrough costs and one-off items?",
+      "gold_answer": "The Real Growth was flat in FY 2023 vs FY 2022.",
+      "gold_explanation": "",
+      "gold_pages": [
+        "AMCOR_2023Q4_EARNINGS p.10"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "The \u201creal\u201d change in sales\u2014net of foreign\u2011currency effects, raw\u2011material pass\u2011through costs and one\u2011off disposals\u2014was an **increase of about\u202f$7\u202fmillion (essentially flat, 0\u202f% growth)** in FY\u202f2023 versus FY\u202f2022\u30101\u3011.",
+      "sources": [
+        "AMCOR_2023_10K p.32",
+        "AMCOR_2023Q2_10Q p.34",
+        "AMCOR_2023Q4_EARNINGS p.2",
+        "AMCOR_2023_10K p.30"
+      ],
+      "gold_in_context": false,
+      "trace_id": "765ceef894b7b31d548e1997deb87b48",
+      "judge_score": 1.0,
+      "judge_reason": "The answer correctly identifies the real change as an increase of $7 million (0% growth), which aligns with the reference conclusion of 'flat' and is directly supported by the context passage stating the remaining variation was an increase of $7 million or 0%.",
+      "faithfulness": 1.0,
+      "numeric_match": null,
+      "route": "complex"
+    },
+    {
+      "id": "financebench_id_02608",
+      "question_type": "metrics-generated",
+      "question": "In agreement with the information outlined in the income statement, what is the FY2015 - FY2017 3 year average net profit margin (as a %) for Best Buy? Answer in units of percents and round to one decimal place.",
+      "gold_answer": "2.8%",
+      "gold_explanation": "The metric in question was calculated using other simpler metrics. The various simpler metrics (from the current and, if relevant, previous fiscal year(s)) used were:\n\nMetric 1: Total revenue. This metric was located in the 10K as a single line item named: Revenue.\n\nMetric 2: Net income. This metric was located in the 10K as a single line item named: Net earnings attributable to Best Buy Co., Inc. shareholders.",
+      "gold_pages": [
+        "BESTBUY_2017_10K p.56"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "The three\u2011year average net profit margin = (Net earnings\u202f\u00f7\u202fRevenue) averaged over FY2015\u2011FY2017.  \n\n- FY2017:\u202f$1,228\u202fM \u00f7 $39,403\u202fM =\u202f3.12\u202f%  \n- FY2016:\u202f$897\u202fM \u00f7 $39,528\u202fM =\u202f2.27\u202f%  \n- FY2015:\u202f$1,233\u202fM \u00f7 $40,339\u202fM =\u202f3.06\u202f%  \n\nAverage margin = (3.12\u202f%\u202f+\u202f2.27\u202f%\u202f+\u202f3.06\u202f%)\u202f/\u202f3 =\u202f2.8\u202f% (rounded to one decimal).  \n\n**Answer: 2.8\u202f%**\u30101\u3011.",
+      "sources": [
+        "BESTBUY_2017_10K p.31",
+        "BESTBUY_2017_10K p.91",
+        "BESTBUY_2017_10K p.37",
+        "BESTBUY_2017_10K p.91"
+      ],
+      "gold_in_context": false,
+      "trace_id": "c8fc7ef4e211c4ac5f766cfd6fcc3a32",
+      "judge_score": 1.0,
+      "judge_reason": "The answer correctly calculates the 3-year average net profit margin using the revenue and net earnings figures provided in the context, matching the reference answer exactly.",
+      "faithfulness": 1.0,
+      "numeric_match": 1.0,
+      "route": "complex"
+    },
+    {
+      "id": "financebench_id_02981",
+      "question_type": "metrics-generated",
+      "question": "Taking into account the information outlined in the income statement, what is the FY2019 - FY2021 3 year average unadjusted operating income % margin for Corning? Answer in units of percents and round to one decimal place.",
+      "gold_answer": "10.3%",
+      "gold_explanation": "The metric in question was calculated using other simpler metrics. The various simpler metrics (from the current and, if relevant, previous fiscal year(s)) used were:\n\nMetric 1: Unadjusted operating income. This metric was located in the 10K as a single line item named: Operating\u00c2\u00a0income.\n\nMetric 2: Total revenue. This metric was located in the 10K as a single line item named: Net\u00c2\u00a0sales.",
+      "gold_pages": [
+        "CORNING_2021_10K p.65"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "The three\u2011year average unadjusted operating\u2011income margin is **10.3\u202f%**.\n\n- Operating income:\u202f2021\u202f$2,112\u202fm,\u202f2020\u202f$509\u202fm,\u202f2019\u202f$1,306\u202fm; Net sales:\u202f2021\u202f$14,082\u202fm,\u202f2020\u202f$11,303\u202fm,\u202f2019\u202f$11,503\u202fm\u30102\u3011.  \n- Margins:\u202f2021\u202f=\u202f2,112/14,082\u202f\u2248\u202f15.0\u202f%;\u202f2020\u202f=\u202f509/11,303\u202f\u2248\u202f4.5\u202f%;\u202f2019\u202f=\u202f1,306/11,503\u202f\u2248\u202f11.4\u202f%.  \n- Average\u202f=\u202f(15.0\u202f+\u202f4.5\u202f+\u202f11.4)/3\u202f\u2248\u202f10.3\u202f%.",
+      "sources": [
+        "CORNING_2021_10K p.26",
+        "CORNING_2021_10K p.65",
+        "CORNING_2021_10K p.29",
+        "CORNING_2021_10K p.86"
+      ],
+      "gold_in_context": true,
+      "trace_id": "123b8df1e6d95cd956ba744db5fdf306",
+      "judge_score": 1.0,
+      "judge_reason": "The answer correctly calculates the 3-year average operating margin as 10.3% using the specific operating income and net sales figures provided in the context, matching the reference answer exactly.",
+      "faithfulness": 1.0,
+      "numeric_match": 1.0,
+      "route": "complex"
+    },
+    {
+      "id": "financebench_id_03029",
+      "question_type": "metrics-generated",
+      "question": "What is the FY2018 capital expenditure amount (in USD millions) for 3M? Give a response to the question by relying on the details shown in the cash flow statement.",
+      "gold_answer": "$1577.00",
+      "gold_explanation": "The metric capital expenditures was directly extracted from the company 10K. The line item name, as seen in the 10K, was: Purchases of property, plant and equipment (PP&E).",
+      "gold_pages": [
+        "3M_2018_10K p.60"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "FY2018 capital expenditures for 3M were **$1,577\u202fmillion**.  \nThis figure comes from the cash flow statement\u2019s \u201cPurchases of property, plant and equipment (PP&E)\u201d line for 2018. The amount is shown as a cash outflow of $(1,577)\u202fmillion in the 2018 cash flow statement.",
+      "sources": [
+        "3M_2018_10K p.7",
+        "3M_2018_10K p.47",
+        "3M_2018_10K p.39",
+        "3M_2018_10K p.60"
+      ],
+      "gold_in_context": true,
+      "trace_id": "69cf131a3a7d80c9bca4caa201437e98",
+      "judge_score": 1.0,
+      "judge_reason": "The answer correctly identifies the FY2018 capital expenditure as $1,577 million based on the 'Purchases of property, plant and equipment (PP&E)' line item in the provided cash flow statement context.",
+      "faithfulness": 1.0,
+      "numeric_match": 1.0,
+      "route": "simple"
+    },
+    {
+      "id": "financebench_id_03531",
+      "question_type": "metrics-generated",
+      "question": "According to the details clearly outlined within the balance sheet, how much total current assets did Nike have at the end of FY2019? Answer in USD millions.",
+      "gold_answer": "$16525.00",
+      "gold_explanation": "The metric total current assets was directly extracted from the company 10K. The line item name, as seen in the 10K, was: Total current assets.",
+      "gold_pages": [
+        "NIKE_2019_10K p.54"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "$16,525\u202fmillion in total current assets at the end of FY2019\u30101\u3011.",
+      "sources": [
+        "NIKE_2019_10K p.54",
+        "NIKE_2019_10K p.85",
+        "NIKE_2019_10K p.84",
+        "NIKE_2019_10K p.84"
+      ],
+      "gold_in_context": true,
+      "trace_id": "cbefdfae03b9922c52978574a2a5ee44",
+      "judge_score": 1.0,
+      "judge_reason": "The answer correctly identifies the total current assets as $16,525 million, which matches the reference answer and is directly supported by the balance sheet data in the context.",
+      "faithfulness": 1.0,
+      "numeric_match": 1.0,
+      "route": "simple"
+    },
+    {
+      "id": "financebench_id_03620",
+      "question_type": "metrics-generated",
+      "question": "What is the FY2022 unadjusted EBITDA less capex for PepsiCo? Define unadjusted EBITDA as unadjusted operating income + depreciation and amortization [from cash flow statement]. Answer in USD millions. Respond to the question by assuming the perspective of an investment analyst who can only use the details shown within the statement of cash flows and the income statement.",
+      "gold_answer": "$9068.00",
+      "gold_explanation": "The metric in question was calculated using other simpler metrics. The various simpler metrics (from the current and, if relevant, previous fiscal year(s)) used were:\n\nMetric 1: Depreciation and amortization. This metric was located in the 10K as a single line item named: Depreciation and amortization.\n\nMetric 2: Unadjusted operating income. This metric was located in the 10K as a single line item named: Operating Profit.\n\nMetric 3: Capital expenditures. This metric was located in the 10K as a single line item named: Capital spending.",
+      "gold_pages": [
+        "PEPSICO_2022_10K p.62",
+        "PEPSICO_2022_10K p.64"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "**FY\u202f2022 unadjusted EBITDA less capex =\u202f$9,068\u202fmillion**\n\n- Unadjusted EBITDA = Operating Profit\u202f+\u202fDepreciation & amortization  \n  =\u202f$11,512\u202fm (Operating Profit)\u202f+\u202f$2,763\u202fm (Depreciation & amortization) =\u202f$14,275\u202fm\u30103\u2020L9-L12\u3011\u30101\u2020L3-L5\u3011  \n- Capital expenditures (Capex) = Capital spending =\u202f$5,207\u202fm\u30101\u2020L23-L24\u3011  \n\nUnadjusted EBITDA less capex = $14,275\u202fm\u202f\u2212\u202f$5,207\u202fm = **$9,068\u202fmillion**.",
+      "sources": [
+        "PEPSICO_2022_10K p.64",
+        "PEPSICO_2022_10K p.63",
+        "PEPSICO_2022_10K p.62",
+        "PEPSICO_2022_10K p.66"
+      ],
+      "gold_in_context": true,
+      "trace_id": "9703e7dd29382a1ffc1b9a3f8b18fa21",
+      "judge_score": 1.0,
+      "judge_reason": "The answer correctly calculates the metric using the figures provided in the context (Operating Profit $11,512m, D&A $2,763m, and Capital Spending $5,207m) to arrive at the correct total of $9,068 million.",
+      "faithfulness": 1.0,
+      "numeric_match": 1.0,
+      "route": "complex"
+    },
+    {
+      "id": "financebench_id_03849",
+      "question_type": "metrics-generated",
+      "question": "What is the FY2018 - FY2020 3 year average of capex as a % of revenue for MGM Resorts? Answer in units of percents and round to one decimal place. Please utilize information provided primarily within the statement of cash flows and the statement of income.",
+      "gold_answer": "7.9%",
+      "gold_explanation": "The metric in question was calculated using other simpler metrics. The various simpler metrics (from the current and, if relevant, previous fiscal year(s)) used were:\n\nMetric 1: Capital expenditures. This metric was located in the 10K as a single line item named: Capital expenditures, net of construction payable.\n\nMetric 2: Total revenue. This metric was located in the 10K as a single line item named: [blank line item referring to total revenue].",
+      "gold_pages": [
+        "MGMRESORTS_2020_10K p.65",
+        "MGMRESORTS_2020_10K p.67"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "**Average capex\u202f\u00f7\u202frevenue (FY\u202f2018\u20112020) \u2248\u202f1.3\u202f%**\n\n- Capex (taken as \u201cProperty transactions, net\u201d from the cash\u2011flow statement)\u202f=\u202f$93,567\u202fk (2020), $275,802\u202fk (2019), $9,147\u202fk (2018)\u30104\u3011.  \n- Revenue (total from the statement of operations)\u202f=\u202f$5,162,082\u202fk (2020), $12,899,672\u202fk (2019), $11,",
+      "sources": [
+        "MGMRESORTS_2020_10K p.65",
+        "MGMRESORTS_2020_10K p.101",
+        "MGMRESORTS_2020_10K p.50",
+        "MGMRESORTS_2020_10K p.67"
+      ],
+      "gold_in_context": true,
+      "trace_id": "7f7977046d06d03bd6fbf9b9ff50800b",
+      "judge_score": 0.0,
+      "judge_reason": "The answer incorrectly identifies 'Property transactions, net' as capital expenditures (which are not present in the provided context) and provides an incorrect calculation, whereas the reference answer correctly identifies the metric as 7.9%.",
+      "faithfulness": 0.0,
+      "numeric_match": 0.0,
+      "route": "complex"
+    },
+    {
+      "id": "financebench_id_04209",
+      "question_type": "metrics-generated",
+      "question": "Using only the information within the balance sheet, how much total assets did Costco have at the end of FY2021? Answer in USD millions.",
+      "gold_answer": "$59268.00",
+      "gold_explanation": "The metric total assets was directly extracted from the company 10K. The line item name, as seen in the 10K, was: TOTAL ASSETS.",
+      "gold_pages": [
+        "COSTCO_2021_10K p.38"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "$59,268\u202fmillion in total assets at the end of FY2021\u30101\u3011.",
+      "sources": [
+        "COSTCO_2021_10K p.38",
+        "COSTCO_2021_10K p.36",
+        "COSTCO_2021_10K p.40",
+        "COSTCO_2021_10K p.41"
+      ],
+      "gold_in_context": true,
+      "trace_id": "a253d650ee5cf06c664588bf8b9b2745",
+      "judge_score": 1.0,
+      "judge_reason": "The answer correctly identifies the total assets as $59,268 million, which matches the reference answer and is directly supported by the balance sheet data in the context.",
+      "faithfulness": 1.0,
+      "numeric_match": 1.0,
+      "route": "simple"
+    },
+    {
+      "id": "financebench_id_04412",
+      "question_type": "metrics-generated",
+      "question": "We need to calculate a reasonable approximation (or exact number if possible) of a financial metric. Basing your judgment by information plainly provided in the balance sheet and the P&L statement, what is Lockheed Martin's FY2020 asset turnover ratio? Asset turnover ratio is defined as: FY2020 revenue / (average total assets between FY2019 and FY2020). Round your answer to two decimal places.",
+      "gold_answer": "1.33",
+      "gold_explanation": "The metric in question was calculated using other simpler metrics. The various simpler metrics (from the current and, if relevant, previous fiscal year(s)) used were:\n\nMetric 1: Total revenue. This metric was located in the 10K as a single line item named: Total net sales.\n\nMetric 2: Total assets. This metric was located in the 10K as a single line item named: Total assets.",
+      "gold_pages": [
+        "LOCKHEEDMARTIN_2020_10K p.67",
+        "LOCKHEEDMARTIN_2020_10K p.69"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "**Asset turnover\u202f\u2248\u202f1.33**\n\nFormula:\u202fAsset turnover\u202f=\u202fFY2020 revenue\u202f\u00f7\u202f[(FY2020 total assets\u202f+\u202fFY2019 total assets)\u202f\u00f7\u202f2]  \n=\u202f$65,398\u202fmillion\u202f\u00f7\u202f[($50,710\u202fm\u202f+\u202f$47,528\u202fm)\u202f\u00f7\u202f2]  \n=\u202f$65,398\u202f\u00f7\u202f$49,119\u202f\u2248\u202f1.3318 \u2192 **1.33** (rounded to two decimals)\u30102\u2020L9-L13\u3011\u30101\u2020L13-L20\u3011",
+      "sources": [
+        "LOCKHEEDMARTIN_2020_10K p.69",
+        "LOCKHEEDMARTIN_2020_10K p.67",
+        "LOCKHEEDMARTIN_2020_10K p.70",
+        "LOCKHEEDMARTIN_2020_10K p.50"
+      ],
+      "gold_in_context": true,
+      "trace_id": "4dcbf9adab75d23df7a2c6896766ab1f",
+      "judge_score": 1.0,
+      "judge_reason": "The answer correctly calculates the asset turnover ratio using the revenue and total assets figures provided in the context, matching the reference answer exactly.",
+      "faithfulness": 1.0,
+      "numeric_match": 1.0,
+      "route": "complex"
+    },
+    {
+      "id": "financebench_id_04700",
+      "question_type": "metrics-generated",
+      "question": "What is the FY2016 COGS for Microsoft? Please state answer in USD millions. Provide a response to the question by primarily using the statement of income.",
+      "gold_answer": "$32780.00",
+      "gold_explanation": "The metric cost of goods sold was directly extracted from the company 10K. The line item name, as seen in the 10K, was: Total cost of revenue.",
+      "gold_pages": [
+        "MICROSOFT_2016_10K p.52"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "FY2016 cost of revenue (COGS) was **$32,780\u202fmillion**.  \nThis figure is the sum of product cost ($17,880\u202fm) and service\u2011and\u2011other cost ($14,900\u202fm) reported in the income statement [4].",
+      "sources": [
+        "MICROSOFT_2016_10K p.76",
+        "MICROSOFT_2016_10K p.42",
+        "MICROSOFT_2016_10K p.29",
+        "MICROSOFT_2016_10K p.52"
+      ],
+      "gold_in_context": true,
+      "trace_id": "5324b550e72740413dc6264747c9e1dd",
+      "judge_score": 1.0,
+      "judge_reason": "The answer correctly identifies the FY2016 total cost of revenue as $32,780 million, which matches the reference answer and is directly supported by the income statement in the context.",
+      "faithfulness": 1.0,
+      "numeric_match": 1.0,
+      "route": "simple"
+    },
+    {
+      "id": "financebench_id_06741",
+      "question_type": "metrics-generated",
+      "question": "What is the FY2018 - FY2020 3 year average unadjusted EBITDA % margin for Walmart? Define unadjusted EBITDA as unadjusted operating income + depreciation and amortization from the cash flow statement. Answer in units of percents and round to one decimal place. Calculate what was asked by utilizing the line items clearly shown in the P&L statement and the cash flow statement.",
+      "gold_answer": "6.2%",
+      "gold_explanation": "The metric in question was calculated using other simpler metrics. The various simpler metrics (from the current and, if relevant, previous fiscal year(s)) used were:\n\nMetric 1: Depreciation and amortization. This metric was located in the 10K as a single line item named: Depreciation and amortization.\n\nMetric 2: Unadjusted operating income. This metric was located in the 10K as a single line item named: Operating income.\n\nMetric 3: Total revenue. This metric was located in the 10K as a single line item named: Total revenues.",
+      "gold_pages": [
+        "WALMART_2020_10K p.51",
+        "WALMART_2020_10K p.56"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "**Average unadjusted EBITDA margin (FY\u202f2018\u20112020) \u2248\u202f8.5\u202f%**\n\n- Unadjusted EBITDA = Operating income\u202f+\u202fDepreciation & amortization.  \n- FY\u202f2020:\u202f$17,380\u202fM\u202f(operating income)\u202f+\u202f$10,987\u202fM\u202f(D&A)\u202f=\u202f$28,367\u202fM; margin\u202f=\u202f$28,367\u202f/\u202f$341,004\u202f\u2248\u202f8.3\u202f%",
+      "sources": [
+        "WALMART_2020_10K p.37",
+        "WALMART_2020_10K p.33",
+        "WALMART_2020_10K p.30",
+        "WALMART_2020_10K p.56"
+      ],
+      "gold_in_context": true,
+      "trace_id": "8d8efd8ac885f8b7c1c0f93ec6495576",
+      "judge_score": 0.0,
+      "judge_reason": "The answer provides an incorrect final figure (8.5%) compared to the reference (6.2%) and fails to calculate the 3-year average as requested, instead only showing a partial calculation for FY2020 using segment data rather than consolidated data.",
+      "faithfulness": 1.0,
+      "numeric_match": 0.0,
+      "route": "complex"
+    },
+    {
+      "id": "financebench_id_07966",
+      "question_type": "metrics-generated",
+      "question": "What is the FY2017 - FY2019 3 year average of capex as a % of revenue for Activision Blizzard? Answer in units of percents and round to one decimal place. Calculate (or extract) the answer from the statement of income and the cash flow statement.",
+      "gold_answer": "1.9%",
+      "gold_explanation": "The metric in question was calculated using other simpler metrics. The various simpler metrics (from the current and, if relevant, previous fiscal year(s)) used were:\n\nMetric 1: Capital expenditures. This metric was located in the 10K as a single line item named: Capital expenditures.\n\nMetric 2: Total revenue. This metric was located in the 10K as a single line item named: Total net revenues.",
+      "gold_pages": [
+        "ACTIVISIONBLIZZARD_2019_10K p.70",
+        "ACTIVISIONBLIZZARD_2019_10K p.73"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "The three\u2011year average capital\u2011expenditure\u2011to\u2011revenue ratio is **\u2248\u202f1.9\u202f%**.\n\n- Capital expenditures:\u202f$116\u202fm (2019), $131\u202fm (2018), $155\u202fm (2017)\u30101\u3011.  \n- Total net revenues:\u202f$6,489\u202fm (2019), $7,500\u202fm (2018), $7,017\u202fm (2017)\u30102\u3011.  \n\nFormula and yearly percentages:  \n- 2019\u202f%\u202f=\u202f116\u202f\u00f7\u202f6,489\u202f=\u202f1.8\u202f%  \n- 2018\u202f%\u202f=\u202f131\u202f\u00f7\u202f7,500\u202f=\u202f1.7\u202f%  \n- 2017\u202f%\u202f=\u202f155\u202f\u00f7\u202f7,017\u202f=\u202f2.2\u202f%  \n\nAverage\u202f=\u202f(1.8\u202f+\u202f1.7\u202f+\u202f2.2)\u202f\u00f7\u202f3\u202f=\u202f1.9\u202f% (rounded to one decimal).",
+      "sources": [
+        "ACTIVISIONBLIZZARD_2019_10K p.73",
+        "ACTIVISIONBLIZZARD_2019_10K p.70",
+        "ACTIVISIONBLIZZARD_2019_10K p.101",
+        "ACTIVISIONBLIZZARD_2019_10K p.29"
+      ],
+      "gold_in_context": true,
+      "trace_id": "389dcc49b3b90bc0ff7520c9a7c4288c",
+      "judge_score": 1.0,
+      "judge_reason": "The answer correctly calculates the 3-year average capex as a percentage of revenue using the figures provided in the context, matching the reference answer of 1.9%.",
+      "faithfulness": 1.0,
+      "numeric_match": 1.0,
+      "route": "complex"
+    },
+    {
+      "id": "financebench_id_08135",
+      "question_type": "metrics-generated",
+      "question": "What is Amazon's year-over-year change in revenue from FY2016 to FY2017 (in units of percents and round to one decimal place)? Calculate what was asked by utilizing the line items clearly shown in the statement of income.",
+      "gold_answer": "30.8%",
+      "gold_explanation": "The metric total revenue was directly extracted from the company 10K. The line item name, as seen in the 10K, was: Total net sales. The final step was to execute the desired percent change calculation on total revenue.",
+      "gold_pages": [
+        "AMAZON_2017_10K p.38"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "Amazon\u2019s revenue grew **\u2248\u202f30.8\u202f%** from FY\u202f2016 ($135,987\u202fmillion) to FY\u202f2017 ($177,866\u202fmillion)\u30101\u3011.  \n\nFormula:\u202f((177,866\u202f\u2013\u202f135,987)\u202f\u00f7\u202f135,987)\u202f\u00d7\u202f100\u202f=\u202f30.79\u202f% \u2192\u202f30.8\u202f% (one\u2011decimal).",
+      "sources": [
+        "AMAZON_2017_10K p.38",
+        "AMAZON_2017_10K p.37",
+        "AMAZON_2017_10K p.39",
+        "AMAZON_2017_10K p.25"
+      ],
+      "gold_in_context": true,
+      "trace_id": "0cf93d019d5ecd7bc31703b728f158e3",
+      "judge_score": 1.0,
+      "judge_reason": "The answer correctly calculates the year-over-year revenue growth as 30.8% using the Total net sales figures from the provided context, matching the reference answer exactly.",
+      "faithfulness": 1.0,
+      "numeric_match": 1.0,
+      "route": "complex"
+    },
+    {
+      "id": "financebench_id_10130",
+      "question_type": "metrics-generated",
+      "question": "Based on the information provided primarily in the balance sheet and the statement of income, what is FY2020 days payable outstanding (DPO) for Corning? DPO is defined as: 365 * (average accounts payable between FY2019 and FY2020) / (FY2020 COGS + change in inventory between FY2019 and FY2020). Round your answer to two decimal places.",
+      "gold_answer": "63.86",
+      "gold_explanation": "The metric in question was calculated using other simpler metrics. The various simpler metrics (from the current and, if relevant, previous fiscal year(s)) used were:\n\nMetric 1: Accounts payable. This metric was located in the 10K as a single line item named: Accounts\u00c2\u00a0payable.\n\nMetric 2: Inventories. This metric was located in the 10K as a single line item named: Inventories, net (Note 6).\n\nMetric 3: Cost of goods sold. This metric was located in the 10K as a single line item named: Cost\u00c2\u00a0of\u00c2\u00a0sales.",
+      "gold_pages": [
+        "CORNING_2020_10K p.70",
+        "CORNING_2020_10K p.72"
+      ],
+      "status": "ok",
+      "refused": false,
+      "answer": "Corning\u2019s FY\u202f2020 days\u2011payable\u2011outstanding is reported as **44\u202fdays** in the balance\u2011sheet summary\u30101\u3011.  \n\nThe formula you asked for requires FY\u202f2020 cost of goods sold (COGS) and the change in inventory, but the 10\u2011K excerpts provided do not include the COGS figure, nor the accounts\u2011payable dollar amount needed to compute the average payable. Consequently, a precise recalculation of DPO from the given definition isn\u2019t possible with the available data.",
+      "sources": [
+        "CORNING_2020_10K p.43",
+        "CORNING_2020_10K p.101",
+        "CORNING_2020_10K p.44",
+        "CORNING_2020_10K p.44"
+      ],
+      "gold_in_context": false,
+      "trace_id": "1abd60c11eee2b61703510a3696ea07e",
+      "judge_score": 0.0,
+      "judge_reason": "The answer fails to provide the calculated DPO figure (63.86) required by the question, instead stating that the calculation is impossible due to missing data, which contradicts the reference answer.",
+      "faithfulness": 1.0,
+      "numeric_match": 0.0,
+      "route": "complex"
+    }
+  ],
+  "verdicts": {
+    "financebench_id_00215": {
+      "correctness": 0.5,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly concludes that Verizon is capital intensive and cites valid qualitative and debt figures from the context, but it fails to provide the specific capital intensity ratio (approx. 2.77) or the asset/revenue figures that constitute the key quantitative justification in the reference answer.",
+      "usage": {
+        "input": 2115,
+        "cached": 0,
+        "output": 78,
+        "reasoning": 0,
+        "cost_usd": 0.002004
+      },
+      "date": "2026-12-08",
+      "passages": 4
+    },
+    "financebench_id_00407": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies corporate bonds as the largest short-term investment and provides figures that match the context (converting thousands to millions), aligning with the reference conclusion.",
+      "usage": {
+        "input": 2403,
+        "cached": 0,
+        "output": 53,
+        "reasoning": 0,
+        "cost_usd": 0.0021344000000000003
+      },
+      "date": "2026-12-08",
+      "passages": 4
+    },
+    "financebench_id_00517": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies the three segments exceeding 20% of revenue with accurate calculations derived directly from the provided context.",
+      "usage": {
+        "input": 2608,
+        "cached": 0,
+        "output": 44,
+        "reasoning": 0,
+        "cost_usd": 0.0022624
+      },
+      "date": "2026-12-08",
+      "passages": 4
+    },
+    "financebench_id_00591": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies the improvement in FCF conversion and provides figures (143% to 155%) that align with the reference answer (143% to 156%) within acceptable rounding differences, using data directly from the context.",
+      "usage": {
+        "input": 2779,
+        "cached": 0,
+        "output": 73,
+        "reasoning": 0,
+        "cost_usd": 0.0025152000000000004
+      },
+      "date": "2026-12-08",
+      "passages": 4
+    },
+    "financebench_id_00651": {
+      "correctness": 0.0,
+      "faithfulness": 0.0,
+      "reason": "The answer incorrectly claims growth is accelerating to 12.5% (which is the reported EPS growth, not adjusted operational EPS) and cites a prior year growth of ~5% which is not supported by the context (FY2022 adjusted EPS growth was 3.6% per reference, and FY2023 adjusted operational EPS growth is 5.0% per context).",
+      "usage": {
+        "input": 2357,
+        "cached": 0,
+        "output": 101,
+        "reasoning": 0,
+        "cost_usd": 0.0022896000000000006
+      },
+      "date": "2026-12-08",
+      "passages": 4
+    },
+    "financebench_id_00702": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies the gain on the Consumer Healthcare JV transaction as the event and cites the correct figure of $8,107 million, which is supported by the context in the Consolidated Statements of Income.",
+      "usage": {
+        "input": 2380,
+        "cached": 0,
+        "output": 63,
+        "reasoning": 0,
+        "cost_usd": 0.002156
+      },
+      "date": "2026-12-08",
+      "passages": 4
+    },
+    "financebench_id_00723": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies that operating margin is not the primary metric for a financial services company like AMEX, aligning with the reference conclusion, and all facts cited are supported by the provided context.",
+      "usage": {
+        "input": 1956,
+        "cached": 0,
+        "output": 59,
+        "reasoning": 0,
+        "cost_usd": 0.0018008000000000002
+      },
+      "date": "2026-12-08",
+      "passages": 4
+    },
+    "financebench_id_00822": {
+      "correctness": 0.0,
+      "faithfulness": 1.0,
+      "reason": "The answer identifies the wrong nominee (Dona D. Young) compared to the reference answer (Richard A. Johnson), although the figures cited for Dona D. Young are present in the context.",
+      "usage": {
+        "input": 2666,
+        "cached": 0,
+        "output": 59,
+        "reasoning": 0,
+        "cost_usd": 0.0023688000000000003
+      },
+      "date": "2026-12-08",
+      "passages": 4
+    },
+    "financebench_id_00956": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly concludes that JnJ is not a high-growth company based on the 1.3% sales growth figure found in the context, and all other figures cited are accurately derived from the provided text.",
+      "usage": {
+        "input": 2675,
+        "cached": 0,
+        "output": 64,
+        "reasoning": 0,
+        "cost_usd": 0.002396
+      },
+      "date": "2026-12-08",
+      "passages": 4
+    },
+    "financebench_id_01163": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies operations as the source of the highest cash flow and provides accurate figures for all three activities that are directly supported by the context.",
+      "usage": {
+        "input": 2404,
+        "cached": 0,
+        "output": 49,
+        "reasoning": 0,
+        "cost_usd": 0.0021192
+      },
+      "date": "2026-12-08",
+      "passages": 4
+    },
+    "financebench_id_01474": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies the strong start to the year and business momentum as the reasons for raising guidance, consistent with the reference and supported by the context.",
+      "usage": {
+        "input": 1815,
+        "cached": 0,
+        "output": 50,
+        "reasoning": 0,
+        "cost_usd": 0.001652
+      },
+      "date": "2026-12-08",
+      "passages": 4
+    },
+    "financebench_id_01490": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies the gain as approximately $20 billion, which matches the reference and is explicitly stated in the provided context.",
+      "usage": {
+        "input": 2393,
+        "cached": 0,
+        "output": 46,
+        "reasoning": 0,
+        "cost_usd": 0.0020984000000000003
+      },
+      "date": "2026-12-08",
+      "passages": 4
+    },
+    "financebench_id_01930": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies the real change as an increase of $7 million (0% growth), which aligns with the reference conclusion of 'flat' and is directly supported by the context in passage [1].",
+      "usage": {
+        "input": 2195,
+        "cached": 0,
+        "output": 62,
+        "reasoning": 0,
+        "cost_usd": 0.002004
+      },
+      "date": "2026-12-08",
+      "passages": 4
+    },
+    "financebench_id_02981": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly calculates the 3-year average operating income margin as 10.3% using the specific figures provided in the context, matching the reference answer exactly.",
+      "usage": {
+        "input": 3626,
+        "cached": 0,
+        "output": 54,
+        "reasoning": 0,
+        "cost_usd": 0.0031168000000000003
+      },
+      "date": "2026-12-08",
+      "passages": 4
+    },
+    "financebench_id_03531": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies the total current assets as $16,525 million, which matches the reference answer and is directly supported by the balance sheet data in the context.",
+      "usage": {
+        "input": 2414,
+        "cached": 0,
+        "output": 56,
+        "reasoning": 0,
+        "cost_usd": 0.0021552
+      },
+      "date": "2026-12-08",
+      "passages": 4
+    },
+    "financebench_id_03849": {
+      "correctness": 0.0,
+      "faithfulness": 0.0,
+      "reason": "The answer incorrectly identifies 'Property transactions, net' as capital expenditures (capex), whereas the reference and standard accounting definitions identify 'Capital expenditures' as the correct line item, leading to a significantly wrong calculation (1.3% vs 7.9%).",
+      "usage": {
+        "input": 3632,
+        "cached": 0,
+        "output": 72,
+        "reasoning": 0,
+        "cost_usd": 0.0031936000000000004
+      },
+      "date": "2026-12-08",
+      "passages": 4
+    },
+    "financebench_id_04412": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly calculates the asset turnover ratio as 1.33 using the revenue and total assets figures provided in the context, matching the reference answer exactly.",
+      "usage": {
+        "input": 2926,
+        "cached": 0,
+        "output": 52,
+        "reasoning": 0,
+        "cost_usd": 0.0025488000000000004
+      },
+      "date": "2026-12-08",
+      "passages": 4
+    },
+    "financebench_id_06741": {
+      "correctness": 0.0,
+      "faithfulness": 0.0,
+      "reason": "The answer uses segment-specific operating income and net sales instead of consolidated figures, resulting in an incorrect calculation and a final figure that contradicts the reference answer.",
+      "usage": {
+        "input": 2731,
+        "cached": 0,
+        "output": 56,
+        "reasoning": 0,
+        "cost_usd": 0.0024088
+      },
+      "date": "2026-12-08",
+      "passages": 4
+    },
+    "financebench_id_08135": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly calculates the year-over-year revenue growth as 30.8% using the Total net sales figures from the provided context, matching the reference answer exactly.",
+      "usage": {
+        "input": 2587,
+        "cached": 0,
+        "output": 54,
+        "reasoning": 0,
+        "cost_usd": 0.0022856
+      },
+      "date": "2026-12-08",
+      "passages": 4
+    }
+  }
+}

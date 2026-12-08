@@ -1,0 +1,1692 @@
+{
+  "label": "v2-prompt-noise1",
+  "split": "dev",
+  "shard": null,
+  "date": "2026-12-08",
+  "items": 61,
+  "judge": true,
+  "valid": true,
+  "problems": [],
+  "models_used": {
+    "groq/openai/gpt-oss-120b": 41,
+    "groq/openai/gpt-oss-20b": 20
+  },
+  "duration_s": 848.1,
+  "config": {
+    "collection": "financebench_bge-base-en-v1.5_v1",
+    "embedding_model": "BAAI/bge-base-en-v1.5",
+    "embed_device": "cuda:0",
+    "chunk_tokens": 400,
+    "chunk_header": false,
+    "top_k": 4,
+    "min_relevance": 0.57,
+    "retrieval": {
+      "hybrid": false,
+      "company_filter": true,
+      "year_filter": true,
+      "reranker": "BAAI/bge-reranker-v2-m3",
+      "candidates": 30
+    },
+    "router": {
+      "enabled": true,
+      "simple_model": "openai/gpt-oss-20b"
+    },
+    "generator": "groq/openai/gpt-oss-120b",
+    "fallback": "disabled",
+    "judge": "groq/qwen/qwen3.8-27b",
+    "judge_prompt": "v1",
+    "max_tokens": 768,
+    "prompt": "rag-answer@production v3",
+    "release": "0.1.0"
+  },
+  "metrics": {
+    "n_answerable": 51.0,
+    "n_unanswerable": 10.0,
+    "answer_accuracy": 0.4804,
+    "numeric_accuracy": 0.5789,
+    "faithfulness": 0.8947,
+    "citation_rate": 0.9474,
+    "page_recall@5": 0.5882,
+    "page_recall@10": 0.7059,
+    "page_recall@20": 0.7451,
+    "doc_recall@5": 0.9216,
+    "mrr@10": 0.4248,
+    "false_refusal_rate": 0.2549,
+    "hallucination_rate": 0.0,
+    "latency_p50_s": 2.25,
+    "latency_p95_s": 10.02,
+    "routed_simple_share": 0.2353,
+    "answer_accuracy_simple": 0.6667,
+    "answer_accuracy_complex": 0.4231,
+    "cost_usd_total": 0.025282,
+    "cost_per_answer_usd": 0.000414,
+    "cost_per_correct_usd": 0.001032,
+    "tokens_per_correct": 5845.1,
+    "judge_errors": 0.0,
+    "llm_errors": 0.0
+  },
+  "langfuse": "https://cloud.langfuse.com/project/cmwzf9hfh0229ad0gl2xycctj/experiments/results?baseline=c90474e0c6f8d7eb",
+  "item_rows": [
+    {
+      "id": "financebench_id_00206",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 2.191,
+      "gate_score": 0.6962,
+      "usage": {
+        "input": 2144,
+        "cached": 0,
+        "output": 361,
+        "reasoning": 343,
+        "cost_usd": 0.0005382
+      },
+      "trace_id": "d251d67c055e3b4b58fb5d1bfe7f77b6",
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 0.0,
+        "abstain_correct": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_00215",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 2.729,
+      "gate_score": 0.6777,
+      "usage": {
+        "input": 1658,
+        "cached": 256,
+        "output": 228,
+        "reasoning": 135,
+        "cost_usd": 0.0004046999999999999
+      },
+      "trace_id": "942e8e196c46884e81a9a915a20da9b8",
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 0.16666666666666666,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 0.5,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "financebench_id_00283",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 2.12,
+      "gate_score": 0.7105,
+      "usage": {
+        "input": 1519,
+        "cached": 256,
+        "output": 214,
+        "reasoning": 181,
+        "cost_usd": 0.00037545
+      },
+      "trace_id": "68870945039b80d9256131957463c531",
+      "metrics": {
+        "page_recall@5": 1.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 0.5,
+        "numeric_match": 0.0,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 0.0,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "financebench_id_00407",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "route": "simple",
+      "latency_s": 1.893,
+      "gate_score": 0.6646,
+      "usage": {
+        "input": 1749,
+        "cached": 256,
+        "output": 318,
+        "reasoning": 247,
+        "cost_usd": 0.00023617499999999995
+      },
+      "trace_id": "931940e80f47c925ac4060abcbbb5eb2",
+      "metrics": {
+        "page_recall@5": 1.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 1.0,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 1.0,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "financebench_id_00499",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 1.91,
+      "gate_score": 0.6856,
+      "usage": {
+        "input": 1864,
+        "cached": 0,
+        "output": 377,
+        "reasoning": 252,
+        "cost_usd": 0.0005057999999999999
+      },
+      "trace_id": "d516e988428c6c1e5bde5b4b988f57fb",
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 0.0,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 0.0,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "financebench_id_00517",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 1.994,
+      "gate_score": 0.6672,
+      "usage": {
+        "input": 1855,
+        "cached": 0,
+        "output": 524,
+        "reasoning": 324,
+        "cost_usd": 0.00059265
+      },
+      "trace_id": "1550c983292fb844ad3cde0075fee476",
+      "metrics": {
+        "page_recall@5": 1.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 1.0,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 1.0,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "financebench_id_00521",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 1.327,
+      "gate_score": 0.6521,
+      "usage": {
+        "input": 2042,
+        "cached": 0,
+        "output": 87,
+        "reasoning": 69,
+        "cost_usd": 0.0003585
+      },
+      "trace_id": "f5777301b5817fb8d48a17210deb150a",
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 0.0,
+        "abstain_correct": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_00540",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 1.853,
+      "gate_score": 0.6942,
+      "usage": {
+        "input": 1916,
+        "cached": 256,
+        "output": 113,
+        "reasoning": 95,
+        "cost_usd": 0.0003744
+      },
+      "trace_id": "edf88f9427492cc00be32519abbcbe9c",
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 0.1,
+        "abstain_correct": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_00563",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 2.25,
+      "gate_score": 0.6445,
+      "usage": {
+        "input": 1961,
+        "cached": 0,
+        "output": 380,
+        "reasoning": 274,
+        "cost_usd": 0.00052215
+      },
+      "trace_id": "5c23231ae628919288d0ea08e4fbd6e3",
+      "metrics": {
+        "page_recall@5": 1.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 0.5,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 1.0,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "financebench_id_00591",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 3.522,
+      "gate_score": 0.6952,
+      "usage": {
+        "input": 1904,
+        "cached": 256,
+        "output": 535,
+        "reasoning": 326,
+        "cost_usd": 0.0006257999999999999
+      },
+      "trace_id": "5e80f7de4fa64c4d297899f704fb1fa0",
+      "metrics": {
+        "page_recall@5": 1.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 1.0,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 1.0,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "financebench_id_00603",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 2.598,
+      "gate_score": 0.6586,
+      "usage": {
+        "input": 1751,
+        "cached": 256,
+        "output": 431,
+        "reasoning": 287,
+        "cost_usd": 0.0005404499999999999
+      },
+      "trace_id": "11f78d8558eaae813e9356eef9e9dcbb",
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 0.0,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 0.0,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "financebench_id_00651",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 3.227,
+      "gate_score": 0.6985,
+      "usage": {
+        "input": 1869,
+        "cached": 256,
+        "output": 409,
+        "reasoning": 314,
+        "cost_usd": 0.0005449499999999999
+      },
+      "trace_id": "9b442a8d0bfb2cfc47db3d689d4a9b21",
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 0.0,
+        "faithfulness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_00678",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 2.53,
+      "gate_score": 0.6504,
+      "usage": {
+        "input": 1968,
+        "cached": 0,
+        "output": 703,
+        "reasoning": 351,
+        "cost_usd": 0.000717
+      },
+      "trace_id": "f5390150ea3f0f5ef11a41e40bdb3506",
+      "metrics": {
+        "page_recall@5": 1.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 0.5,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 0.5,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "financebench_id_00702",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 3.029,
+      "gate_score": 0.6529,
+      "usage": {
+        "input": 1624,
+        "cached": 256,
+        "output": 313,
+        "reasoning": 222,
+        "cost_usd": 0.0004506
+      },
+      "trace_id": "69c2946a38c85609fab744248f55b8fe",
+      "metrics": {
+        "page_recall@5": 1.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 0.5,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 1.0,
+        "faithfulness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_00705",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 1.822,
+      "gate_score": 0.7741,
+      "usage": {
+        "input": 2003,
+        "cached": 0,
+        "output": 366,
+        "reasoning": 232,
+        "cost_usd": 0.00052005
+      },
+      "trace_id": "d5c4369f6e2c17134c16867ae9927d35",
+      "metrics": {
+        "page_recall@5": 1.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 1.0,
+        "numeric_match": 1.0,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 1.0,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "financebench_id_00711",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 1.609,
+      "gate_score": 0.6712,
+      "usage": {
+        "input": 1997,
+        "cached": 256,
+        "output": 89,
+        "reasoning": 71,
+        "cost_usd": 0.00037214999999999997
+      },
+      "trace_id": "333f090e992586472a82cbd726a5b950",
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 0.1,
+        "abstain_correct": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_00723",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 2.307,
+      "gate_score": 0.6723,
+      "usage": {
+        "input": 1489,
+        "cached": 256,
+        "output": 405,
+        "reasoning": 230,
+        "cost_usd": 0.00048554999999999996
+      },
+      "trace_id": "a259bebe9f4fad4db9b00b1e6b68786d",
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 0.0,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 1.0,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "financebench_id_00746",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "route": "simple",
+      "latency_s": 1.338,
+      "gate_score": 0.6558,
+      "usage": {
+        "input": 2135,
+        "cached": 0,
+        "output": 156,
+        "reasoning": 138,
+        "cost_usd": 0.000206925
+      },
+      "trace_id": "8ad5d4f73b499f526139cb47e2e81cce",
+      "metrics": {
+        "page_recall@5": 1.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 0.5,
+        "abstain_correct": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_00757",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "route": "simple",
+      "latency_s": 1.755,
+      "gate_score": 0.6563,
+      "usage": {
+        "input": 1654,
+        "cached": 256,
+        "output": 503,
+        "reasoning": 437,
+        "cost_usd": 0.00028455
+      },
+      "trace_id": "ab701829824fdc7db0341a7d102cc6f6",
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 0.0,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 0.5,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "financebench_id_00799",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 1.841,
+      "gate_score": 0.6821,
+      "usage": {
+        "input": 1801,
+        "cached": 256,
+        "output": 215,
+        "reasoning": 197,
+        "cost_usd": 0.00041834999999999995
+      },
+      "trace_id": "da4c77111596be43d5b8406e841234b8",
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 0.0,
+        "abstain_correct": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_00807",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 3.178,
+      "gate_score": 0.7379,
+      "usage": {
+        "input": 1518,
+        "cached": 256,
+        "output": 505,
+        "reasoning": 272,
+        "cost_usd": 0.0005499
+      },
+      "trace_id": "971597eb989e0a39f4cb9bf604f78ca3",
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 0.0,
+        "abstain_correct": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_00822",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 3.11,
+      "gate_score": 0.6098,
+      "usage": {
+        "input": 2166,
+        "cached": 256,
+        "output": 545,
+        "reasoning": 447,
+        "cost_usd": 0.0006710999999999999
+      },
+      "trace_id": "b161c88dd6dc85154a4c2eb7f98fa674",
+      "metrics": {
+        "page_recall@5": 1.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 1.0,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 0.0,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "financebench_id_00839",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "route": "simple",
+      "latency_s": 1.344,
+      "gate_score": 0.6941,
+      "usage": {
+        "input": 1988,
+        "cached": 0,
+        "output": 272,
+        "reasoning": 190,
+        "cost_usd": 0.0002307
+      },
+      "trace_id": "bb4e0c8873f2b9b4b8c79411940d24f0",
+      "metrics": {
+        "page_recall@5": 1.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 0.25,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 0.0,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "financebench_id_00956",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 2.104,
+      "gate_score": 0.6602,
+      "usage": {
+        "input": 1890,
+        "cached": 256,
+        "output": 284,
+        "reasoning": 126,
+        "cost_usd": 0.0004731
+      },
+      "trace_id": "7cc90f374e1f85c3ccbe6424804a72b9",
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 1.0,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "financebench_id_01009",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "route": "simple",
+      "latency_s": 1.681,
+      "gate_score": 0.6446,
+      "usage": {
+        "input": 2132,
+        "cached": 0,
+        "output": 551,
+        "reasoning": 430,
+        "cost_usd": 0.0003252
+      },
+      "trace_id": "280b32998ebf459c06aff4a95951f5dd",
+      "metrics": {
+        "page_recall@5": 1.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 1.0,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 0.5,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "financebench_id_01163",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "route": "simple",
+      "latency_s": 1.443,
+      "gate_score": 0.7239,
+      "usage": {
+        "input": 2083,
+        "cached": 0,
+        "output": 294,
+        "reasoning": 195,
+        "cost_usd": 0.000244425
+      },
+      "trace_id": "d8fa245d1316a9917bf162d1d4aa45a6",
+      "metrics": {
+        "page_recall@5": 1.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 0.5,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 1.0,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "financebench_id_01198",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 1.586,
+      "gate_score": 0.6759,
+      "usage": {
+        "input": 1913,
+        "cached": 0,
+        "output": 110,
+        "reasoning": 92,
+        "cost_usd": 0.00035295
+      },
+      "trace_id": "37c8d43960cbb897681e3f7674eaea47",
+      "metrics": {
+        "page_recall@5": 1.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 0.5,
+        "abstain_correct": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_01290",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 2.403,
+      "gate_score": 0.6433,
+      "usage": {
+        "input": 1739,
+        "cached": 256,
+        "output": 272,
+        "reasoning": 206,
+        "cost_usd": 0.00044324999999999996
+      },
+      "trace_id": "6019c2be44eb68a6fd56c87402dd6f2a",
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 0.0,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 0.5,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "financebench_id_01474",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 1.944,
+      "gate_score": 0.7227,
+      "usage": {
+        "input": 1684,
+        "cached": 0,
+        "output": 309,
+        "reasoning": 196,
+        "cost_usd": 0.000438
+      },
+      "trace_id": "460a13b5b039556cff5b96a426a19423",
+      "metrics": {
+        "page_recall@5": 1.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 1.0,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 1.0,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "financebench_id_01487",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 5.23,
+      "gate_score": 0.6811,
+      "usage": {
+        "input": 2084,
+        "cached": 256,
+        "output": 650,
+        "reasoning": 502,
+        "cost_usd": 0.0007218
+      },
+      "trace_id": "c26021f84109f6b0c0bd48576567239b",
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 0.0,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 0.0,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "financebench_id_01490",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "route": "simple",
+      "latency_s": 1.698,
+      "gate_score": 0.7123,
+      "usage": {
+        "input": 2026,
+        "cached": 0,
+        "output": 198,
+        "reasoning": 113,
+        "cost_usd": 0.00021135
+      },
+      "trace_id": "9944571cbe9c4616ab799cc437f1b41c",
+      "metrics": {
+        "page_recall@5": 1.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 1.0,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 1.0,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "financebench_id_01911",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 2.939,
+      "gate_score": 0.6631,
+      "usage": {
+        "input": 1698,
+        "cached": 256,
+        "output": 333,
+        "reasoning": 221,
+        "cost_usd": 0.0004736999999999999
+      },
+      "trace_id": "2423d3c4fd5dc36333be3e286df50488",
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.125,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 0.0,
+        "faithfulness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_01928",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 1.726,
+      "gate_score": 0.7877,
+      "usage": {
+        "input": 2238,
+        "cached": 0,
+        "output": 197,
+        "reasoning": 179,
+        "cost_usd": 0.0004539
+      },
+      "trace_id": "2dbd9fe6a01870bfea5a8ee0064449e5",
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 0.0,
+        "abstain_correct": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_01930",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 2.543,
+      "gate_score": 0.738,
+      "usage": {
+        "input": 1982,
+        "cached": 0,
+        "output": 363,
+        "reasoning": 289,
+        "cost_usd": 0.0005151
+      },
+      "trace_id": "765ceef894b7b31d548e1997deb87b48",
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 0.0,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 1.0,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "financebench_id_02608",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 2.557,
+      "gate_score": 0.7253,
+      "usage": {
+        "input": 2986,
+        "cached": 0,
+        "output": 510,
+        "reasoning": 334,
+        "cost_usd": 0.0007539
+      },
+      "trace_id": "c8fc7ef4e211c4ac5f766cfd6fcc3a32",
+      "metrics": {
+        "page_recall@5": 1.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 0.2,
+        "numeric_match": 1.0,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 1.0,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "financebench_id_02981",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 2.601,
+      "gate_score": 0.7429,
+      "usage": {
+        "input": 2955,
+        "cached": 0,
+        "output": 524,
+        "reasoning": 322,
+        "cost_usd": 0.00075765
+      },
+      "trace_id": "123b8df1e6d95cd956ba744db5fdf306",
+      "metrics": {
+        "page_recall@5": 1.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 0.5,
+        "numeric_match": 1.0,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 1.0,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "financebench_id_03029",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "route": "simple",
+      "latency_s": 2.504,
+      "gate_score": 0.754,
+      "usage": {
+        "input": 2029,
+        "cached": 0,
+        "output": 160,
+        "reasoning": 77,
+        "cost_usd": 0.00020017499999999997
+      },
+      "trace_id": "69cf131a3a7d80c9bca4caa201437e98",
+      "metrics": {
+        "page_recall@5": 1.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 0.25,
+        "numeric_match": 1.0,
+        "abstain_correct": 1.0,
+        "has_citation": 0.0,
+        "correctness": 1.0,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "financebench_id_03531",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "route": "simple",
+      "latency_s": 1.623,
+      "gate_score": 0.8212,
+      "usage": {
+        "input": 1886,
+        "cached": 0,
+        "output": 79,
+        "reasoning": 49,
+        "cost_usd": 0.00016514999999999998
+      },
+      "trace_id": "cbefdfae03b9922c52978574a2a5ee44",
+      "metrics": {
+        "page_recall@5": 1.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 1.0,
+        "numeric_match": 1.0,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 1.0,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "financebench_id_03620",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 3.163,
+      "gate_score": 0.7037,
+      "usage": {
+        "input": 1706,
+        "cached": 256,
+        "output": 449,
+        "reasoning": 287,
+        "cost_usd": 0.0005445
+      },
+      "trace_id": "9703e7dd29382a1ffc1b9a3f8b18fa21",
+      "metrics": {
+        "page_recall@5": 1.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 1.0,
+        "numeric_match": 1.0,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 1.0,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "financebench_id_03849",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 2.644,
+      "gate_score": 0.7342,
+      "usage": {
+        "input": 2599,
+        "cached": 0,
+        "output": 768,
+        "reasoning": 636,
+        "cost_usd": 0.0008506499999999999
+      },
+      "trace_id": "7f7977046d06d03bd6fbf9b9ff50800b",
+      "metrics": {
+        "page_recall@5": 1.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 1.0,
+        "numeric_match": 0.0,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 0.0,
+        "faithfulness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_03882",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "route": "simple",
+      "latency_s": 1.271,
+      "gate_score": 0.7294,
+      "usage": {
+        "input": 2116,
+        "cached": 0,
+        "output": 83,
+        "reasoning": 65,
+        "cost_usd": 0.0001836
+      },
+      "trace_id": "2904678db096f3a16123a238f3a0f342",
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 0.1111111111111111,
+        "numeric_match": 0.0,
+        "abstain_correct": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_04080",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 1.711,
+      "gate_score": 0.7523,
+      "usage": {
+        "input": 1816,
+        "cached": 0,
+        "output": 142,
+        "reasoning": 124,
+        "cost_usd": 0.00035759999999999996
+      },
+      "trace_id": "16aa2e1f5bf583a4db17052a1a37daf5",
+      "metrics": {
+        "page_recall@5": 1.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 0.5,
+        "numeric_match": 0.0,
+        "abstain_correct": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_04209",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "route": "simple",
+      "latency_s": 1.377,
+      "gate_score": 0.7323,
+      "usage": {
+        "input": 2119,
+        "cached": 0,
+        "output": 91,
+        "reasoning": 62,
+        "cost_usd": 0.000186225
+      },
+      "trace_id": "a253d650ee5cf06c664588bf8b9b2745",
+      "metrics": {
+        "page_recall@5": 1.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 1.0,
+        "numeric_match": 1.0,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 1.0,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "financebench_id_04412",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 6.193,
+      "gate_score": 0.7291,
+      "usage": {
+        "input": 2173,
+        "cached": 0,
+        "output": 311,
+        "reasoning": 175,
+        "cost_usd": 0.00051255
+      },
+      "trace_id": "4dcbf9adab75d23df7a2c6896766ab1f",
+      "metrics": {
+        "page_recall@5": 1.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 1.0,
+        "numeric_match": 1.0,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 1.0,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "financebench_id_04700",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "route": "simple",
+      "latency_s": 1.277,
+      "gate_score": 0.6785,
+      "usage": {
+        "input": 2078,
+        "cached": 0,
+        "output": 126,
+        "reasoning": 59,
+        "cost_usd": 0.00019365
+      },
+      "trace_id": "5324b550e72740413dc6264747c9e1dd",
+      "metrics": {
+        "page_recall@5": 1.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 0.25,
+        "numeric_match": 1.0,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 1.0,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "financebench_id_04735",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 9.284,
+      "gate_score": 0.7419,
+      "usage": {
+        "input": 1569,
+        "cached": 0,
+        "output": 251,
+        "reasoning": 233,
+        "cost_usd": 0.00038595
+      },
+      "trace_id": "73c5f6df508b3850d81eeb0ddf5932fa",
+      "metrics": {
+        "page_recall@5": 1.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 0.25,
+        "numeric_match": 0.0,
+        "abstain_correct": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "financebench_id_06741",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 12.886,
+      "gate_score": 0.7261,
+      "usage": {
+        "input": 2189,
+        "cached": 0,
+        "output": 768,
+        "reasoning": 651,
+        "cost_usd": 0.0007891499999999999
+      },
+      "trace_id": "8d8efd8ac885f8b7c1c0f93ec6495576",
+      "metrics": {
+        "page_recall@5": 1.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 0.25,
+        "numeric_match": 0.0,
+        "abstain_correct": 1.0,
+        "has_citation": 0.0,
+        "correctness": 0.0,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "financebench_id_07966",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 10.023,
+      "gate_score": 0.7286,
+      "usage": {
+        "input": 2085,
+        "cached": 256,
+        "output": 669,
+        "reasoning": 439,
+        "cost_usd": 0.0007333499999999999
+      },
+      "trace_id": "389dcc49b3b90bc0ff7520c9a7c4288c",
+      "metrics": {
+        "page_recall@5": 1.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 1.0,
+        "numeric_match": 1.0,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 1.0,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "financebench_id_08135",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 4.819,
+      "gate_score": 0.6873,
+      "usage": {
+        "input": 1777,
+        "cached": 256,
+        "output": 220,
+        "reasoning": 124,
+        "cost_usd": 0.00041775
+      },
+      "trace_id": "0cf93d019d5ecd7bc31703b728f158e3",
+      "metrics": {
+        "page_recall@5": 1.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 1.0,
+        "numeric_match": 1.0,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 1.0,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "financebench_id_10130",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 2.126,
+      "gate_score": 0.7351,
+      "usage": {
+        "input": 2948,
+        "cached": 0,
+        "output": 452,
+        "reasoning": 333,
+        "cost_usd": 0.0007134
+      },
+      "trace_id": "1abd60c11eee2b61703510a3696ea07e",
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 1.0,
+        "page_recall@20": 1.0,
+        "doc_recall@5": 1.0,
+        "rr@10": 0.1111111111111111,
+        "numeric_match": 0.0,
+        "abstain_correct": 1.0,
+        "has_citation": 1.0,
+        "correctness": 0.0,
+        "faithfulness": 1.0
+      }
+    },
+    {
+      "id": "financebench_id_10420",
+      "kind": "answerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 3.581,
+      "gate_score": 0.8016,
+      "usage": {
+        "input": 2067,
+        "cached": 0,
+        "output": 107,
+        "reasoning": 89,
+        "cost_usd": 0.00037425
+      },
+      "trace_id": "e2d1f0a59eae6ffe58bcac21d6ce92d6",
+      "metrics": {
+        "page_recall@5": 0.0,
+        "page_recall@10": 0.0,
+        "page_recall@20": 0.0,
+        "doc_recall@5": 0.0,
+        "rr@10": 0.0,
+        "numeric_match": 0.0,
+        "abstain_correct": 0.0,
+        "correctness": 0.0
+      }
+    },
+    {
+      "id": "unans-a01",
+      "kind": "unanswerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "route": "simple",
+      "latency_s": 8.385,
+      "gate_score": 0.6111,
+      "usage": {
+        "input": 1818,
+        "cached": 0,
+        "output": 97,
+        "reasoning": 79,
+        "cost_usd": 0.00016544999999999998
+      },
+      "trace_id": "f3ee10150afe670f677b46a7c1ac7758",
+      "metrics": {
+        "abstain_correct": 1.0
+      }
+    },
+    {
+      "id": "unans-a04",
+      "kind": "unanswerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 5.421,
+      "gate_score": 0.6368,
+      "usage": {
+        "input": 1958,
+        "cached": 0,
+        "output": 61,
+        "reasoning": 43,
+        "cost_usd": 0.0003303
+      },
+      "trace_id": "afd4ea0e4807da2ee297aa253ed042bf",
+      "metrics": {
+        "abstain_correct": 1.0
+      }
+    },
+    {
+      "id": "unans-a07",
+      "kind": "unanswerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "route": "simple",
+      "latency_s": 13.121,
+      "gate_score": 0.6703,
+      "usage": {
+        "input": 1761,
+        "cached": 0,
+        "output": 200,
+        "reasoning": 182,
+        "cost_usd": 0.000192075
+      },
+      "trace_id": "69a89a1f1cc680a297c16b19042e5ebc",
+      "metrics": {
+        "abstain_correct": 1.0
+      }
+    },
+    {
+      "id": "unans-a10",
+      "kind": "unanswerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "route": "simple",
+      "latency_s": 9.97,
+      "gate_score": 0.6362,
+      "usage": {
+        "input": 1331,
+        "cached": 0,
+        "output": 64,
+        "reasoning": 46,
+        "cost_usd": 0.000119025
+      },
+      "trace_id": "52546e585d3d00c1b524d49f17b81e21",
+      "metrics": {
+        "abstain_correct": 1.0
+      }
+    },
+    {
+      "id": "unans-b01",
+      "kind": "unanswerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "route": "simple",
+      "latency_s": 9.301,
+      "gate_score": 0.6366,
+      "usage": {
+        "input": 1823,
+        "cached": 0,
+        "output": 90,
+        "reasoning": 72,
+        "cost_usd": 0.00016372499999999998
+      },
+      "trace_id": "34803aba781ab0d4a72668db2c853303",
+      "metrics": {
+        "abstain_correct": 1.0
+      }
+    },
+    {
+      "id": "unans-b04",
+      "kind": "unanswerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "route": "simple",
+      "latency_s": 1.346,
+      "gate_score": 0.7035,
+      "usage": {
+        "input": 2148,
+        "cached": 0,
+        "output": 62,
+        "reasoning": 44,
+        "cost_usd": 0.00017969999999999998
+      },
+      "trace_id": "15c5ef1037922364314777c265f94fb1",
+      "metrics": {
+        "abstain_correct": 1.0
+      }
+    },
+    {
+      "id": "unans-b07",
+      "kind": "unanswerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "route": "simple",
+      "latency_s": 1.234,
+      "gate_score": 0.6446,
+      "usage": {
+        "input": 1734,
+        "cached": 0,
+        "output": 68,
+        "reasoning": 50,
+        "cost_usd": 0.00015045
+      },
+      "trace_id": "6743f7af1e5f640808431b9200c01a18",
+      "metrics": {
+        "abstain_correct": 1.0
+      }
+    },
+    {
+      "id": "unans-c01",
+      "kind": "unanswerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "route": "simple",
+      "latency_s": 1.199,
+      "gate_score": 0.7055,
+      "usage": {
+        "input": 2165,
+        "cached": 0,
+        "output": 76,
+        "reasoning": 58,
+        "cost_usd": 0.00018517500000000002
+      },
+      "trace_id": "c94482326756f465d01fdd0c315b577e",
+      "metrics": {
+        "abstain_correct": 1.0
+      }
+    },
+    {
+      "id": "unans-c04",
+      "kind": "unanswerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-20b",
+      "route": "simple",
+      "latency_s": 1.136,
+      "gate_score": 0.6261,
+      "usage": {
+        "input": 1797,
+        "cached": 0,
+        "output": 91,
+        "reasoning": 73,
+        "cost_usd": 0.00016207500000000002
+      },
+      "trace_id": "0f5570a8afd0e69b0d0d119905a1ea9a",
+      "metrics": {
+        "abstain_correct": 1.0
+      }
+    },
+    {
+      "id": "unans-c07",
+      "kind": "unanswerable",
+      "status": "ok",
+      "model": "groq/openai/gpt-oss-120b",
+      "route": "complex",
+      "latency_s": 12.954,
+      "gate_score": 0.6582,
+      "usage": {
+        "input": 1953,
+        "cached": 0,
+        "output": 71,
+        "reasoning": 53,
+        "cost_usd": 0.00033555
+      },
+      "trace_id": "daa9aa1d06a50c2b348f1260b907f076",
+      "metrics": {
+        "abstain_correct": 1.0
+      }
+    }
+  ]
+}
