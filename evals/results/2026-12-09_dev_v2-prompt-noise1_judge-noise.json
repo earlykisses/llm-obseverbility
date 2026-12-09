@@ -1,0 +1,32 @@
+{
+  "date": "2026-12-09",
+  "n_graded": 38,
+  "n_answerable": 51,
+  "same_correctness": 38,
+  "same_faithfulness": 36,
+  "n_faithfulness": 38,
+  "kappa_3class_linear": 1.0,
+  "kappa_3class_linear_ci": [
+    1.0,
+    1.0
+  ],
+  "kappa_binary": 1.0,
+  "accuracy_first": 0.4803921568627451,
+  "accuracy_second": 0.4803921568627451,
+  "paired_diff": {
+    "diff": 0.0,
+    "ci": [
+      0.0,
+      0.0
+    ]
+  },
+  "mcnemar": {
+    "only_first_correct": 0,
+    "only_second_correct": 0,
+    "p": 1.0
+  },
+  "changed": [],
+  "result_file": "2026-12-08_dev_v2-prompt-noise1.json",
+  "judge_model": "qwen/qwen3.8-27b",
+  "judge_prompt_version": "v1"
+}

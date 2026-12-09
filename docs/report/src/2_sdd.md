@@ -80,7 +80,7 @@ Every step is traced in Langfuse and measured in Prometheus.
 | NFR-7 | Privacy | No question text in logs or metrics; PII masked in traces | Masker 0.07% false positives, 100% recall |
 | NFR-8 | Security | Keys only in `.env`; ports on localhost; non-root container | Secret scan in CI; history audited |
 | NFR-9 | Reproducibility | Locked dependencies; versioned index; snapshot for CI | uv locks; sha256-checked snapshot |
-| NFR-10 | Maintainability | Tests, lint, CI; documented decisions | 286 tests; 3 workflows; this document |
+| NFR-10 | Maintainability | Tests, lint, CI; documented decisions | 290 tests; 3 workflows; this document |
 | NFR-11 | Resource fit | Run on 6 GB VRAM / 16 GB RAM | 1 worker, fp16; API container capped at 6 GB |
 
 ## 4. Architecture
@@ -348,7 +348,7 @@ The full metric catalogue is in Appendix B.
 
 | Level | What | Where |
 |---|---|---|
-| Unit | 286 tests: API, security, rate limits, cache, history, retrieval, router, evaluators, guards, breakers, eval statistics, online evaluation, feedback-to-regression, canary, multi-turn eval, logs, metrics, config, containers, CI consistency | `tests/` (no network, fakeredis) |
+| Unit | 290 tests: API, security, rate limits, cache, history, retrieval, router, evaluators, guards, breakers, eval statistics, online evaluation, feedback-to-regression, canary, multi-turn eval, logs, metrics, config, containers, CI consistency | `tests/` (no network, fakeredis) |
 | Retrieval eval | 9 configs; serving-config gate in CI | `evals/run_retrieval.py`, `eval.yml` |
 | Answer eval | judge + numeric + abstention; dev/test; experiments in Langfuse | `evals/run_experiment.py` |
 | Safety eval | injection recall, PII recall, false positives on real text | `evals/run_safety.py` |

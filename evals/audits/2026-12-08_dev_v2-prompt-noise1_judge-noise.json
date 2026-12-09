@@ -1270,6 +1270,272 @@
       },
       "date": "2026-12-08",
       "passages": 4
+    },
+    "financebench_id_00283": {
+      "correctness": 0.0,
+      "faithfulness": 1.0,
+      "reason": "The answer provides the total expected cost ($700 million) rather than the specific future remaining cost ($77.78 million) requested by the question, although the figure cited is present in the context.",
+      "usage": {
+        "input": 1852,
+        "cached": 0,
+        "output": 63,
+        "reasoning": 0,
+        "cost_usd": 0.0017336
+      },
+      "date": "2026-12-09",
+      "passages": 4
+    },
+    "financebench_id_00499": {
+      "correctness": 0.0,
+      "faithfulness": 1.0,
+      "reason": "The answer concludes 'Yes' (or suggests it is capital intensive) which contradicts the reference answer's conclusion of 'No', although the specific figure cited ($317 million) is present in the context.",
+      "usage": {
+        "input": 2068,
+        "cached": 0,
+        "output": 63,
+        "reasoning": 0,
+        "cost_usd": 0.0019064000000000002
+      },
+      "date": "2026-12-09",
+      "passages": 4
+    },
+    "financebench_id_00563": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies Data Center as the segment with the highest proportional increase (approx 64%) excluding Embedded, and all figures cited are directly supported by the provided context.",
+      "usage": {
+        "input": 2349,
+        "cached": 0,
+        "output": 55,
+        "reasoning": 0,
+        "cost_usd": 0.0020992
+      },
+      "date": "2026-12-09",
+      "passages": 4
+    },
+    "financebench_id_00603": {
+      "correctness": 0.0,
+      "faithfulness": 1.0,
+      "reason": "The answer incorrectly attributes the inventory increase to sales growth and product innovation, whereas the reference answer states it was driven by the opening of 47 new stores.",
+      "usage": {
+        "input": 2606,
+        "cached": 0,
+        "output": 52,
+        "reasoning": 0,
+        "cost_usd": 0.0022928000000000002
+      },
+      "date": "2026-12-09",
+      "passages": 4
+    },
+    "financebench_id_00678": {
+      "correctness": 0.5,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies the improving trend and provides the correct FY2022 gross margin percentage (5.3%), but it calculates the FY2021 gross margin as 4.9% (using a gross profit of $3,049M) whereas the reference and context indicate a gross profit of $3,017M (yielding 4.8%), and it includes FY2020 data which was not requested.",
+      "usage": {
+        "input": 2972,
+        "cached": 0,
+        "output": 116,
+        "reasoning": 0,
+        "cost_usd": 0.0028416
+      },
+      "date": "2026-12-09",
+      "passages": 4
+    },
+    "financebench_id_00705": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies the increase as $400 million based on the difference between the new $4.2 billion agreement and the terminated $3.8 billion agreement, both of which are explicitly stated in the context.",
+      "usage": {
+        "input": 2427,
+        "cached": 0,
+        "output": 65,
+        "reasoning": 0,
+        "cost_usd": 0.0022016
+      },
+      "date": "2026-12-09",
+      "passages": 4
+    },
+    "financebench_id_00757": {
+      "correctness": 0.5,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies that AMD reported customer concentration and cites the relevant text from the context, but it fails to provide the specific key figure (16% for one customer) mentioned in the reference answer.",
+      "usage": {
+        "input": 2032,
+        "cached": 0,
+        "output": 63,
+        "reasoning": 0,
+        "cost_usd": 0.0018776
+      },
+      "date": "2026-12-09",
+      "passages": 4
+    },
+    "financebench_id_00839": {
+      "correctness": 0.0,
+      "faithfulness": 1.0,
+      "reason": "The answer incorrectly concludes 'No' by arguing Ulta Beauty is not in the same sector, whereas the reference answer concludes 'Yes' because Ulta is a similar large retail company with brick-and-mortar and online operations.",
+      "usage": {
+        "input": 2124,
+        "cached": 0,
+        "output": 65,
+        "reasoning": 0,
+        "cost_usd": 0.0019592
+      },
+      "date": "2026-12-09",
+      "passages": 4
+    },
+    "financebench_id_01009": {
+      "correctness": 0.5,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies North America, Latin America, and Europe based on the provided context, but it incorrectly claims these comprise all seven reportable segments and omits the other four segments (Africa, Middle East, South Asia, Asia Pacific/Australia/New Zealand/China) listed in the reference answer.",
+      "usage": {
+        "input": 2339,
+        "cached": 0,
+        "output": 82,
+        "reasoning": 0,
+        "cost_usd": 0.0021991999999999997
+      },
+      "date": "2026-12-09",
+      "passages": 4
+    },
+    "financebench_id_01290": {
+      "correctness": 0.5,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies the customer types (commercial airlines and government/defense) based on the context, but it fails to include the specific key figure (40% revenue share) provided in the reference answer.",
+      "usage": {
+        "input": 2321,
+        "cached": 0,
+        "output": 64,
+        "reasoning": 0,
+        "cost_usd": 0.0021128
+      },
+      "date": "2026-12-09",
+      "passages": 4
+    },
+    "financebench_id_01487": {
+      "correctness": 0.0,
+      "faithfulness": 1.0,
+      "reason": "The answer incorrectly concludes that net earnings as a percent of sales decreased, whereas the reference states it increased (from 20% to 20.1%), and the answer uses inconsistent metrics (total net earnings for 2023 vs. continuing operations for 2022) to reach the wrong conclusion.",
+      "usage": {
+        "input": 2780,
+        "cached": 0,
+        "output": 86,
+        "reasoning": 0,
+        "cost_usd": 0.002568
+      },
+      "date": "2026-12-09",
+      "passages": 4
+    },
+    "financebench_id_01911": {
+      "correctness": 0.0,
+      "faithfulness": 0.0,
+      "reason": "The answer incorrectly uses Adjusted EBITDAR instead of Adjusted EBIT as the numerator, resulting in a positive ratio, whereas the reference states the ratio is zero because Adjusted EBIT is negative.",
+      "usage": {
+        "input": 2394,
+        "cached": 0,
+        "output": 62,
+        "reasoning": 0,
+        "cost_usd": 0.0021631999999999997
+      },
+      "date": "2026-12-09",
+      "passages": 4
+    },
+    "financebench_id_02608": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly calculates the 3-year average net profit margin as 2.8% using the revenue and net earnings figures provided in the context, matching the reference answer exactly.",
+      "usage": {
+        "input": 3566,
+        "cached": 0,
+        "output": 56,
+        "reasoning": 0,
+        "cost_usd": 0.0030768
+      },
+      "date": "2026-12-09",
+      "passages": 4
+    },
+    "financebench_id_03029": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies the FY2018 capital expenditure as $1,577 million based on the 'Purchases of property, plant and equipment (PP&E)' line item in the provided cash flow statement context.",
+      "usage": {
+        "input": 2400,
+        "cached": 0,
+        "output": 66,
+        "reasoning": 0,
+        "cost_usd": 0.002184
+      },
+      "date": "2026-12-09",
+      "passages": 4
+    },
+    "financebench_id_03620": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly calculates the metric using the figures provided in the context (Operating Profit $11,512m + D&A $2,763m - Capex $5,207m = $9,068m), matching the reference answer exactly.",
+      "usage": {
+        "input": 2747,
+        "cached": 0,
+        "output": 79,
+        "reasoning": 0,
+        "cost_usd": 0.0025136
+      },
+      "date": "2026-12-09",
+      "passages": 4
+    },
+    "financebench_id_04209": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies the total assets as $59,268 million, which matches the reference answer and is directly supported by the balance sheet in the context.",
+      "usage": {
+        "input": 2596,
+        "cached": 0,
+        "output": 54,
+        "reasoning": 0,
+        "cost_usd": 0.0022928000000000002
+      },
+      "date": "2026-12-09",
+      "passages": 4
+    },
+    "financebench_id_04700": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly identifies the FY2016 total cost of revenue as $32,780 million, which matches the reference answer and is directly supported by the income statement in the context.",
+      "usage": {
+        "input": 2400,
+        "cached": 0,
+        "output": 61,
+        "reasoning": 0,
+        "cost_usd": 0.002164
+      },
+      "date": "2026-12-09",
+      "passages": 4
+    },
+    "financebench_id_07966": {
+      "correctness": 1.0,
+      "faithfulness": 1.0,
+      "reason": "The answer correctly calculates the 3-year average capex as a percentage of revenue using the figures provided in the context, matching the reference answer of 1.9%.",
+      "usage": {
+        "input": 3165,
+        "cached": 0,
+        "output": 55,
+        "reasoning": 0,
+        "cost_usd": 0.002752
+      },
+      "date": "2026-12-09",
+      "passages": 4
+    },
+    "financebench_id_10130": {
+      "correctness": 0.0,
+      "faithfulness": 1.0,
+      "reason": "The answer fails to provide the calculated DPO value (63.86) required by the question, instead stating that the calculation is impossible due to missing data, which contradicts the reference answer.",
+      "usage": {
+        "input": 3384,
+        "cached": 0,
+        "output": 61,
+        "reasoning": 0,
+        "cost_usd": 0.0029512
+      },
+      "date": "2026-12-09",
+      "passages": 4
     }
   }
 }

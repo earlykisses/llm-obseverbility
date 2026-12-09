@@ -608,7 +608,8 @@ How to spend the budget:
 - **Then spend quota:** one dev run per day on prompt v2, then one combined run with the winners, then the test
   split on the best version.
 
-Dev has 51 answerable questions (1 question = ~2 points), so differences under ~6 points are noise.
+Dev has 51 answerable questions (1 question = ~2 points). An unchanged rerun moved 4 scores (noise floor, §11.2), so
+on dev only differences of ~8 points or more stand out.
 
 ### 11.2 Evaluation and observability roadmap
 
@@ -621,7 +622,7 @@ costs, is in `docs/EVAL_OBSERVABILITY_ROADMAP.md`. Items 1, 2, 3, 6, 10, 11 and 
 | 1 | Confidence intervals and McNemar's test on paired runs | **done**: `evals/compare.py`; test 54.5% = 45.5–63.6% | none |
 | 2 | Validate the judge: ~40 human labels, Cohen's kappa | **done**: 76 blind labels, kappa 0.72 (weighted 0.80); errors cancel | none |
 | 3 | Error taxonomy of every wrong answer | **done**: 72% of failures lacked the gold page | none |
-| 4 | Noise floor: repeat a run unchanged | proposed | ~107K per rerun |
+| 4 | Noise floor: repeat a run unchanged | **done**: unchanged dev rerun +1.0 pt (95% CI −5.9 to +7.8); the judge re-graded the same 38 answers identically (`evals/judge_noise.py`); on dev only changes of ~8 points or more stand out | ~107K per rerun; ~100K judge tokens per re-grade |
 | 5 | Multi-turn and robustness eval sets | **done**: 18 conversations, 28 turns; carry-over 10/10, topic switches 6/6; found small-model refusals on short questions, two missing aliases, guesses on questions without a company | ~50K per full run; retrieval mode free |
 | 6 | Cost per correct answer; accuracy vs coverage | **done**: `evals/coverage.py`; $0.000795 per correct answer; gate stays 0.57 | none |
 | 7 | Online evaluation: sampled live answers judged for groundedness, exported to Prometheus | **done**: 20% of fresh answers judged after the response, ≤ 30/day; Langfuse scores, Grafana row, alert below 0.85 | ~2.35K per judged answer (measured) |
@@ -634,7 +635,8 @@ costs, is in `docs/EVAL_OBSERVABILITY_ROADMAP.md`. Items 1, 2, 3, 6, 10, 11 and 
 
 The judge rubric fix found by item 2 was tried on 2026-12-07 and not adopted: judge prompt v2 agreed with the 76 human
 labels exactly as often as v1 (kappa 0.72 both). Items 8, 5 and 13 followed the same day, with the five
-lower-severity security findings; item 4 (noise floor) is left.
+lower-severity security findings. Item 4 (noise floor) closed the roadmap on 2026-12-09: all of the accuracy noise
+comes from the generator, none from the judge.
 
 ## 12. Lessons learned
 

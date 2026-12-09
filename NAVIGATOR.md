@@ -101,6 +101,7 @@ and every file in the project.
 | Cost per correct answer; relevance-gate sweep | [evals/coverage.py](evals/coverage.py) |
 | Check the LLM judge against human labels; why answers fail | [evals/audit.py](evals/audit.py), labelling guide [evals/audits/README.md](evals/audits/README.md) |
 | Try another judge rubric on the labelled answers | [evals/rejudge.py](evals/rejudge.py); rubrics in [app/rag/prompts.py](app/rag/prompts.py) (`JUDGE_PROMPTS`) |
+| How much does a score move with nothing changed? (judge noise) | [evals/judge_noise.py](evals/judge_noise.py); answer noise: rerun with `evals/run_experiment.py`, then `evals/compare.py` |
 | Sync eval datasets to Langfuse | [evals/eval_data.py](evals/eval_data.py) |
 | Add an unanswerable question | [evals/datasets/unanswerable.jsonl](evals/datasets/unanswerable.jsonl) |
 | See past eval results | [evals/results/](evals/results/) |
@@ -146,7 +147,7 @@ llm-observability/
 ├── evals/                eval runners, evaluators, datasets, results
 ├── loadtest/             Locust load test, cache pre-warm, failure-drill probe
 ├── scripts/              snapshot/restore, prompts, prices, CI lock, secret scanner, benchmarks
-├── tests/                286 unit tests (no network)
+├── tests/                290 unit tests (no network)
 ├── docker/               API Dockerfile, Prometheus config, Grafana dashboards and alerts
 ├── .github/              CI workflows and shared actions
 ├── docs/                 results, runbook, handover guide, report (Markdown, Word, PDF)
@@ -223,6 +224,7 @@ llm-observability/
 | `evals/audit.py`, `evals/audits/` | judge validation (Cohen's kappa) and error taxonomy from a blind labelling sheet; the 2026-12-04 labels |
 | `evals/audit_langfuse.py`, `evals/label_sheet.py`, `evals/audit_stats.py` | the audit's parts: reading a run back from Langfuse; the labelling sheet (CSV/XLSX, also used by feedback review); kappa, taxonomy, corrected accuracy |
 | `evals/rejudge.py` | re-grades the labelled answers with another judge prompt and compares agreement (rubric v2: no gain, 2026-12-07) |
+| `evals/judge_noise.py` | re-grades a run's answers with the same judge and measures how much the grades move (2026-12-09: 38/38 correctness grades unchanged) |
 | `evals/run_conversations.py`, `evals/datasets/conversations.jsonl` | multi-turn and robustness eval: 18 conversations, retrieval or full mode |
 | `evals/feedback.py` | thumbs-down → review sheet (`evals/feedback/`, git-ignored) → `evals/datasets/regression.jsonl` → regression split |
 | `evals/eval_data.py` | eval items; Langfuse dataset upload |

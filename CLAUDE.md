@@ -35,7 +35,7 @@ health). The services run in docker compose, and the API uses GPU 0.
 ## Commands (Windows, PowerShell 5.1)
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q                      # 286 tests, no network or keys needed
+.\.venv\Scripts\python.exe -m pytest -q                      # 290 tests, no network or keys needed
 .\.venv\Scripts\pre-commit.exe run --all-files               # ruff, YAML/JSON, large files, secret scan
 docker compose up -d                                         # qdrant, redis, exporter, prometheus, grafana, loki, alloy, api
 docker compose -f compose.yaml -f compose.loadtest.yaml up -d api   # load-test config; revert: docker compose up -d api
@@ -47,6 +47,7 @@ python -m evals.compare <run.json> [<other.json>]            # 95% CIs; paired s
 python -m evals.coverage <run.json> [--backfill]            # cost per correct answer, gate sweep (no tokens)
 python -m evals.audit prepare|score <run.json|labels>        # blind labelling sheet; judge kappa + error taxonomy
 python -m evals.rejudge run|compare <labels> --prompt v2     # re-grade the labelled answers with another judge rubric
+python -m evals.judge_noise run|compare <run.json> [--shard 1/2]  # same judge, same answers again (judge noise)
 python -m evals.run_conversations --mode retrieval|full --label <name>  # multi-turn set (retrieval: no tokens)
 python -m app.rag.canary                                     # golden-question canary once (~7K tokens)
 python -m evals.feedback queue|add <sheet>|upload            # thumbs-down -> review sheet -> regression set

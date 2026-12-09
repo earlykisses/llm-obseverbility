@@ -11,12 +11,12 @@ experiments, a Langfuse experiment link inside that file. Tune on **dev**, repor
 | What fixed retrieval? | Company + fiscal-year filters (+19.6 pts), then the bge-reranker-v2-m3 cross-encoder: 29.4% → **56.9%** gold page in context. Hybrid BM25 and a smaller reranker were measured and rejected | Retrieval experiments |
 | Does it hold up under load? | 0 failures in 9,856 requests, ~93 req/s at 50 users; the GPU query embedding is the bottleneck past 20 users | Load and failure tests |
 | What happens when a dependency dies? | Circuit breakers: Qdrant down → cached answers keep serving, the rest get fast 503s; Redis down → no cache/history, or 503s if fail-closed; recovery 0.6 s | Failure drills |
-| How sure are the numbers? | The LLM judge agrees with blind human labels (Cohen's kappa 0.72, weighted 0.80; errors cancel, so 54.5% stands). Test accuracy 54.5% is 45.5–63.6% at 95%. Of all changes, only the retrieval fix is statistically significant; the router and prompt v2 are within noise. Cost per correct answer: $0.000795 on test; the router cuts it 11% | RAG quality (confidence intervals; cost and coverage) |
+| How sure are the numbers? | The LLM judge agrees with blind human labels (Cohen's kappa 0.72, weighted 0.80; errors cancel, so 54.5% stands). Test accuracy 54.5% is 45.5–63.6% at 95%. Of all changes, only the retrieval fix is statistically significant; the router and prompt v2 are within noise. Rerunning dev unchanged moves accuracy by +1.0 pt (95% CI −5.9 to +7.8), all of it from the generator: the judge gives identical correctness grades the second time. Cost per correct answer: $0.000795 on test; the router cuts it 11% | RAG quality (confidence intervals; cost and coverage; noise floor) |
 | Will someone notice? | 19 alert rules (Grafana), each with a runbook entry; a golden-question canary every 6 h. Since 2026-12-04: SLO burn-rate alerts (availability 99%, latency 95% < 8 s) instead of fixed thresholds, a quota forecast, and latency exemplars that open the Langfuse trace | Monitoring; SLOs and trace links |
 | Is live answer quality dropping? | Since 2026-12-05, an LLM judge scores a 20% sample of fresh live answers for groundedness and relevance after they are served (≤ 30/day, ~2.35K judge tokens each), with an alert below 0.85 mean groundedness | Online evaluation |
 | Do real failures become tests? | Since 2026-12-05, thumbs-down answers are queued for review (PII masked, held-out test questions excluded); reviewed cases with a human-written gold answer form a separate `regression` eval split | User feedback becomes regression tests |
 | Does CI test the real system? | Yes: same pins (CPU torch), the same index (Qdrant snapshot, sha256-checked), the same retrieval config; CPU eval = GPU eval question for question | CI |
-| What is still open? | Nothing required. Optional: accuracy round 2 (12 costed improvements, report §11.1), and the remaining eval and observability items in [EVAL_OBSERVABILITY_ROADMAP.md](EVAL_OBSERVABILITY_ROADMAP.md) (items 1, 2, 3, 6, 10, 11 and 12 done on 2026-12-04, items 7 and 9 on 2026-12-05) | RAG quality |
+| What is still open? | Nothing required. Optional: accuracy round 2 (12 costed improvements, report §11.1). All 13 items of the [evaluation and observability roadmap](EVAL_OBSERVABILITY_ROADMAP.md) are done; the last, the noise floor, on 2026-12-09 | RAG quality |
 
 ## Ingestion (Phase 2, 2026-11-28, RTX 4050 Laptop 6 GB)
 
@@ -669,6 +669,7 @@ Every change measured so far, in answer accuracy:
 | v0 → v1-retrieval (filters + reranker) | 22.6% → 50.0% | +9.6 to +45.3 pts (unpaired) | – | – | **yes** |
 | v1-retrieval → v1-router | 50.0% → 49.0% | −6.9 to +5.9 | 2 / 1 | 1.00 | no |
 | v1-router → v2-prompt | 49.0% → 47.1% | −9.8 to +6.9 | 2 / 2 | 1.00 | no |
+| v2-prompt → the same config again (noise floor, 2026-12-08) | 47.1% → 48.0% | −5.9 to +7.8 | 2 / 2 | 1.00 | no |
 | dev v2-prompt → test v2-final | 47.1% → 54.5% | −9.4 to +24.3 (unpaired, different questions) | – | – | no |
 
 What this changes in how the results read:
@@ -684,7 +685,8 @@ What this changes in how the results read:
 - **"0% hallucination" on test means 0–16% at 95% confidence.** Twenty unanswerable questions cannot show more.
 - **Sample size is the limit.** One dev run's accuracy is ±14 points and one test run's ±9. Pairing helps: the dev
   comparisons above are ±7–9 points wide, so on dev only changes of roughly 8–10 points or more can show up as
-  significant. Smaller improvements need more questions or repeated runs (roadmap item 4).
+  significant. Smaller improvements need more questions or repeated runs. The noise floor (below) measures the
+  second part: rerunning an unchanged config moved 4 of 51 dev scores.
 
 ### Cost per correct answer, and accuracy vs coverage at the relevance gate (2026-12-04)
 
@@ -887,6 +889,54 @@ Runs: `evals/results/2026-12-07_dev_multiturn-retrieval_item5.json` (no tokens: 
 **Not fixed here** (accuracy work, outside this phase's evaluation-and-observability scope; each one is cheap):
 aliases for short names and tickers; a prompt rule to ask which company when none is named; and a check of whether
 the router should send short questions to the small model. The set is in place to measure each of them.
+
+### Noise floor: how much a score moves with nothing changed (2026-12-09, roadmap item 4)
+
+**Why.** The confidence intervals above cover *which questions were sampled*. They don't cover *same questions,
+different randomness*: gpt-oss reasoning is not deterministic, and the judge is an LLM too. A claimed improvement has
+to beat both, so the two sources were measured separately.
+
+**Answer noise: the same config, run again.** The v2-prompt dev run was repeated on 2026-12-08 with nothing changed:
+the same retrieval, router, prompt (Langfuse `rag-answer` version 3, which now carries the `production` label), generator and
+judge. The run is valid: 41 answers from gpt-oss-120b and 20 from gpt-oss-20b, 0 errors
+(`evals/results/2026-12-08_dev_v2-prompt-noise1.json`). `python -m evals.compare` on the two runs:
+
+| Metric (dev) | 2026-12-03 | 2026-12-08 | Change (95% CI) | Only first / only second | McNemar p |
+|---|---|---|---|---|---|
+| Answer accuracy (51) | 47.1% | 48.0% | +1.0 pts (−5.9 to +7.8) | 2 / 2 | 1.00 |
+| Numeric accuracy (19) | 57.9% | 57.9% | 0 | 0 / 0 | 1.00 |
+| Faithfulness (37) | 94.6% | 91.9% | −2.7 pts (−10.8 to +5.4) | 2 / 1 | 1.00 |
+| False refusals (51) | 23.5% | 25.5% | +2.0 pts (−3.9 to +9.8) | 1 / 2 | 1.00 |
+| Hallucination (10) | 0% | 0% | 0 | 0 / 0 | 1.00 |
+| Page recall@5 (51) | 58.8% | 58.8% | 0 (retrieval is deterministic) | 0 / 0 | 1.00 |
+
+4 of 51 answerable scores changed, all on gpt-oss-120b (complex route): 00206 went 1 → 0 (an "I don't know" the
+second time), 00215 1 → 0.5, 00591 0 → 1 and 00702 0 → 1. Net: +0.5 question.
+
+**Judge noise: the same answers, graded again.** `python -m evals.judge_noise` re-graded the rerun's 38 judged
+answers with the same judge (`qwen/qwen3.8-27b`), the same prompt (v1), temperature 0, and the same 4 passages,
+recovered from each answer's Langfuse trace. Refusals are scored 0 without a judge call, so they carry no judge
+noise. It ran in two shards on two quota days, ~2.6K judge tokens per answer
+(`evals/results/2026-12-09_dev_v2-prompt-noise1_judge-noise.json`; verdicts in `evals/audits/`).
+
+| Same 38 answers, graded twice | Result |
+|---|---|
+| Same correctness grade | **38 / 38** |
+| Weighted kappa, 1 / 0.5 / 0 | 1.00 |
+| Answer accuracy, first / second grading | 48.0% / 48.0% |
+| Same faithfulness grade | 36 / 38: 00702 went unfaithful → faithful, 06741 faithful → unfaithful |
+
+**What it means:**
+- **The judge adds no noise to accuracy.** At temperature 0 it gave every answer the same grade twice. All of the
+  accuracy noise comes from the generator.
+- **An unchanged dev rerun moves accuracy by about ±1–2 questions** (here 4 scores changed, net +0.5 question). This
+  matches what the router A/B showed on 2026-12-02. On dev, a change needs to move accuracy by roughly 8 points
+  (4 questions) or more before it can be told apart from a rerun. The router (−1.0 pt) and prompt v2 (−1.9 pts)
+  are well inside that.
+- **Faithfulness is noisy at both steps.** The judge flips ~1 in 20 faithfulness grades on identical answers, and
+  new answers flip more (94.6% → 91.9%). One unfaithful answer more or fewer between two runs is not a signal.
+- **A refusal can flip too.** 00206 was answered right, then refused, with the same retrieved pages. This is why the
+  golden-question canary alerts only after 2 wrong runs in a row.
 
 **v1-retrieval** (`evals/results/2026-11-29_dev_v1-retrieval.json`, 2026-11-29). Same prompt (v1, Langfuse
 `production`) and the same model as v0. The only change is the shipped retrieval: company + fiscal-year filters and

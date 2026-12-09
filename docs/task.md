@@ -1,6 +1,6 @@
 # Tasks
 
-What is done, in progress and still open (2026-12-06). Details of each finished item are in
+What is done, in progress and still open (2026-12-09). Details of each finished item are in
 [results.md](results.md) and [EVAL_OBSERVABILITY_ROADMAP.md](EVAL_OBSERVABILITY_ROADMAP.md).
 
 Rules for every task: change nothing in the project without the owner's permission; tune on dev, report on test;
@@ -8,10 +8,13 @@ check the Groq budget before any eval; record each measured result in `docs/resu
 
 ## In progress
 
-Nothing. Left on the roadmap: item 4 (noise floor, a full day of quota).
+Nothing. All 13 roadmap items are done.
 
 ## Done recently
 
+- [x] **Roadmap item 4: noise floor**, 2026-12-09 (`evals/judge_noise.py`): an unchanged dev rerun moved accuracy
+      +1.0 pt (95% CI −5.9 to +7.8, 4 of 51 scores changed); the judge re-graded the same 38 answers identically
+      (38/38 correctness, 36/38 faithfulness). On dev, only changes of ~8 points or more stand out.
 - [x] **Roadmap item 5: multi-turn and robustness set**, 2026-12-07 (`evals/run_conversations.py`): 28 turns;
       carry-over and topic switches all pass; findings: small-model refusals on short questions, missing aliases
       ("Lockheed", "MSFT"), guesses on questions with no company.
@@ -23,12 +26,6 @@ Nothing. Left on the roadmap: item 4 (noise floor, a full day of quota).
       rounding rules) re-graded the 76 human-labelled answers. Same agreement as v1 (64 of 76 grades, kappa 0.72),
       so v1 stays. Optional retry: a rubric that treats numbers within 1% as equal, checked on a fresh labelled sample.
 - [x] **Security fixes** (below), 2026-12-07.
-
-## Open: evaluation and observability roadmap
-
-| # | Task | Question it answers | Groq tokens | Effort |
-|---|---|---|---|---|
-| 4 | Noise floor (repeat runs) | How much does a score move by itself? | ~107K per dev rerun | 1 day of quota |
 
 ## Security review findings (2026-12-04): all fixed
 
@@ -82,3 +79,4 @@ Nothing. Left on the roadmap: item 4 (noise floor, a full day of quota).
 | Roadmap 8 | Golden-question canary: 4 known questions every 6 h, alert on 2 wrong runs in a row |
 | Roadmap 5 | Multi-turn and robustness set: 18 conversations, retrieval and full modes |
 | Roadmap 13 | Logs in Loki via Alloy (no Docker socket), trace_id links to Langfuse |
+| Roadmap 4 | Noise floor: unchanged dev rerun and judge re-grade (`evals/judge_noise.py`) |

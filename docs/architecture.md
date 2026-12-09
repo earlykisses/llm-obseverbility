@@ -112,7 +112,7 @@ app/ui/       Gradio client of the API
 evals/        offline evaluation and audits (never imported by the service)
 loadtest/     Locust load test, cache pre-warm, failure-drill probe
 scripts/      one-off operations: snapshots, prompts, prices, CI lock, secret scan, benchmarks
-tests/        286 unit tests (fakeredis; no network, no keys)
+tests/        290 unit tests (fakeredis; no network, no keys)
 ```
 
 Dependencies point one way: `api` → `rag` → `core`. `ingest` and `evals` use `rag` and `core`, and nothing in `app/`

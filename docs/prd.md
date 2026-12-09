@@ -78,7 +78,7 @@ it: offline evaluation with statistics, tracing, metrics, alerts, a runbook and 
 | NFR-7 | Privacy | no question text in logs or metrics; PII masked in traces | masker 0.07% false positives, 100% recall |
 | NFR-8 | Security | keys only in `.env`; localhost ports; non-root container | secret scan in pre-commit and CI |
 | NFR-9 | Reproducibility | locked dependencies, versioned index, CI snapshot | uv locks; sha256-checked Qdrant snapshot |
-| NFR-10 | Maintainability | tests, lint, CI | 286 tests, 3 workflows |
+| NFR-10 | Maintainability | tests, lint, CI | 290 tests, 3 workflows |
 | NFR-11 | Resource fit | 6 GB VRAM, 16 GB RAM | 1 worker, fp16 models, API capped at 6 GB |
 
 ## 7. Success metrics (held-out test split, 2026-12-04)

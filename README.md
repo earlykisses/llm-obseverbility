@@ -69,7 +69,7 @@ Full method, every run and the bugs each test found: [docs/results.md](docs/resu
 | Prompt-injection guard | regex + local DeBERTa classifier: recall **0% → 36.7%**, precision 100%, 0 of 180 real questions blocked. A partial layer: the LLM has no tools and no secrets in its prompt, which limits what a missed injection can do |
 | API image | **14.5 → 11.8 GB** (Triton and unlinked CUDA libraries removed, fp16 weights), outputs unchanged |
 | GPU | embedding 211 vs 4.9 chunks/s on CPU (**43x**); CPU and GPU retrieval give identical eval results, so CI runs on CPU |
-| CI | lint, secret scan and 286 tests on every push; a retrieval quality gate on a Qdrant snapshot (no LLM calls) |
+| CI | lint, secret scan and 290 tests on every push; a retrieval quality gate on a Qdrant snapshot (no LLM calls) |
 
 ## Limits
 
@@ -497,5 +497,5 @@ compose and in the workflows agree.
 | 11 | GitHub Actions: lint/tests/config on every push and PR, retrieval gate from a Qdrant snapshot (no LLM), manual LLM eval with budget pre-flight | done |
 | 12 | results write-up, then the held-out test run (2026-12-04): 54.5% answer accuracy, 0% hallucination | done |
 | 13 | DeBERTa injection classifier (vs Prompt Guard 2, measured), LLM concurrency limit (503 overloaded), image 14.5 → 11.8 GB | done |
-| 14 | evaluation and observability roadmap: confidence intervals and significance tests, cost per correct answer, judge audit and error taxonomy, quota forecast, SLO burn-rate alerts, metric-to-trace links, online evaluation of live answers, thumbs-down feedback becomes regression tests, golden-question canary, multi-turn and robustness set, logs in Loki ([12 of 13 items](docs/EVAL_OBSERVABILITY_ROADMAP.md)) | done |
+| 14 | evaluation and observability roadmap: confidence intervals and significance tests, cost per correct answer, judge audit and error taxonomy, quota forecast, SLO burn-rate alerts, metric-to-trace links, online evaluation of live answers, thumbs-down feedback becomes regression tests, golden-question canary, multi-turn and robustness set, logs in Loki, noise floor ([all 13 items](docs/EVAL_OBSERVABILITY_ROADMAP.md)) | done |
 | next | the remaining roadmap items (the judge rubric fix was tried on 2026-12-07 and kept at v1: no gain; item 8 done the same day); accuracy round 2 (12 costed improvements, report §11.1) is optional | planned |

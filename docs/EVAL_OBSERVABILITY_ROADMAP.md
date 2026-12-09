@@ -1,6 +1,6 @@
 # Evaluation and observability roadmap: 13 improvements
 
-Status (2026-12-07): **items 1, 2, 3, 5, 6, 7, 8, 9, 10, 11, 12 and 13 are done; item 4 (noise floor) is left** (results in `docs/results.md`); the judge rubric fix that followed item 2 was measured and not adopted. Only item 7 spends tokens: ~2.4K judge tokens per sampled live answer, capped per day. The others are proposed.
+Status (2026-12-09): **all 13 items are done**; the last, item 4 (noise floor), on 2026-12-09 (results in `docs/results.md`); the judge rubric fix that followed item 2 was measured and not adopted. Only item 7 spends tokens: ~2.4K judge tokens per sampled live answer, capped per day.
 
 The system already measures answer quality offline (LLM judge, numeric matcher, faithfulness, hallucination, page
 recall) and system health online (Prometheus, Grafana, 13 alerts, Langfuse traces). Two gaps remain:
@@ -18,7 +18,7 @@ what it costs. Groq's free tier allows 200K tokens per model per day on a rollin
 | 1 | Confidence intervals + McNemar's test | Is this difference real? | **Done**: `evals/compare.py` | none | ½ day |
 | 2 | Validate the judge (human audit, Cohen's kappa) | Can we trust the judge? | **Done**: kappa 0.72 on 76 blind labels | none | 1 day |
 | 3 | Error taxonomy | Why are answers wrong? | **Done**: 72% of test failures lacked the gold page | none or small | ½–1 day |
-| 4 | Noise floor (repeat runs) | How much does a score move by itself? | Unknown | ~107K per dev rerun | 1 day of quota |
+| 4 | Noise floor (repeat runs) | How much does a score move by itself? | **Done**: rerun +1.0 pt (−5.9 to +7.8); judge regrades 38/38 the same | ~107K per dev rerun | 1 day of quota |
 | 5 | Multi-turn and robustness sets | Does it work in real conversations? | Unit tests only for follow-ups | small | ½ day + runs |
 | 6 | Cost per correct answer; accuracy vs coverage | What does a correct answer cost? Is the gate set right? | **Done**: `evals/coverage.py` | none | ½ day |
 | 7 | Online evaluation of live answers | Is production quality dropping? | **Done**: 20% sample judged after the response, alert + panels | ~2.4K judge tokens per judged answer, ≤ 30/day | 2–3 days |
@@ -126,6 +126,8 @@ table-aware parsing is the top accuracy item in `docs/RAG_ARCHITECTURE_OPTIONS.m
 improvement must beat both.
 
 **Cost.** ~107K gpt-oss-120b tokens per dev rerun (one day of quota). Judge-only rerun ~60K judge tokens.
+
+**Status: done (2026-12-09).** Answer noise: the v2-prompt dev run, repeated unchanged on 2026-12-08, moved answer accuracy from 47.1% to 48.0% (+1.0 pt, 95% CI −5.9 to +7.8, McNemar 2 / 2, p = 1.00); 4 of 51 scores changed, all on gpt-oss-120b. Judge noise: `python -m evals.judge_noise` re-graded the rerun's 38 judged answers with the same judge, prompt and passages; 38 of 38 correctness grades were the same, and 36 of 38 faithfulness grades. So all of the accuracy noise comes from the generator, and on dev only changes of roughly 8 points or more stand out from a rerun.
 
 ### 5. Multi-turn and robustness sets
 
@@ -381,6 +383,6 @@ Measured memory: Loki 97 MiB, Alloy 230 MiB.
 3. **Items 12 and 10.** Better alerts for the failures this project actually had (quota, outages). *(Done.)*
 4. **Items 8, 9, 6, 5, 4 and 13** as time and quota allow. *(6 and 9 done.)* The judge rubric fix from item 2 was
    tried on 2026-12-07 and not adopted: judge prompt v2 agreed with the 76 human labels exactly as often as v1
-   (kappa 0.72 both; `docs/results.md`, "Judge rubric fix"). Items 8, 5 and 13 are done (2026-12-07). Left: 4, which needs a full day of quota.
+   (kappa 0.72 both; `docs/results.md`, "Judge rubric fix"). Items 8, 5 and 13 are done (2026-12-07), and item 4 on 2026-12-09.
 
 Results of each item go into `docs/results.md`, with what was measured and why, like every other change.
